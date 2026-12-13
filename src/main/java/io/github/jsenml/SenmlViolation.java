@@ -70,6 +70,12 @@ public final class SenmlViolation implements Serializable {
     return reason;
   }
 
+  /**
+   * Compares this violation with another object by value.
+   *
+   * @param obj object to compare with
+   * @return {@code true} if {@code obj} is a violation with the same record index and reason
+   */
   @Override
   public boolean equals(@Nullable Object obj) {
     if (this == obj) {
@@ -82,11 +88,21 @@ public final class SenmlViolation implements Serializable {
     return recordIndex == other.getRecordIndex() && reason.equals(other.getReason());
   }
 
+  /**
+   * Returns a hash code consistent with {@link #equals(Object)}.
+   *
+   * @return hash code of the record index and the reason
+   */
   @Override
   public int hashCode() {
     return Objects.hash(recordIndex, reason);
   }
 
+  /**
+   * Returns the record index and the reason, for logging only.
+   *
+   * @return text describing this violation
+   */
   @Override
   public String toString() {
     return "SenmlViolation[recordIndex=" + recordIndex + ", reason=" + reason + "]";

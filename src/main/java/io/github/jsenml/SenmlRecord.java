@@ -285,6 +285,13 @@ public final class SenmlRecord implements Serializable {
     return extensions;
   }
 
+  /**
+   * Compares this record with another object by value: every base field, regular field and
+   * extension must be equal, octets by content.
+   *
+   * @param obj object to compare with
+   * @return {@code true} if {@code obj} is a record with the same fields
+   */
   @Override
   public boolean equals(@Nullable Object obj) {
     if (this == obj) {
@@ -312,6 +319,11 @@ public final class SenmlRecord implements Serializable {
         && extensions.equals(other.getExtensions());
   }
 
+  /**
+   * Returns a hash code consistent with {@link #equals(Object)}.
+   *
+   * @return hash code of all fields and extensions
+   */
   @Override
   public int hashCode() {
     return Objects.hash(
@@ -333,6 +345,12 @@ public final class SenmlRecord implements Serializable {
         extensions);
   }
 
+  /**
+   * Returns the present fields with their SenML labels, e.g. {@code SenmlRecord[n=temp, u=Cel,
+   * v=21.5]}, for logging only.
+   *
+   * @return text describing this record
+   */
   @Override
   public String toString() {
     return toString("SenmlRecord");
@@ -729,6 +747,12 @@ public final class SenmlRecord implements Serializable {
       return new SenmlRecord(this);
     }
 
+    /**
+     * Returns the fields set so far in the format of {@link SenmlRecord#toString()}, for logging
+     * only.
+     *
+     * @return text describing this builder
+     */
     @Override
     public String toString() {
       return new SenmlRecord(this).toString("SenmlRecord.Builder");

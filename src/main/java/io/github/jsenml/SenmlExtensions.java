@@ -218,6 +218,13 @@ public final class SenmlExtensions implements Serializable {
     return type.cast(value);
   }
 
+  /**
+   * Compares this set with another object by value: the same names with equal values, in any order,
+   * octets by content.
+   *
+   * @param obj object to compare with
+   * @return {@code true} if {@code obj} is a set of extensions with the same names and values
+   */
   @Override
   public boolean equals(@Nullable Object obj) {
     if (this == obj) {
@@ -239,6 +246,12 @@ public final class SenmlExtensions implements Serializable {
     return true;
   }
 
+  /**
+   * Returns a hash code consistent with {@link #equals(Object)}, so independent of the order of
+   * extensions.
+   *
+   * @return hash code of the names and values
+   */
   @Override
   public int hashCode() {
     int hash = 0;
@@ -250,6 +263,11 @@ public final class SenmlExtensions implements Serializable {
     return hash;
   }
 
+  /**
+   * Returns the extensions with their names, in order, for logging only.
+   *
+   * @return text describing this set
+   */
   @Override
   public String toString() {
     return toString("SenmlExtensions");
@@ -363,6 +381,12 @@ public final class SenmlExtensions implements Serializable {
           : new SenmlExtensions(Collections.unmodifiableMap(new LinkedHashMap<>(values)));
     }
 
+    /**
+     * Returns the extensions set so far in the format of {@link SenmlExtensions#toString()}, for
+     * logging only.
+     *
+     * @return text describing this builder
+     */
     @Override
     public String toString() {
       return build().toString("SenmlExtensions.Builder");

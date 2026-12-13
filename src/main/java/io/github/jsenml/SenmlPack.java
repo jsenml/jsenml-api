@@ -320,11 +320,21 @@ public final class SenmlPack implements Iterable<SenmlRecord>, Serializable {
     return state == RESOLVED;
   }
 
+  /**
+   * Returns an iterator over the records of this pack, in order. It does not support removal.
+   *
+   * @return iterator over the records
+   */
   @Override
   public Iterator<SenmlRecord> iterator() {
     return records.iterator();
   }
 
+  /**
+   * Returns a spliterator over the records of this pack, in order.
+   *
+   * @return ordered, immutable spliterator over the records
+   */
   @Override
   public Spliterator<SenmlRecord> spliterator() {
     return Spliterators.spliterator(
@@ -428,6 +438,12 @@ public final class SenmlPack implements Iterable<SenmlRecord>, Serializable {
         RESOLVED);
   }
 
+  /**
+   * Compares this pack with another object by value: the same records in the same order.
+   *
+   * @param obj object to compare with
+   * @return {@code true} if {@code obj} is a pack with equal records in the same order
+   */
   @Override
   public boolean equals(@Nullable Object obj) {
     if (this == obj) {
@@ -440,11 +456,21 @@ public final class SenmlPack implements Iterable<SenmlRecord>, Serializable {
     return records.equals(other.getRecords());
   }
 
+  /**
+   * Returns a hash code consistent with {@link #equals(Object)}.
+   *
+   * @return hash code of the records
+   */
   @Override
   public int hashCode() {
     return Objects.hashCode(records);
   }
 
+  /**
+   * Returns the records in order, for logging only.
+   *
+   * @return text describing this pack
+   */
   @Override
   public String toString() {
     return "SenmlPack" + records;
@@ -502,6 +528,11 @@ public final class SenmlPack implements Iterable<SenmlRecord>, Serializable {
       return SenmlPack.of(records);
     }
 
+    /**
+     * Returns the records added so far, for logging only.
+     *
+     * @return text describing this builder
+     */
     @Override
     public String toString() {
       return "SenmlPack.Builder" + records;
