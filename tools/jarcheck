@@ -1,0 +1,33 @@
+#!/bin/bash
+
+###############################################################################
+#
+#   An utility script to checking which Java version compiled classes within
+#   the JAR file of this project.
+#
+###############################################################################
+
+echo "===================================================="
+echo "Verifying Java version for classes within JAR files."
+echo ""
+echo "  jsenml-api must be 52 (Java 8)"
+echo "  module-info must be 53 (Java 9), in META-INF/versions/9"
+echo ""
+echo "Note that JAR files must exist (./gradlew build)."
+echo ""
+
+echo "===== jsenml-api ===="
+javap \
+    -verbose \
+    -classpath build/libs/jsenml-api-*-SNAPSHOT.jar \
+    io.github.jsenml.SenmlPack \
+    | grep "major version"
+
+echo "===== jsenml-api module-info ===="
+tmp="$(mktemp -d)"
+unzip -q -o build/libs/jsenml-api-*-SNAPSHOT.jar 'META-INF/versions/9/module-info.class' -d "$tmp"
+javap \
+    -verbose \
+    "$tmp/META-INF/versions/9/module-info.class" \
+    | grep "major version"
+rm -rf "$tmp"
