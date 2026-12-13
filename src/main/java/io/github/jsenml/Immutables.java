@@ -17,13 +17,24 @@
 package io.github.jsenml;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
 final class Immutables {
+
+  /**
+   * Returns an unmodifiable list of given element.
+   *
+   * @throws NullPointerException if the element is {@code null}
+   */
+  static <T> List<T> listOf(T element) {
+    Objects.requireNonNull(element);
+    List<T> copy = new ArrayList<>(1);
+    copy.add(element);
+    return Collections.unmodifiableList(copy);
+  }
 
   /**
    * Returns an unmodifiable list of given elements.
@@ -35,7 +46,12 @@ final class Immutables {
     if (elements.length == 0) {
       return Collections.emptyList();
     }
-    return copyOf(Arrays.asList(elements));
+    ArrayList<T> copy = new ArrayList<>(elements.length);
+    Collections.addAll(copy, elements);
+    for (T element : copy) {
+      Objects.requireNonNull(element);
+    }
+    return Collections.unmodifiableList(copy);
   }
 
   /**

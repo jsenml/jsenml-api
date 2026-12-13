@@ -16,8 +16,6 @@
 
 package io.github.jsenml;
 
-import static io.github.jsenml.Immutables.listOf;
-
 import java.io.Serializable;
 import java.time.Clock;
 import java.time.Instant;
@@ -50,7 +48,7 @@ public final class SenmlPack implements Iterable<SenmlRecord>, Serializable {
 
   private static final long serialVersionUID = 1L;
 
-  private static final SenmlPack EMPTY = new SenmlPack(listOf());
+  private static final SenmlPack EMPTY = new SenmlPack(Immutables.listOf());
 
   /** Stateless, so shared: each collection gets its own builder from the supplier. */
   private static final Collector<SenmlRecord, ?, SenmlPack> COLLECTOR =
@@ -100,7 +98,7 @@ public final class SenmlPack implements Iterable<SenmlRecord>, Serializable {
    * @throws NullPointerException if record is {@code null}
    */
   public static SenmlPack of(SenmlRecord record) {
-    return of(listOf(record));
+    return new SenmlPack(Immutables.listOf(record));
   }
 
   /**
@@ -110,7 +108,7 @@ public final class SenmlPack implements Iterable<SenmlRecord>, Serializable {
    * @return new pack
    */
   public static SenmlPack of(SenmlRecord... records) {
-    return records.length == 0 ? EMPTY : of(listOf(records));
+    return records.length == 0 ? EMPTY : new SenmlPack(Immutables.listOf(records));
   }
 
   /**
