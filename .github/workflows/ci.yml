@@ -23,9 +23,7 @@ on:
     - cron: "0 3 * * 0"  # Weekly on Sundays at 3 AM UTC
 
 concurrency:
-  # Only pull request runs share a group, so a new push cancels the previous build of the same PR. Every other run -
-  # pushes, schedule and manual - gets a unique group and is never canceled.
-  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
