@@ -91,12 +91,197 @@ public final class SenmlPack implements Iterable<SenmlRecord>, Serializable {
   /**
    * Creates a pack of a single record.
    *
-   * @param record the only record of the pack
+   * @param r1 the only record of the pack
    * @return new pack
    * @throws NullPointerException if record is {@code null}
    */
-  public static SenmlPack of(SenmlRecord record) {
-    return new SenmlPack(Immutables.listOf(record));
+  public static SenmlPack of(SenmlRecord r1) {
+    return new SenmlPack(Immutables.listOf(r1));
+  }
+
+  /**
+   * Creates a pack of two records, in the given order.
+   *
+   * @param r1 record 1
+   * @param r2 record 2
+   * @return new pack
+   * @throws NullPointerException if any record is {@code null}
+   */
+  public static SenmlPack of(SenmlRecord r1, SenmlRecord r2) {
+    return new SenmlPack(Immutables.listOf(r1, r2));
+  }
+
+  /**
+   * Creates a pack of three records, in the given order.
+   *
+   * @param r1 record 1
+   * @param r2 record 2
+   * @param r3 record 3
+   * @return new pack
+   * @throws NullPointerException if any record is {@code null}
+   */
+  public static SenmlPack of(SenmlRecord r1, SenmlRecord r2, SenmlRecord r3) {
+    return new SenmlPack(Immutables.listOf(r1, r2, r3));
+  }
+
+  /**
+   * Creates a pack of four records, in the given order.
+   *
+   * @param r1 record 1
+   * @param r2 record 2
+   * @param r3 record 3
+   * @param r4 record 4
+   * @return new pack
+   * @throws NullPointerException if any record is {@code null}
+   */
+  public static SenmlPack of(SenmlRecord r1, SenmlRecord r2, SenmlRecord r3, SenmlRecord r4) {
+    return new SenmlPack(Immutables.listOf(r1, r2, r3, r4));
+  }
+
+  /**
+   * Creates a pack of five records, in the given order.
+   *
+   * @param r1 record 1
+   * @param r2 record 2
+   * @param r3 record 3
+   * @param r4 record 4
+   * @param r5 record 5
+   * @return new pack
+   * @throws NullPointerException if any record is {@code null}
+   */
+  public static SenmlPack of(
+      SenmlRecord r1, SenmlRecord r2, SenmlRecord r3, SenmlRecord r4, SenmlRecord r5) {
+    return new SenmlPack(Immutables.listOf(r1, r2, r3, r4, r5));
+  }
+
+  /**
+   * Creates a pack of six records, in the given order.
+   *
+   * @param r1 record 1
+   * @param r2 record 2
+   * @param r3 record 3
+   * @param r4 record 4
+   * @param r5 record 5
+   * @param r6 record 6
+   * @return new pack
+   * @throws NullPointerException if any record is {@code null}
+   */
+  public static SenmlPack of(
+      SenmlRecord r1,
+      SenmlRecord r2,
+      SenmlRecord r3,
+      SenmlRecord r4,
+      SenmlRecord r5,
+      SenmlRecord r6) {
+    return new SenmlPack(Immutables.listOf(r1, r2, r3, r4, r5, r6));
+  }
+
+  /**
+   * Creates a pack of seven records, in the given order.
+   *
+   * @param r1 record 1
+   * @param r2 record 2
+   * @param r3 record 3
+   * @param r4 record 4
+   * @param r5 record 5
+   * @param r6 record 6
+   * @param r7 record 7
+   * @return new pack
+   * @throws NullPointerException if any record is {@code null}
+   */
+  public static SenmlPack of(
+      SenmlRecord r1,
+      SenmlRecord r2,
+      SenmlRecord r3,
+      SenmlRecord r4,
+      SenmlRecord r5,
+      SenmlRecord r6,
+      SenmlRecord r7) {
+    return new SenmlPack(Immutables.listOf(r1, r2, r3, r4, r5, r6, r7));
+  }
+
+  /**
+   * Creates a pack of eight records, in the given order.
+   *
+   * @param r1 record 1
+   * @param r2 record 2
+   * @param r3 record 3
+   * @param r4 record 4
+   * @param r5 record 5
+   * @param r6 record 6
+   * @param r7 record 7
+   * @param r8 record 8
+   * @return new pack
+   * @throws NullPointerException if any record is {@code null}
+   */
+  public static SenmlPack of(
+      SenmlRecord r1,
+      SenmlRecord r2,
+      SenmlRecord r3,
+      SenmlRecord r4,
+      SenmlRecord r5,
+      SenmlRecord r6,
+      SenmlRecord r7,
+      SenmlRecord r8) {
+    return new SenmlPack(Immutables.listOf(r1, r2, r3, r4, r5, r6, r7, r8));
+  }
+
+  /**
+   * Creates a pack of nine records, in the given order.
+   *
+   * @param r1 record 1
+   * @param r2 record 2
+   * @param r3 record 3
+   * @param r4 record 4
+   * @param r5 record 5
+   * @param r6 record 6
+   * @param r7 record 7
+   * @param r8 record 8
+   * @param r9 record 9
+   * @return new pack
+   * @throws NullPointerException if any record is {@code null}
+   */
+  public static SenmlPack of(
+      SenmlRecord r1,
+      SenmlRecord r2,
+      SenmlRecord r3,
+      SenmlRecord r4,
+      SenmlRecord r5,
+      SenmlRecord r6,
+      SenmlRecord r7,
+      SenmlRecord r8,
+      SenmlRecord r9) {
+    return new SenmlPack(Immutables.listOf(r1, r2, r3, r4, r5, r6, r7, r8, r9));
+  }
+
+  /**
+   * Creates a pack of ten records, in the given order.
+   *
+   * @param r1 record 1
+   * @param r2 record 2
+   * @param r3 record 3
+   * @param r4 record 4
+   * @param r5 record 5
+   * @param r6 record 6
+   * @param r7 record 7
+   * @param r8 record 8
+   * @param r9 record 9
+   * @param r10 record 10
+   * @return new pack
+   * @throws NullPointerException if any record is {@code null}
+   */
+  public static SenmlPack of(
+      SenmlRecord r1,
+      SenmlRecord r2,
+      SenmlRecord r3,
+      SenmlRecord r4,
+      SenmlRecord r5,
+      SenmlRecord r6,
+      SenmlRecord r7,
+      SenmlRecord r8,
+      SenmlRecord r9,
+      SenmlRecord r10) {
+    return new SenmlPack(Immutables.listOf(r1, r2, r3, r4, r5, r6, r7, r8, r9, r10));
   }
 
   /**

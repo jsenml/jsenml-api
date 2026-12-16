@@ -54,6 +54,11 @@ class SenmlPackTest {
   private static final SenmlRecord A = SenmlRecord.builder().name("a").value(1.0).build();
   private static final SenmlRecord B = SenmlRecord.builder().name("b").value(2.0).build();
 
+  private static final SenmlRecord[] R =
+      IntStream.range(0, 11)
+          .mapToObj(i -> SenmlRecord.builder().name("r" + i).value(i).build())
+          .toArray(SenmlRecord[]::new);
+
   private static final Instant NOW = Instant.ofEpochSecond(1_700_000_000, 500_000_000);
 
   @Test
@@ -218,6 +223,53 @@ class SenmlPackTest {
         .isEqualTo(SenmlPack.builder().add(A).build());
     assertThatThrownBy(() -> pack.getRecords().add(B))
         .isInstanceOf(UnsupportedOperationException.class);
+  }
+
+  @Test
+  void givenUpToElevenRecords_whenCreatingPack_thenKeepsOrder() {
+    assertThat(SenmlPack.of(R[0], R[1]).getRecords()).containsExactly(Arrays.copyOf(R, 2));
+    assertThat(SenmlPack.of(R[0], R[1], R[2]).getRecords()).containsExactly(Arrays.copyOf(R, 3));
+    assertThat(SenmlPack.of(R[0], R[1], R[2], R[3]).getRecords())
+        .containsExactly(Arrays.copyOf(R, 4));
+    assertThat(SenmlPack.of(R[0], R[1], R[2], R[3], R[4]).getRecords())
+        .containsExactly(Arrays.copyOf(R, 5));
+    assertThat(SenmlPack.of(R[0], R[1], R[2], R[3], R[4], R[5]).getRecords())
+        .containsExactly(Arrays.copyOf(R, 6));
+    assertThat(SenmlPack.of(R[0], R[1], R[2], R[3], R[4], R[5], R[6]).getRecords())
+        .containsExactly(Arrays.copyOf(R, 7));
+    assertThat(SenmlPack.of(R[0], R[1], R[2], R[3], R[4], R[5], R[6], R[7]).getRecords())
+        .containsExactly(Arrays.copyOf(R, 8));
+    assertThat(SenmlPack.of(R[0], R[1], R[2], R[3], R[4], R[5], R[6], R[7], R[8]).getRecords())
+        .containsExactly(Arrays.copyOf(R, 9));
+    assertThat(
+            SenmlPack.of(R[0], R[1], R[2], R[3], R[4], R[5], R[6], R[7], R[8], R[9]).getRecords())
+        .containsExactly(Arrays.copyOf(R, 10));
+    assertThat(
+            SenmlPack.of(R[0], R[1], R[2], R[3], R[4], R[5], R[6], R[7], R[8], R[9], R[10])
+                .getRecords())
+        .containsExactly(Arrays.copyOf(R, 11));
+  }
+
+  @SuppressWarnings("NullAway")
+  @Test
+  void givenNullAmongUpToElevenRecords_whenCreatingPack_thenThrows() {
+    assertThatThrownBy(() -> SenmlPack.of(A, null)).isInstanceOf(NullPointerException.class);
+    assertThatThrownBy(() -> SenmlPack.of(A, A, null)).isInstanceOf(NullPointerException.class);
+    assertThatThrownBy(() -> SenmlPack.of(A, A, A, null)).isInstanceOf(NullPointerException.class);
+    assertThatThrownBy(() -> SenmlPack.of(A, A, A, A, null))
+        .isInstanceOf(NullPointerException.class);
+    assertThatThrownBy(() -> SenmlPack.of(A, A, A, A, A, null))
+        .isInstanceOf(NullPointerException.class);
+    assertThatThrownBy(() -> SenmlPack.of(A, A, A, A, A, A, null))
+        .isInstanceOf(NullPointerException.class);
+    assertThatThrownBy(() -> SenmlPack.of(A, A, A, A, A, A, A, null))
+        .isInstanceOf(NullPointerException.class);
+    assertThatThrownBy(() -> SenmlPack.of(A, A, A, A, A, A, A, A, null))
+        .isInstanceOf(NullPointerException.class);
+    assertThatThrownBy(() -> SenmlPack.of(A, A, A, A, A, A, A, A, A, null))
+        .isInstanceOf(NullPointerException.class);
+    assertThatThrownBy(() -> SenmlPack.of(A, A, A, A, A, A, A, A, A, A, null))
+        .isInstanceOf(NullPointerException.class);
   }
 
   @SuppressWarnings("NullAway")

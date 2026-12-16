@@ -108,4 +108,55 @@ class ImmutablesTest {
 
     assertThat(copy).containsExactly("a", "b");
   }
+
+  @Test
+  void givenUpToTenElements_whenListingThem_thenKeepsTheirOrder() {
+    assertThat(listOf("1", "2")).containsExactlyElementsOf(range(2));
+    assertThat(listOf("1", "2", "3")).containsExactlyElementsOf(range(3));
+    assertThat(listOf("1", "2", "3", "4")).containsExactlyElementsOf(range(4));
+    assertThat(listOf("1", "2", "3", "4", "5")).containsExactlyElementsOf(range(5));
+    assertThat(listOf("1", "2", "3", "4", "5", "6")).containsExactlyElementsOf(range(6));
+    assertThat(listOf("1", "2", "3", "4", "5", "6", "7")).containsExactlyElementsOf(range(7));
+    assertThat(listOf("1", "2", "3", "4", "5", "6", "7", "8")).containsExactlyElementsOf(range(8));
+    assertThat(listOf("1", "2", "3", "4", "5", "6", "7", "8", "9"))
+        .containsExactlyElementsOf(range(9));
+    assertThat(listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "10"))
+        .containsExactlyElementsOf(range(10));
+  }
+
+  @Test
+  @SuppressWarnings("NullAway")
+  void givenNullAmongUpToTenElements_whenListingThem_thenThrowsNullPointerException() {
+    assertThatThrownBy(() -> listOf("x", null)).isInstanceOf(NullPointerException.class);
+    assertThatThrownBy(() -> listOf("x", "x", null)).isInstanceOf(NullPointerException.class);
+    assertThatThrownBy(() -> listOf("x", "x", "x", null)).isInstanceOf(NullPointerException.class);
+    assertThatThrownBy(() -> listOf("x", "x", "x", "x", null))
+        .isInstanceOf(NullPointerException.class);
+    assertThatThrownBy(() -> listOf("x", "x", "x", "x", "x", null))
+        .isInstanceOf(NullPointerException.class);
+    assertThatThrownBy(() -> listOf("x", "x", "x", "x", "x", "x", null))
+        .isInstanceOf(NullPointerException.class);
+    assertThatThrownBy(() -> listOf("x", "x", "x", "x", "x", "x", "x", null))
+        .isInstanceOf(NullPointerException.class);
+    assertThatThrownBy(() -> listOf("x", "x", "x", "x", "x", "x", "x", "x", null))
+        .isInstanceOf(NullPointerException.class);
+    assertThatThrownBy(() -> listOf("x", "x", "x", "x", "x", "x", "x", "x", "x", null))
+        .isInstanceOf(NullPointerException.class);
+  }
+
+  @Test
+  void givenFewElements_whenModifyingTheList_thenThrowsUnsupportedOperationException() {
+    List<String> list = listOf("a", "b", "c");
+
+    assertThatThrownBy(() -> list.add("d")).isInstanceOf(UnsupportedOperationException.class);
+    assertThatThrownBy(() -> list.set(0, "d")).isInstanceOf(UnsupportedOperationException.class);
+  }
+
+  private static List<String> range(int size) {
+    List<String> result = new ArrayList<>();
+    for (int i = 1; i <= size; i++) {
+      result.add(String.valueOf(i));
+    }
+    return result;
+  }
 }
