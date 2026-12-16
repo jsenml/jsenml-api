@@ -22,11 +22,18 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
+/**
+ * Factories of unmodifiable lists that reject {@code null} elements, so that collections held by
+ * the model can neither be changed through the list nor contain {@code null}.
+ */
 final class Immutables {
 
   /**
    * Returns an unmodifiable list of given element.
    *
+   * @param <T> element type
+   * @param element the only element of the list
+   * @return list of one element
    * @throws NullPointerException if the element is {@code null}
    */
   static <T> List<T> listOf(T element) {
@@ -37,8 +44,12 @@ final class Immutables {
   }
 
   /**
-   * Returns an unmodifiable list of given elements.
+   * Returns an unmodifiable list of given elements, in order. The array is copied, so later changes
+   * to it do not show in the list.
    *
+   * @param <T> element type
+   * @param elements elements of the list
+   * @return list of the elements, empty if there are none
    * @throws NullPointerException if any element is {@code null}
    */
   @SafeVarargs
@@ -55,8 +66,12 @@ final class Immutables {
   }
 
   /**
-   * Returns an unmodifiable copy of given elements.
+   * Returns an unmodifiable copy of given elements, in iteration order. The collection is copied,
+   * so later changes to it do not show in the list.
    *
+   * @param <T> element type
+   * @param elements elements of the list
+   * @return list of the elements, empty if there are none
    * @throws NullPointerException if any element is {@code null}
    */
   static <T> List<T> copyOf(Collection<? extends T> elements) {

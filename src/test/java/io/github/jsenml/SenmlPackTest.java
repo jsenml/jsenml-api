@@ -20,15 +20,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 
-import java.time.Clock;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.Iterator;
 import java.util.List;
 import java.util.NoSuchElementException;
-import java.util.Set;
 import java.util.Spliterator;
 import java.util.function.Function;
 import java.util.stream.Collector;
@@ -37,7 +35,6 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.junit.jupiter.params.provider.ValueSource;
 
 class SenmlPackTest {
 
@@ -194,6 +191,16 @@ class SenmlPackTest {
   }
 
   @Test
+  void givenNullRecord_whenAddingAll_thenThrowsImmediately() {
+    SenmlPack.Builder builder = SenmlPack.builder();
+
+    assertThatThrownBy(() -> builder.addAll(Arrays.asList(A, null, B)))
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("record");
+    assertThat(builder.build()).isEqualTo(SenmlPack.of(A));
+  }
+
+  @Test
   void givenPack_whenToString_thenListsRecordsInBrackets() {
     assertThat(SenmlPack.of(A, B))
         .hasToString("SenmlPack[SenmlRecord[n=a, v=1.0], SenmlRecord[n=b, v=2.0]]");
@@ -240,7 +247,7 @@ class SenmlPackTest {
             SenmlRecord.builder().unit("lat").value(60.07965).build(),
             SenmlRecord.builder().time(60.0).value(20.3).build());
 
-    assertThat(pack.resolve(NOW))
+    assertThat(pack.resolve(at(NOW)))
         .containsExactly(
             resolved("urn:dev:ow:10e2073a01080063:", 1.320067464e9).unit("%RH").value(20.0).build(),
             resolved("urn:dev:ow:10e2073a01080063:", 1.320067464e9)
@@ -264,7 +271,7 @@ class SenmlPackTest {
             SenmlRecord.builder().baseName("dev:").name("temp").value(1.0).time(1.5e9).build(),
             SenmlRecord.builder().name("hum").value(2.0).time(1.5e9).build());
 
-    assertThat(pack.resolve(NOW).getRecords())
+    assertThat(pack.resolve(at(NOW)).getRecords())
         .extracting(SenmlRecord::getName)
         .containsExactly("dev:temp", "dev:hum");
   }
@@ -283,7 +290,7 @@ class SenmlPackTest {
                 .time(0.2)
                 .build());
 
-    SenmlRecord record = pack.resolve(NOW).getFirst();
+    SenmlRecord record = pack.resolve(at(NOW)).getFirst();
 
     assertThat(record.getValue()).isEqualTo(0.3);
     assertThat(record.getSum()).isEqualTo(0.3);
@@ -295,7 +302,7 @@ class SenmlPackTest {
     Instant now = Instant.ofEpochSecond(1_700_000_000, 100_000_000);
     SenmlPack pack = SenmlPack.of(SenmlRecord.builder().name("a").value(1.0).time(0.2).build());
 
-    assertThat(pack.resolve(now).getFirst().getTime()).isEqualTo(1_700_000_000.3);
+    assertThat(pack.resolve(at(now)).getFirst().getTime()).isEqualTo(1_700_000_000.3);
   }
 
   @Test
@@ -312,7 +319,7 @@ class SenmlPackTest {
                 .build(),
             SenmlRecord.builder().stringValue("x").time(1.5e9).build());
 
-    SenmlPack resolved = pack.resolve(NOW);
+    SenmlPack resolved = pack.resolve(at(NOW));
 
     assertThat(resolved.getRecords().get(0).getValue()).isEqualTo(11.0);
     assertThat(resolved.getRecords().get(0).getSum()).isEqualTo(102.0);
@@ -325,21 +332,52 @@ class SenmlPackTest {
     SenmlPack pack =
         SenmlPack.of(SenmlRecord.builder().baseName("a").baseSum(100.0).time(1.5e9).build());
 
-    assertThat(pack.resolve(NOW).getFirst().getSum()).isEqualTo(100.0);
+    assertThat(pack.resolve(at(NOW)).getFirst().getSum()).isEqualTo(100.0);
+  }
+
+  @Test
+  void givenBaseValueAndRecordWithoutValueFields_whenResolving_thenBaseValueBecomesTheValue() {
+    SenmlPack pack =
+        SenmlPack.of(
+            SenmlRecord.builder().baseName("a:").baseValue(5.0).time(1.5e9).sum(7.0).build(),
+            SenmlRecord.builder().name("b").time(1.5e9).sum(8.0).build());
+
+    assertThat(pack.resolve(at(NOW)))
+        .extracting(SenmlRecord::getName, SenmlRecord::getValue, SenmlRecord::getSum)
+        .containsExactly(tuple("a:", 5.0, 7.0), tuple("a:b", 5.0, 8.0));
+  }
+
+  @Test
+  void givenOnlyBaseValue_whenResolving_thenRecordHasThatValue() {
+    SenmlPack pack =
+        SenmlPack.of(SenmlRecord.builder().baseName("a").baseValue(5.0).time(1.5e9).build());
+
+    assertThat(pack.resolve(at(NOW)).getFirst().getValue()).isEqualTo(5.0);
+  }
+
+  @Test
+  void givenBaseValueAndOtherValueField_whenResolving_thenDoesNotAddSecondValueField() {
+    SenmlPack pack =
+        SenmlPack.of(
+            SenmlRecord.builder().baseName("a").baseValue(5.0).time(1.5e9).stringValue("x").build(),
+            SenmlRecord.builder().name("b").time(1.5e9).booleanValue(true).build(),
+            SenmlRecord.builder().name("c").time(1.5e9).dataValue(new byte[] {1}).build());
+
+    assertThat(pack.resolve(at(NOW))).extracting(SenmlRecord::getValue).containsOnlyNulls();
   }
 
   @Test
   void givenSumWithoutBaseSum_whenResolving_thenKeepsSum() {
     SenmlPack pack = SenmlPack.of(SenmlRecord.builder().name("a").sum(5.0).time(1.5e9).build());
 
-    assertThat(pack.resolve(NOW).getFirst().getSum()).isEqualTo(5.0);
+    assertThat(pack.resolve(at(NOW)).getFirst().getSum()).isEqualTo(5.0);
   }
 
   @Test
   void givenNoBaseSumAndNoSum_whenResolving_thenSumIsAbsent() {
     SenmlPack pack = SenmlPack.of(SenmlRecord.builder().name("a").value(1.0).time(1.5e9).build());
 
-    assertThat(pack.resolve(NOW).getFirst().getSum()).isNull();
+    assertThat(pack.resolve(at(NOW)).getFirst().getSum()).isNull();
   }
 
   @Test
@@ -347,30 +385,36 @@ class SenmlPackTest {
     SenmlPack pack =
         SenmlPack.of(SenmlRecord.builder().name("a").unit("W").value(1500.0).sum(3.6e6).build());
 
-    SenmlRecord record = pack.resolve(NOW).getFirst();
+    SenmlRecord record = pack.resolve(at(NOW)).getFirst();
 
     assertThat(record.getValue()).isEqualTo(1500.0);
     assertThat(record.getSum()).isEqualTo(3.6e6);
   }
 
   @Test
-  void givenClock_whenResolving_thenUsesClockInstantAsNow() {
-    SenmlPack pack = SenmlPack.of(SenmlRecord.builder().name("a").value(1.0).time(-60.0).build());
-
-    assertThat(pack.resolve(Clock.fixed(NOW, ZoneOffset.UTC))).isEqualTo(pack.resolve(NOW));
-  }
-
-  @Test
-  void givenRelativeTimes_whenResolving_thenMakesThemAbsoluteUsingClock() {
+  void givenRelativeTimes_whenResolving_thenMakesThemAbsolute() {
     SenmlPack pack =
         SenmlPack.of(
             SenmlRecord.builder().name("now").value(1.0).build(),
             SenmlRecord.builder().name("past").value(1.0).time(-60.0).build(),
             SenmlRecord.builder().name("base").baseTime(-10.0).value(1.0).time(5.0).build());
 
-    assertThat(pack.resolve(NOW).getRecords())
+    assertThat(pack.resolve(at(NOW)).getRecords())
         .extracting(SenmlRecord::getTime)
         .containsExactly(1_700_000_000.5, 1_699_999_940.5, 1_699_999_995.5);
+  }
+
+  @Test
+  void givenInstant_whenResolving_thenUsesItAsNow() {
+    SenmlPack pack =
+        SenmlPack.of(
+            SenmlRecord.builder().name("now").value(1.0).build(),
+            SenmlRecord.builder().name("past").value(1.0).time(-60.0).build());
+
+    assertThat(pack.resolve(NOW)).isEqualTo(pack.resolve(at(NOW)));
+    assertThat(pack.resolve(NOW))
+        .extracting(SenmlRecord::getTime)
+        .containsExactly(1_700_000_000.5, 1_699_999_940.5);
   }
 
   @Test
@@ -378,7 +422,7 @@ class SenmlPackTest {
     SenmlPack pack =
         SenmlPack.of(SenmlRecord.builder().name("a").value(1.0).time(268_435_456.0).build());
 
-    assertThat(pack.resolve(NOW).getFirst().getTime()).isEqualTo(268_435_456.0);
+    assertThat(pack.resolve(at(NOW)).getFirst().getTime()).isEqualTo(268_435_456.0);
   }
 
   @Test
@@ -388,9 +432,9 @@ class SenmlPackTest {
             SenmlRecord.builder().baseVersion(11).name("a").value(1.0).updateTime(30.0).build(),
             SenmlRecord.builder().name("b").value(1.0).build());
 
-    assertThat(pack.resolve(NOW).getRecords())
+    assertThat(pack.resolve(at(NOW)).getRecords())
         .allSatisfy(record -> assertThat(record.getBaseVersion()).isEqualTo(11));
-    assertThat(pack.resolve(NOW).getFirst().getUpdateTime()).isEqualTo(30.0);
+    assertThat(pack.resolve(at(NOW)).getFirst().getUpdateTime()).isEqualTo(30.0);
   }
 
   @Test
@@ -406,7 +450,7 @@ class SenmlPackTest {
                 .value(1.0)
                 .build());
 
-    SenmlRecord record = pack.resolve(NOW).getFirst();
+    SenmlRecord record = pack.resolve(at(NOW)).getFirst();
 
     assertThat(record.getBaseName()).isNull();
     assertThat(record.getBaseTime()).isNull();
@@ -509,7 +553,7 @@ class SenmlPackTest {
             SenmlRecord.builder().name("b").build(),
             SenmlRecord.builder().value(1.0).build());
 
-    assertThatThrownBy(() -> pack.resolve(NOW))
+    assertThatThrownBy(() -> pack.resolve(at(NOW)))
         .isInstanceOfSatisfying(
             SenmlViolationException.class,
             e ->
@@ -527,7 +571,7 @@ class SenmlPackTest {
 
   private static List<SenmlViolation> violationsOf(SenmlPack pack) {
     try {
-      pack.resolve(NOW);
+      pack.resolve(at(NOW));
     } catch (SenmlViolationException e) {
       return e.getViolations();
     }
@@ -550,7 +594,7 @@ class SenmlPackTest {
                 .extension("accuracy_", 0.1)
                 .build());
 
-    SenmlRecord resolved = pack.resolve(NOW, Set.of("accuracy_")).getFirst();
+    SenmlRecord resolved = pack.resolve(accepting(NOW, "accuracy_")).getFirst();
 
     assertThat(resolved.getExtensions().names()).containsExactly("foo", "accuracy_");
     assertThat(resolved.getExtensions().getString("foo")).isEqualTo("bar");
@@ -567,7 +611,7 @@ class SenmlPackTest {
                 .extension("foo", "y")
                 .build());
 
-    assertThat(pack.resolve(NOW).getFirst().getExtensions().names()).containsExactly("foo");
+    assertThat(pack.resolve(at(NOW)).getFirst().getExtensions().names()).containsExactly("foo");
   }
 
   @Test
@@ -595,29 +639,20 @@ class SenmlPackTest {
                 .extension("qux", "z")
                 .build());
 
-    SenmlPack resolved = pack.resolve(NOW, Set.of("foo_", "bfoo_"));
+    SenmlPack resolved = pack.resolve(accepting(NOW, "foo_", "bfoo_"));
 
     assertThat(resolved.getFirst().getExtensions().names()).containsExactly("foo_", "qux");
   }
 
   @Test
-  void givenAcceptedExtensions_whenResolvingWithClock_thenUsesThemToo() {
+  void givenAcceptedExtensionsAndNow_whenResolving_thenUsesThemToo() {
     SenmlPack pack =
         SenmlPack.of(SenmlRecord.builder().name("t").value(1.0).extension("foo_", "x").build());
 
-    SenmlPack resolved = pack.resolve(Clock.fixed(NOW, ZoneOffset.UTC), Set.of("foo_"));
+    SenmlPack resolved =
+        pack.resolve(SenmlResolveOptions.builder().now(NOW).acceptExtension("foo_").build());
 
     assertThat(resolved.getFirst().getExtensions().getString("foo_")).isEqualTo("x");
-  }
-
-  @ParameterizedTest
-  @ValueSource(strings = {"foo", "-foo_", "n", "a b_"})
-  void givenInvalidAcceptedExtension_whenResolving_thenThrows(String accepted) {
-    SenmlPack pack = SenmlPack.of(SenmlRecord.builder().name("t").value(1.0).build());
-
-    assertThatThrownBy(() -> pack.resolve(NOW, Set.of(accepted)))
-        .isInstanceOf(IllegalArgumentException.class)
-        .hasMessageContaining(accepted);
   }
 
   @Test
@@ -688,7 +723,7 @@ class SenmlPackTest {
   void givenDefaultBaseVersion_whenResolving_thenOmitsIt() {
     SenmlPack pack = SenmlPack.of(SenmlRecord.builder().baseVersion(10).name("a").value(1).build());
 
-    SenmlPack resolved = pack.resolve(NOW);
+    SenmlPack resolved = pack.resolve(at(NOW));
 
     assertThat(resolved.getFirst().getBaseVersion()).isNull();
     assertThat(resolved.isResolved()).isTrue();
@@ -742,7 +777,7 @@ class SenmlPackTest {
     assertThat(withoutName.isResolved()).isTrue();
     assertThatThrownBy(withoutName::resolve).isInstanceOf(SenmlViolationException.class);
     assertThatThrownBy(withMandatory::resolve).isInstanceOf(SenmlViolationException.class);
-    assertThat(withMandatory.resolve(Set.of("foo_"))).isSameAs(withMandatory);
+    assertThat(withMandatory.resolve(accepting(NOW, "foo_"))).isSameAs(withMandatory);
   }
 
   @Test
@@ -854,7 +889,7 @@ class SenmlPackTest {
     SenmlPack pack = SenmlPack.of(other, record);
 
     assertThatThrownBy(pack::sortedByTime).isInstanceOf(IllegalStateException.class);
-    assertThat(pack.resolve(Instant.ofEpochSecond(1_700_000_000)).sortedByTime()).hasSize(2);
+    assertThat(pack.resolve(at(Instant.ofEpochSecond(1_700_000_000))).sortedByTime()).hasSize(2);
   }
 
   @Test
@@ -884,5 +919,13 @@ class SenmlPackTest {
 
     assertThatThrownBy(() -> pack.sorted((Function<SenmlRecord, Double>) null))
         .isInstanceOf(NullPointerException.class);
+  }
+
+  private static SenmlResolveOptions at(Instant now) {
+    return SenmlResolveOptions.builder().now(now).build();
+  }
+
+  private static SenmlResolveOptions accepting(Instant now, String... extensions) {
+    return SenmlResolveOptions.builder().now(now).acceptExtensions(List.of(extensions)).build();
   }
 }

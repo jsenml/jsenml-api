@@ -83,6 +83,28 @@ public final class SenmlExtensions implements Serializable {
   }
 
   /**
+   * Returns extensions whose names match given predicate, in the same order.
+   *
+   * @param filter predicate on extension names
+   * @return matching extensions
+   */
+  static SenmlExtensions filter(SenmlExtensions extensions, Predicate<String> filter) {
+    Map<String, Object> matching = new LinkedHashMap<>();
+    extensions.values.forEach((name, value) -> {
+      if (filter.test(name)) {
+        matching.put(name, value);
+      }
+    });
+    return matching.isEmpty() ? EMPTY : new SenmlExtensions(Collections.unmodifiableMap(matching));
+  }
+
+  static String format(Object value) {
+    return value instanceof byte[]
+        ? SenmlTextFormat.formatBytes((byte[]) value)
+        : String.valueOf(value);
+  }
+
+  /**
    * Creates a builder initialized with all extensions of this instance.
    *
    * @return new builder
@@ -185,22 +207,6 @@ public final class SenmlExtensions implements Serializable {
     return bytes != null ? bytes.clone() : null;
   }
 
-  /**
-   * Returns extensions whose names match given predicate, in the same order.
-   *
-   * @param filter predicate on extension names
-   * @return matching extensions
-   */
-  static SenmlExtensions filter(SenmlExtensions extensions, Predicate<String> filter) {
-    Map<String, Object> matching = new LinkedHashMap<>();
-    extensions.values.forEach((name, value) -> {
-      if (filter.test(name)) {
-        matching.put(name, value);
-      }
-    });
-    return matching.isEmpty() ? EMPTY : new SenmlExtensions(Collections.unmodifiableMap(matching));
-  }
-
   private <T> @Nullable T typed(String name, Class<T> type) {
     Object value = values.get(name);
     if (value == null) {
@@ -279,12 +285,6 @@ public final class SenmlExtensions implements Serializable {
     return joiner.toString();
   }
 
-  static String format(Object value) {
-    return value instanceof byte[]
-        ? SenmlTextFormat.formatBytes((byte[]) value)
-        : String.valueOf(value);
-  }
-
   /**
    * Mutable builder of {@link SenmlExtensions} instances. Not thread-safe.
    *
@@ -328,7 +328,7 @@ public final class SenmlExtensions implements Serializable {
      *     not finite
      */
     public Builder put(String name, Number value) {
-      double number = SenmlRecord.Builder.toDouble(Objects.requireNonNull(value, "value"));
+      double number = Numbers.toDouble(Objects.requireNonNull(value, "value"));
       if (!Double.isFinite(number)) {
         throw new IllegalArgumentException("Extension '" + name + "' must be finite, got " + value);
       }

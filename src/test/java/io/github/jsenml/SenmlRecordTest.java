@@ -113,7 +113,8 @@ class SenmlRecordTest {
   void givenInvalidBase64UrlText_whenSettingDataValue_thenThrows(String text) {
     assertThatThrownBy(() -> SenmlRecord.builder().dataValue(text))
         .isInstanceOf(IllegalArgumentException.class)
-        .hasMessageContaining("'vd'");
+        .hasMessageContaining("'vd'")
+        .hasMessageNotContaining(text);
   }
 
   @Test
@@ -281,6 +282,52 @@ class SenmlRecordTest {
     assertThat(record.getValue()).isEqualTo(12.5);
     assertThat(record.getSum()).isEqualTo(3.0);
     assertThat(record.getExtensions().getNumber("xb")).isEqualTo(42.0);
+  }
+
+  @Test
+  void givenVersionBeyondInt_whenSettingBaseVersion_thenKeepsItExactly() {
+    long feature = (1L << 53) - 1;
+
+    SenmlRecord record = SenmlRecord.builder().baseVersion(feature).build();
+
+    assertThat(record.getBaseVersion()).isEqualTo(feature);
+    assertThat(record.toBuilder().build()).isEqualTo(record);
+  }
+
+  @Test
+  void givenIntegralNumberTypes_whenSettingBaseVersion_thenConvertsToLong() {
+    assertThat(SenmlRecord.builder().baseVersion((byte) 5).build().getBaseVersion()).isEqualTo(5L);
+    assertThat(SenmlRecord.builder().baseVersion(10).build().getBaseVersion()).isEqualTo(10L);
+    assertThat(SenmlRecord.builder().baseVersion(new BigInteger("26")).build().getBaseVersion())
+        .isEqualTo(26L);
+    assertThat(SenmlRecord.builder().baseVersion(new BigDecimal("11.0")).build().getBaseVersion())
+        .isEqualTo(11L);
+    assertThat(SenmlRecord.builder().baseVersion(12.0).build().getBaseVersion()).isEqualTo(12L);
+  }
+
+  @Test
+  void givenNullVersion_whenSettingBaseVersion_thenClearsIt() {
+    SenmlRecord record = SenmlRecord.builder().baseVersion(10).baseVersion(null).build();
+
+    assertThat(record.getBaseVersion()).isNull();
+    assertThat(record.hasBaseFields()).isFalse();
+  }
+
+  @Test
+  void givenNonIntegralOrTooLargeNumber_whenSettingBaseVersion_thenThrows() {
+    BigInteger tooLarge = BigInteger.valueOf(Long.MAX_VALUE).add(BigInteger.ONE);
+
+    assertThatThrownBy(() -> SenmlRecord.builder().baseVersion(10.5))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> SenmlRecord.builder().baseVersion(new BigDecimal("10.5")))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> SenmlRecord.builder().baseVersion(tooLarge))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> SenmlRecord.builder().baseVersion(1e300))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> SenmlRecord.builder().baseVersion(Double.NaN))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("bver");
   }
 
   @Test

@@ -23,7 +23,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Pattern;
-import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -34,7 +33,7 @@ import org.jspecify.annotations.Nullable;
 final class SenmlResolution {
 
   /** SenML version defined by RFC 8428, omitted from resolved records. */
-  static final int VERSION = 10;
+  static final long VERSION = 10;
 
   /** Times below 2^28 are relative to "now", see RFC 8428, Section 4.5.3. */
   private static final double RELATIVE_TIME_THRESHOLD = 268_435_456;
@@ -55,25 +54,17 @@ final class SenmlResolution {
   private String baseName = "";
   private double baseTime;
   private @Nullable String baseUnit;
-  private double baseValue;
+  private @Nullable Double baseValue;
   private @Nullable Double baseSum;
-  private @Nullable Integer baseVersion;
+  private @Nullable Long baseVersion;
 
   /**
    * Starts a pass.
    *
    * @param now instant that relative times are relative to
    * @param extensions names of extensions that are mandatory to understand the caller understands
-   * @throws IllegalArgumentException if any accepted name is not a mandatory extension name
    */
   SenmlResolution(Instant now, Set<String> extensions) {
-    for (String accepted : extensions) {
-      if (!SenmlTextFormat.isMandatoryToUnderstand(accepted)
-          || !SenmlExtensions.isValidName(accepted)) {
-        throw new IllegalArgumentException(
-            "'" + accepted + "' is not a mandatory-to-understand SenML extension name");
-      }
-    }
     this.nowSeconds =
         BigDecimal.valueOf(now.getEpochSecond())
             .add(BigDecimal.valueOf(now.getNano(), 9))
@@ -89,7 +80,7 @@ final class SenmlResolution {
    * @return {@code true} if records are in resolved form, including no records at all
    */
   static boolean isResolved(List<SenmlRecord> records) {
-    Integer version = records.isEmpty() ? null : records.get(0).getBaseVersion();
+    Long version = records.isEmpty() ? null : records.get(0).getBaseVersion();
     for (SenmlRecord record : records) {
       if (!isResolved(record) || !Objects.equals(record.getBaseVersion(), version)) {
         return false;
@@ -106,7 +97,7 @@ final class SenmlResolution {
    * @return {@code true} if the record is in resolved form
    */
   static boolean isResolved(SenmlRecord record) {
-    Integer version = record.getBaseVersion();
+    Long version = record.getBaseVersion();
     Double time = record.getTime();
     return record.getBaseName() == null
         && record.getBaseTime() == null
@@ -116,7 +107,7 @@ final class SenmlResolution {
         && (version == null || version != VERSION)
         && time != null
         && time >= RELATIVE_TIME_THRESHOLD
-        && record.getExtensions().names().stream().noneMatch(SenmlResolution::isBaseExtension);
+        && !hasBaseExtension(record);
   }
 
   /**
@@ -147,7 +138,7 @@ final class SenmlResolution {
     }
 
     String name = baseName + (record.getName() != null ? record.getName() : "");
-    Double value = record.getValue() != null ? addDecimal(baseValue, record.getValue()) : null;
+    Double value = resolveValue(record);
     Double sum = resolveSum(record.getSum());
     double time = addDecimal(baseTime, record.getTime() != null ? record.getTime() : 0);
     if (time < RELATIVE_TIME_THRESHOLD) {
@@ -215,14 +206,7 @@ final class SenmlResolution {
       violations.add(
           SenmlViolation.from(index, "resolved name is empty or contains invalid characters"));
     }
-    long valueCount =
-        Stream.of(
-                resolvedRecord.getValue(),
-                resolvedRecord.getStringValue(),
-                resolvedRecord.getBooleanValue(),
-                resolvedRecord.getDataValue())
-            .filter(Objects::nonNull)
-            .count();
+    int valueCount = valueFieldCount(resolvedRecord);
     if (valueCount > 1) {
       violations.add(SenmlViolation.from(index, "more than one value field"));
     }
@@ -231,9 +215,21 @@ final class SenmlResolution {
     }
   }
 
-  /** Labels starting with {@code b} have base semantics, see RFC 8428, Section 12.2. */
-  private static boolean isBaseExtension(String name) {
-    return name.startsWith("b");
+  /**
+   * Adds the Base Value to the Value, a missing one counting as zero (RFC 8428, Section 4.5.4). The
+   * Base Value alone becomes the value only of a record without any other value field, so the
+   * result never has two.
+   */
+  private @Nullable Double resolveValue(SenmlRecord record) {
+    Double value = record.getValue();
+    if (value != null) {
+      return baseValue != null ? addDecimal(baseValue, value) : value;
+    }
+    boolean hasOtherValue =
+        record.getStringValue() != null
+            || record.getBooleanValue() != null
+            || record.hasDataValue();
+    return hasOtherValue ? null : baseValue;
   }
 
   private @Nullable Double resolveSum(@Nullable Double sum) {
@@ -241,6 +237,45 @@ final class SenmlResolution {
       return null;
     }
     return addDecimal(baseSum != null ? baseSum : 0, sum != null ? sum : 0);
+  }
+
+  private @Nullable Double requireFinite(@Nullable Double number, String reason) {
+    if (number != null && !Double.isFinite(number)) {
+      violations.add(SenmlViolation.from(index, reason));
+      return 0.0;
+    }
+    return number;
+  }
+
+  private static boolean hasBaseExtension(SenmlRecord record) {
+    for (String name : record.getExtensions().names()) {
+      if (isBaseExtension(name)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private static int valueFieldCount(SenmlRecord record) {
+    int count = 0;
+    if (record.getValue() != null) {
+      count++;
+    }
+    if (record.getStringValue() != null) {
+      count++;
+    }
+    if (record.getBooleanValue() != null) {
+      count++;
+    }
+    if (record.hasDataValue()) {
+      count++;
+    }
+    return count;
+  }
+
+  /** Labels starting with {@code b} have base semantics, see RFC 8428, Section 12.2. */
+  private static boolean isBaseExtension(String name) {
+    return name.startsWith("b");
   }
 
   /**
@@ -253,13 +288,5 @@ final class SenmlResolution {
       return a + b;
     }
     return BigDecimal.valueOf(a).add(BigDecimal.valueOf(b)).doubleValue();
-  }
-
-  private @Nullable Double requireFinite(@Nullable Double number, String reason) {
-    if (number != null && !Double.isFinite(number)) {
-      violations.add(SenmlViolation.from(index, reason));
-      return 0.0;
-    }
-    return number;
   }
 }

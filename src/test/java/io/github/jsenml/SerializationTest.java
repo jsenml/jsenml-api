@@ -59,6 +59,8 @@ class SerializationTest {
 
   private static final Instant NOW = Instant.parse("2026-01-01T00:00:00Z");
 
+  private static final SenmlResolveOptions AT_NOW = SenmlResolveOptions.builder().now(NOW).build();
+
   /** Has base fields and records out of chronological order, so it is not in resolved form. */
   private static final SenmlPack UNRESOLVED =
       SenmlPack.of(
@@ -110,6 +112,16 @@ class SerializationTest {
   }
 
   @Test
+  void givenResolveOptions_whenSerializingAndDeserializing_thenEqualsOriginal() throws Exception {
+    SenmlResolveOptions options =
+        SenmlResolveOptions.builder().now(NOW).acceptExtension("foo_").build();
+
+    assertThat(roundTrip(options)).isEqualTo(options);
+    assertThat(roundTrip(SenmlResolveOptions.defaults())).isEqualTo(SenmlResolveOptions.defaults());
+    assertThat(roundTrip(options.toBuilder()).build()).isEqualTo(options);
+  }
+
+  @Test
   void givenDeserializedBuilder_whenModifying_thenOriginalIsUnchanged() throws Exception {
     SenmlRecord.Builder original = SenmlRecord.builder().name("a").value(1);
 
@@ -132,8 +144,8 @@ class SerializationTest {
 
     assertThat(deserialized).isEqualTo(UNRESOLVED);
     assertThat(deserialized.isResolved()).isFalse();
-    assertThat(deserialized.resolve(NOW)).isEqualTo(UNRESOLVED.resolve(NOW));
-    assertThat(deserialized.resolve(NOW).isResolved()).isTrue();
+    assertThat(deserialized.resolve(AT_NOW)).isEqualTo(UNRESOLVED.resolve(AT_NOW));
+    assertThat(deserialized.resolve(AT_NOW).isResolved()).isTrue();
   }
 
   @Test
@@ -150,9 +162,9 @@ class SerializationTest {
   void
       givenUnresolvedPackSerializedBeforeResolving_whenResolvingAndSortingAfterDeserializing_thenSortsChronologically()
           throws Exception {
-    SenmlPack sorted = roundTrip(UNRESOLVED).resolve(NOW).sortedByTime();
+    SenmlPack sorted = roundTrip(UNRESOLVED).resolve(AT_NOW).sortedByTime();
 
-    assertThat(sorted).isEqualTo(UNRESOLVED.resolve(NOW).sortedByTime());
+    assertThat(sorted).isEqualTo(UNRESOLVED.resolve(AT_NOW).sortedByTime());
     assertThat(sorted.stream().map(SenmlRecord::getName))
         .containsExactly("urn:dev:ow:10e2073a01080063:early", "urn:dev:ow:10e2073a01080063:late");
   }
@@ -161,20 +173,20 @@ class SerializationTest {
   void
       givenResolvedPackSerializedAfterResolving_whenUsingItAfterDeserializing_thenBehavesAsOriginal()
           throws Exception {
-    SenmlPack resolved = UNRESOLVED.resolve(NOW);
+    SenmlPack resolved = UNRESOLVED.resolve(AT_NOW);
 
     SenmlPack deserialized = roundTrip(resolved);
 
     assertThat(deserialized).isEqualTo(resolved);
     assertThat(deserialized.isResolved()).isTrue();
-    assertThat(deserialized.resolve(NOW)).isSameAs(deserialized);
+    assertThat(deserialized.resolve(AT_NOW)).isSameAs(deserialized);
     assertThat(deserialized.sortedByTime()).isEqualTo(resolved.sortedByTime());
   }
 
   @Test
   void givenResolvedStateCachedBeforeSerializing_whenCheckingAfterDeserializing_thenComputesAgain()
       throws Exception {
-    SenmlPack resolved = UNRESOLVED.resolve(NOW);
+    SenmlPack resolved = UNRESOLVED.resolve(AT_NOW);
     assertThat(resolved.isResolved()).isTrue();
     assertThat(UNRESOLVED.isResolved()).isFalse();
 
@@ -184,7 +196,7 @@ class SerializationTest {
 
   @Test
   void givenSortedPackSerialized_whenDeserializing_thenStaysResolvedAndSorted() throws Exception {
-    SenmlPack sorted = UNRESOLVED.resolve(NOW).sortedByTime();
+    SenmlPack sorted = UNRESOLVED.resolve(AT_NOW).sortedByTime();
 
     SenmlPack deserialized = roundTrip(sorted);
 

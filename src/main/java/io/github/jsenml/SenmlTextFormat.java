@@ -31,49 +31,49 @@ import java.util.regex.Pattern;
  */
 public final class SenmlTextFormat {
 
-  /** Base Name. */
+  /** Label ({@value}) of the Base Name field, see {@link SenmlRecord#getBaseName()}. */
   public static final String BASE_NAME = "bn";
 
-  /** Base Time. */
+  /** Label ({@value}) of the Base Time field, see {@link SenmlRecord#getBaseTime()}. */
   public static final String BASE_TIME = "bt";
 
-  /** Base Unit. */
+  /** Label ({@value}) of the Base Unit field, see {@link SenmlRecord#getBaseUnit()}. */
   public static final String BASE_UNIT = "bu";
 
-  /** Base Value. */
+  /** Label ({@value}) of the Base Value field, see {@link SenmlRecord#getBaseValue()}. */
   public static final String BASE_VALUE = "bv";
 
-  /** Base Sum. */
+  /** Label ({@value}) of the Base Sum field, see {@link SenmlRecord#getBaseSum()}. */
   public static final String BASE_SUM = "bs";
 
-  /** Base Version. */
+  /** Label ({@value}) of the Base Version field, see {@link SenmlRecord#getBaseVersion()}. */
   public static final String BASE_VERSION = "bver";
 
-  /** Name. */
+  /** Label ({@value}) of the Name field, see {@link SenmlRecord#getName()}. */
   public static final String NAME = "n";
 
-  /** Unit. */
+  /** Label ({@value}) of the Unit field, see {@link SenmlRecord#getUnit()}. */
   public static final String UNIT = "u";
 
-  /** Value. */
+  /** Label ({@value}) of the Value field, see {@link SenmlRecord#getValue()}. */
   public static final String VALUE = "v";
 
-  /** String Value. */
+  /** Label ({@value}) of the String Value field, see {@link SenmlRecord#getStringValue()}. */
   public static final String STRING_VALUE = "vs";
 
-  /** Boolean Value. */
+  /** Label ({@value}) of the Boolean Value field, see {@link SenmlRecord#getBooleanValue()}. */
   public static final String BOOLEAN_VALUE = "vb";
 
-  /** Data Value. */
+  /** Label ({@value}) of the Data Value field, see {@link SenmlRecord#getDataValue()}. */
   public static final String DATA_VALUE = "vd";
 
-  /** Sum. */
+  /** Label ({@value}) of the Sum field, see {@link SenmlRecord#getSum()}. */
   public static final String SUM = "s";
 
-  /** Time. */
+  /** Label ({@value}) of the Time field, see {@link SenmlRecord#getTime()}. */
   public static final String TIME = "t";
 
-  /** Update Time. */
+  /** Label ({@value}) of the Update Time field, see {@link SenmlRecord#getUpdateTime()}. */
   public static final String UPDATE_TIME = "ut";
 
   /** Longest number literal written in plain notation, see {@link #formatNumber(double)}. */

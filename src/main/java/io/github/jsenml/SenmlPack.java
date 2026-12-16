@@ -17,7 +17,6 @@
 package io.github.jsenml;
 
 import java.io.Serializable;
-import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -27,7 +26,6 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Objects;
-import java.util.Set;
 import java.util.Spliterator;
 import java.util.Spliterators;
 import java.util.function.Function;
@@ -58,12 +56,12 @@ public final class SenmlPack implements Iterable<SenmlRecord>, Serializable {
           SenmlPack.Builder::merge,
           SenmlPack.Builder::build);
 
-  /** Records of this pack, in order. */
-  private final List<SenmlRecord> records;
-
   private static final byte UNKNOWN = 0;
   private static final byte RESOLVED = 1;
   private static final byte NOT_RESOLVED = 2;
+
+  /** Records of this pack, in order. */
+  private final List<SenmlRecord> records;
 
   /**
    * Whether records are in resolved form, see {@link #isResolved()}: {@link #UNKNOWN} until first
@@ -151,69 +149,85 @@ public final class SenmlPack implements Iterable<SenmlRecord>, Serializable {
   }
 
   /**
-   * Resolves this pack using the system UTC clock for relative times, accepting no extensions that
-   * are mandatory to understand.
+   * Resolves this pack using the default options: the current time for relative times and no
+   * accepted extensions that are mandatory to understand.
    *
    * @return pack in resolved form
    * @throws SenmlViolationException if any resolved record is not valid SenML
-   * @see #resolve(Instant, Set)
+   * @see #resolve(SenmlResolveOptions)
    */
   public SenmlPack resolve() {
-    return resolve(Clock.systemUTC(), Collections.emptySet());
+    return resolve(SenmlResolveOptions.defaults());
   }
 
   /**
-   * Resolves this pack using the system UTC clock for relative times.
+   * Resolves this pack like {@link #resolve()}, taking the given instant as "now" for relative
+   * times, e.g. the moment the pack was received.
    *
-   * @param extensions names of extensions that are mandatory to understand (ending with {@code _})
-   *     the caller understands
+   * @param now instant that relative times are resolved against
    * @return pack in resolved form
    * @throws SenmlViolationException if any resolved record is not valid SenML
-   * @throws IllegalArgumentException if any accepted name is not a mandatory extension name
-   * @see #resolve(Instant, Set)
-   */
-  public SenmlPack resolve(Set<String> extensions) {
-    return resolve(Clock.systemUTC(), extensions);
-  }
-
-  /**
-   * Resolves this pack using given clock for relative times, accepting no extensions that are
-   * mandatory to understand.
-   *
-   * @param clock clock providing "now" for relative times
-   * @return pack in resolved form
-   * @throws SenmlViolationException if any resolved record is not valid SenML
-   * @see #resolve(Instant, Set)
-   */
-  public SenmlPack resolve(Clock clock) {
-    return resolve(clock.instant(), Collections.emptySet());
-  }
-
-  /**
-   * Resolves this pack using given clock for relative times.
-   *
-   * @param clock clock providing "now" for relative times
-   * @param extensions names of extensions that are mandatory to understand (ending with {@code _})
-   *     the caller understands
-   * @return pack in resolved form
-   * @throws SenmlViolationException if any resolved record is not valid SenML
-   * @throws IllegalArgumentException if any accepted name is not a mandatory extension name
-   * @see #resolve(Instant, Set)
-   */
-  public SenmlPack resolve(Clock clock, Set<String> extensions) {
-    return resolve(clock.instant(), extensions);
-  }
-
-  /**
-   * Resolves this pack, accepting no extensions that are mandatory to understand.
-   *
-   * @param now instant that relative times are relative to
-   * @return pack in resolved form
-   * @throws SenmlViolationException if any resolved record is not valid SenML
-   * @see #resolve(Instant, Set)
+   * @see #resolve(SenmlResolveOptions)
    */
   public SenmlPack resolve(Instant now) {
-    return resolve(now, Collections.emptySet());
+    return resolve(SenmlResolveOptions.builder().now(now).build());
+  }
+
+  /**
+   * Resolves this pack, as defined in <a
+   * href="https://www.rfc-editor.org/rfc/rfc8428#section-4.6">RFC 8428, Section 4.6</a>.
+   *
+   * <p>In resolved form, base fields (except Base Version) are applied to and removed from each
+   * record: names are concatenated, base unit fills missing units, base value is added to value,
+   * base time is added to time, and relative times (below 2<sup>28</sup>) are converted to absolute
+   * times relative to given instant.
+   *
+   * <p>Additions are done in decimal and rounded to {@code double} once, so {@code 0.1 + 0.2}
+   * resolves to {@code 0.3}.
+   *
+   * <p>Base sum and sum are added together, a missing one counting as zero, so a record with base
+   * sum in effect but no sum of its own resolves to the base sum, and a record with base value in
+   * effect but no value field of its own resolves to the base value (RFC 8428, Section 4.5.4). A
+   * record with a string, boolean or data value does not get the base value, as it would then have
+   * two value fields.
+   *
+   * <p>Any Base Version is accepted and kept on resolved records if other than the default one, so
+   * that applications can build their own SenML-based models on it. Rejecting packs of a version
+   * the application does not understand, or of mixed versions (RFC 8428, Section 4.4), is left to
+   * the application.
+   *
+   * <p>Every resolved record must have a valid name, at most one value field ({@code v}, {@code
+   * vs}, {@code vb}, {@code vd}), and a value field unless it has a sum (RFC 8428, Section 4.2).
+   *
+   * <p>Extensions that are mandatory to understand (names ending with {@code _}) must be listed in
+   * the accepted extensions of the options, otherwise they are reported as violations, as required
+   * by RFC 8428, Section 4.4. Other extensions are always accepted.
+   *
+   * <p>Regular extensions are kept on each resolved record. Base extensions (names starting with
+   * {@code b}) are not carried over, as resolved records have no base fields and their resolution
+   * is defined by the specifications introducing them; the caller handles accepted mandatory ones
+   * from the original pack.
+   *
+   * @param options instant for relative times and accepted extensions
+   * @return pack in resolved form
+   * @throws SenmlViolationException if any resolved record is not valid SenML, listing violations
+   *     of all records
+   */
+  public SenmlPack resolve(SenmlResolveOptions options) {
+    Instant now = options.getNow();
+    SenmlResolution resolution =
+        new SenmlResolution(now != null ? now : Instant.now(), options.getAcceptedExtensions());
+    if (isResolved()) {
+      records.forEach(resolution::validate);
+      resolution.throwIfViolated();
+      return this;
+    }
+    List<SenmlRecord> resolved = new ArrayList<>(records.size());
+    for (SenmlRecord record : records) {
+      resolved.add(resolution.resolve(record));
+    }
+    resolution.throwIfViolated();
+    return new SenmlPack(Immutables.copyOf(resolved), RESOLVED);
   }
 
   /**
@@ -232,6 +246,37 @@ public final class SenmlPack implements Iterable<SenmlRecord>, Serializable {
    */
   public SenmlPack sortedByTime() {
     return sorted(SenmlRecord::getTime);
+  }
+
+  /**
+   * Returns this pack with records sorted by a key, in natural order of keys. Records with a {@code
+   * null} key come first. The sort is stable, so records with equal keys keep their order.
+   *
+   * <pre>{@code
+   * SenmlPack byName = pack.resolve().sorted(SenmlRecord::getName);
+   * }</pre>
+   *
+   * <p>Only a pack in resolved form can be sorted: base fields apply to the records following them,
+   * so reordering records of other packs would change their meaning. In resolved form every record
+   * has an absolute time, as resolution turns a missing time into "now".
+   *
+   * @param <U> key type
+   * @param keyExtractor extracts the key of a record
+   * @return pack with sorted records, in resolved form
+   * @throws IllegalStateException if this pack is not in resolved form (see {@link #isResolved()})
+   * @see #sortedByTime()
+   */
+  public <U extends Comparable<? super U>> SenmlPack sorted(
+      Function<? super SenmlRecord, ? extends @Nullable U> keyExtractor) {
+    Objects.requireNonNull(keyExtractor, "keyExtractor");
+    if (!isResolved()) {
+      throw new IllegalStateException("SenML pack must be in resolved form to be sorted");
+    }
+    Comparator<@Nullable U> keyOrder = Comparator.nullsFirst(Comparator.naturalOrder());
+    Comparator<SenmlRecord> order = Comparator.comparing(keyExtractor, keyOrder);
+    return new SenmlPack(
+        Collections.unmodifiableList(records.stream().sorted(order).collect(Collectors.toList())),
+        RESOLVED);
   }
 
   /**
@@ -349,94 +394,6 @@ public final class SenmlPack implements Iterable<SenmlRecord>, Serializable {
   }
 
   /**
-   * Resolves this pack, as defined in <a
-   * href="https://www.rfc-editor.org/rfc/rfc8428#section-4.6">RFC 8428, Section 4.6</a>.
-   *
-   * <p>In resolved form, base fields (except Base Version) are applied to and removed from each
-   * record: names are concatenated, base unit fills missing units, base value is added to value,
-   * base time is added to time, and relative times (below 2<sup>28</sup>) are converted to absolute
-   * times relative to given instant.
-   *
-   * <p>Additions are done in decimal and rounded to {@code double} once, so {@code 0.1 + 0.2}
-   * resolves to {@code 0.3}.
-   *
-   * <p>Base sum and sum are added together, a missing one counting as zero, so a record with base
-   * sum in effect but no sum of its own resolves to the base sum (RFC 8428, Section 4.5.4). Base
-   * value is only applied to records with a numeric value, as applying it to records with other
-   * value types would yield a second value field.
-   *
-   * <p>Any Base Version is accepted and kept on resolved records if other than the default one, so
-   * that applications can build their own SenML-based models on it. Rejecting packs of a version
-   * the application does not understand, or of mixed versions (RFC 8428, Section 4.4), is left to
-   * the application.
-   *
-   * <p>Every resolved record must have a valid name, at most one value field ({@code v}, {@code
-   * vs}, {@code vb}, {@code vd}), and a value field unless it has a sum (RFC 8428, Section 4.2).
-   *
-   * <p>Extensions that are mandatory to understand (names ending with {@code _}) must be listed in
-   * {@code extensions}, otherwise they are reported as violations, as required by RFC 8428, Section
-   * 4.4. Other extensions are always accepted.
-   *
-   * <p>Regular extensions are kept on each resolved record. Base extensions (names starting with
-   * {@code b}) are not carried over, as resolved records have no base fields and their resolution
-   * is defined by the specifications introducing them; the caller handles accepted mandatory ones
-   * from the original pack.
-   *
-   * @param now instant that relative times are relative to
-   * @param extensions names of extensions that are mandatory to understand (ending with {@code _})
-   *     the caller understands
-   * @return pack in resolved form
-   * @throws SenmlViolationException if any resolved record is not valid SenML, listing violations
-   *     of all records
-   * @throws IllegalArgumentException if any accepted name is not a mandatory extension name
-   */
-  public SenmlPack resolve(Instant now, Set<String> extensions) {
-    SenmlResolution resolution = new SenmlResolution(now, extensions);
-    if (isResolved()) {
-      records.forEach(resolution::validate);
-      resolution.throwIfViolated();
-      return this;
-    }
-    List<SenmlRecord> resolved = new ArrayList<>(records.size());
-    for (SenmlRecord record : records) {
-      resolved.add(resolution.resolve(record));
-    }
-    resolution.throwIfViolated();
-    return new SenmlPack(Immutables.copyOf(resolved), RESOLVED);
-  }
-
-  /**
-   * Returns this pack with records sorted by a key, in natural order of keys. Records with a {@code
-   * null} key come first. The sort is stable, so records with equal keys keep their order.
-   *
-   * <pre>{@code
-   * SenmlPack byName = pack.resolve().sorted(SenmlRecord::getName);
-   * }</pre>
-   *
-   * <p>Only a pack in resolved form can be sorted: base fields apply to the records following them,
-   * so reordering records of other packs would change their meaning. In resolved form every record
-   * has an absolute time, as resolution turns a missing time into "now".
-   *
-   * @param <U> key type
-   * @param keyExtractor extracts the key of a record
-   * @return pack with sorted records, in resolved form
-   * @throws IllegalStateException if this pack is not in resolved form (see {@link #isResolved()})
-   * @see #sortedByTime()
-   */
-  public <U extends Comparable<? super U>> SenmlPack sorted(
-      Function<? super SenmlRecord, ? extends @Nullable U> keyExtractor) {
-    Objects.requireNonNull(keyExtractor, "keyExtractor");
-    if (!isResolved()) {
-      throw new IllegalStateException("SenML pack must be in resolved form to be sorted");
-    }
-    Comparator<@Nullable U> keyOrder = Comparator.nullsFirst(Comparator.naturalOrder());
-    Comparator<SenmlRecord> order = Comparator.comparing(keyExtractor, keyOrder);
-    return new SenmlPack(
-        Collections.unmodifiableList(records.stream().sorted(order).collect(Collectors.toList())),
-        RESOLVED);
-  }
-
-  /**
    * Compares this pack with another object by value: the same records in the same order.
    *
    * @param obj object to compare with
@@ -451,7 +408,7 @@ public final class SenmlPack implements Iterable<SenmlRecord>, Serializable {
       return false;
     }
     SenmlPack other = (SenmlPack) obj;
-    return records.equals(other.getRecords());
+    return records.equals(other.records);
   }
 
   /**
@@ -500,9 +457,12 @@ public final class SenmlPack implements Iterable<SenmlRecord>, Serializable {
      *
      * @param records records to append
      * @return this builder
+     * @throws NullPointerException if any record is {@code null}; records before it stay added
      */
     public Builder addAll(Iterable<SenmlRecord> records) {
-      records.forEach(this.records::add);
+      for (SenmlRecord record : records) {
+        add(record);
+      }
       return this;
     }
 

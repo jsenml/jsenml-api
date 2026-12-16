@@ -85,7 +85,7 @@ public final class SenmlViolation implements Serializable {
       return false;
     }
     SenmlViolation other = (SenmlViolation) obj;
-    return recordIndex == other.getRecordIndex() && reason.equals(other.getReason());
+    return recordIndex == other.recordIndex && reason.equals(other.reason);
   }
 
   /**

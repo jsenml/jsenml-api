@@ -31,6 +31,13 @@ import org.jspecify.annotations.Nullable;
  * SenmlPack}) and regular fields (applying to this record only). Every field is optional. Numeric
  * fields must be finite.
  *
+ * <p>Most base fields have a regular counterpart: Base Name and Name, Base Time and Time, Base Unit
+ * and Unit, Base Value and Value, Base Sum and Sum. The base field is a default carried along the
+ * pack and the regular field is the part of this record alone; {@link SenmlPack#resolve()} combines
+ * them, concatenating names, adding times, values and sums, and letting a unit override the base
+ * unit. The remaining fields are the alternative value fields (String, Boolean and Data Value),
+ * Update Time and Base Version.
+ *
  * <p>Records are not validated against cross-field SenML rules (e.g. a single value field per
  * record) on construction, so that any wire-level pack can be represented as-is. Use {@link
  * SenmlPack#resolve()} to obtain validated, resolved records.
@@ -57,7 +64,7 @@ public final class SenmlRecord implements Serializable {
   private final @Nullable Double baseSum;
 
   /** Base Version. */
-  private final @Nullable Integer baseVersion;
+  private final @Nullable Long baseVersion;
 
   /** Name. */
   private final @Nullable String name;
@@ -127,7 +134,11 @@ public final class SenmlRecord implements Serializable {
   }
 
   /**
-   * Returns the Base Name ({@code bn}).
+   * Returns the Base Name ({@code bn}): a string that is prepended to the {@linkplain #getName()
+   * Name} of this record and of every following record of the pack, until another Base Name
+   * replaces it. It is typically a globally unique prefix of a device, such as {@code
+   * urn:dev:ow:10e2073a01080063:}, so that records carry only the short name of a measurement.
+   * After resolving, the name of a record is its Base Name followed by its Name.
    *
    * @return base name or {@code null} if absent
    */
@@ -136,7 +147,10 @@ public final class SenmlRecord implements Serializable {
   }
 
   /**
-   * Returns the Base Time ({@code bt}).
+   * Returns the Base Time ({@code bt}): a number of seconds since {@code 1970-01-01T00:00Z} (Unix
+   * time) that is added to the {@linkplain #getTime() Time} of this record and of every following
+   * record of the pack, until another Base Time replaces it. It lets a pack state a timestamp once
+   * and give each record only a small offset. The sum is interpreted like Time.
    *
    * @return base time or {@code null} if absent
    */
@@ -145,7 +159,10 @@ public final class SenmlRecord implements Serializable {
   }
 
   /**
-   * Returns the Base Unit ({@code bu}).
+   * Returns the Base Unit ({@code bu}): the unit that applies to this record and every following
+   * record that has no {@linkplain #getUnit() Unit} of its own, until another Base Unit replaces
+   * it. Units are symbols from the IANA SenML Units registry, such as {@code Cel} (degrees Celsius)
+   * or {@code %RH} (relative humidity).
    *
    * @return base unit or {@code null} if absent
    */
@@ -154,7 +171,10 @@ public final class SenmlRecord implements Serializable {
   }
 
   /**
-   * Returns the Base Value ({@code bv}).
+   * Returns the Base Value ({@code bv}): a number that is added to the {@linkplain #getValue()
+   * Value} of this record and of every following record of the pack, until another Base Value
+   * replaces it. A record with no value field of its own ({@code v}, {@code vs}, {@code vb}, {@code
+   * vd}) gets the Base Value as its Value when resolved.
    *
    * @return base value or {@code null} if absent
    */
@@ -163,7 +183,8 @@ public final class SenmlRecord implements Serializable {
   }
 
   /**
-   * Returns the Base Sum ({@code bs}).
+   * Returns the Base Sum ({@code bs}): a number that is added to the {@linkplain #getSum() Sum} of
+   * this record and of every following record of the pack, until another Base Sum replaces it.
    *
    * @return base sum or {@code null} if absent
    */
@@ -172,16 +193,24 @@ public final class SenmlRecord implements Serializable {
   }
 
   /**
-   * Returns the Base Version ({@code bver}).
+   * Returns the Base Version ({@code bver}): the version of the SenML format that the records are
+   * written in. When absent, version 10, the one defined by RFC 8428, is assumed. The library
+   * accepts any version, so that applications can build their own SenML-based formats; {@link
+   * SenmlPack#resolve()} keeps a version other than 10 on every resolved record.
    *
    * @return base version or {@code null} if absent
    */
-  public @Nullable Integer getBaseVersion() {
+  public @Nullable Long getBaseVersion() {
     return baseVersion;
   }
 
   /**
-   * Returns the Name ({@code n}).
+   * Returns the Name ({@code n}): the name of the sensor or parameter that this record is a
+   * measurement of, such as {@code voltage}. It is appended to the {@linkplain #getBaseName() Base
+   * Name}, and the result identifies the measurement: records with the same resolved name form one
+   * series. After resolving, the name must not be empty and may contain only letters, digits and
+   * the characters {@code -:./_}, starting with a letter or a digit; {@link SenmlPack#resolve()}
+   * checks that.
    *
    * @return name or {@code null} if absent
    */
@@ -190,7 +219,8 @@ public final class SenmlRecord implements Serializable {
   }
 
   /**
-   * Returns the Unit ({@code u}).
+   * Returns the Unit ({@code u}): the unit of the Value and Sum of this record only, such as {@code
+   * Cel} (degrees Celsius). When absent, the {@linkplain #getBaseUnit() Base Unit} applies.
    *
    * @return unit or {@code null} if absent
    */
@@ -199,7 +229,11 @@ public final class SenmlRecord implements Serializable {
   }
 
   /**
-   * Returns the numeric Value ({@code v}).
+   * Returns the numeric Value ({@code v}): the measured or set value, as a number. It is one of
+   * four alternative value fields, with {@linkplain #getStringValue() String Value}, {@linkplain
+   * #getBooleanValue() Boolean Value} and {@linkplain #getDataValue() Data Value}; a record should
+   * have at most one of them, which {@link SenmlPack#resolve()} checks. After resolving, the
+   * {@linkplain #getBaseValue() Base Value} is added.
    *
    * @return value or {@code null} if absent
    */
@@ -208,7 +242,9 @@ public final class SenmlRecord implements Serializable {
   }
 
   /**
-   * Returns the String Value ({@code vs}).
+   * Returns the String Value ({@code vs}): the measured or set value, as text. It is an alternative
+   * to the numeric {@linkplain #getValue() Value}, Boolean Value and Data Value; a record should
+   * have at most one value field.
    *
    * @return string value or {@code null} if absent
    */
@@ -217,7 +253,9 @@ public final class SenmlRecord implements Serializable {
   }
 
   /**
-   * Returns the Boolean Value ({@code vb}).
+   * Returns the Boolean Value ({@code vb}): the measured or set value, as a flag, e.g. whether a
+   * switch is on. It is an alternative to the numeric {@linkplain #getValue() Value}, String Value
+   * and Data Value; a record should have at most one value field.
    *
    * @return boolean value or {@code null} if absent
    */
@@ -226,7 +264,9 @@ public final class SenmlRecord implements Serializable {
   }
 
   /**
-   * Returns the Data Value ({@code vd}): octets.
+   * Returns the Data Value ({@code vd}): the measured or set value, as arbitrary octets, which the
+   * text format writes in base64url. It is an alternative to the numeric {@linkplain #getValue()
+   * Value}, String Value and Boolean Value; a record should have at most one value field.
    *
    * @return copy of the data value or {@code null} if absent
    */
@@ -235,7 +275,10 @@ public final class SenmlRecord implements Serializable {
   }
 
   /**
-   * Returns the Sum ({@code s}).
+   * Returns the Sum ({@code s}): the integrated sum of the values over time, such as the total
+   * energy consumed so far, in the unit of the record. A record may have a Sum along with a
+   * {@linkplain #getValue() Value} or instead of it. After resolving, the {@linkplain #getBaseSum()
+   * Base Sum} is added.
    *
    * @return sum or {@code null} if absent
    */
@@ -244,7 +287,11 @@ public final class SenmlRecord implements Serializable {
   }
 
   /**
-   * Returns the Time ({@code t}).
+   * Returns the Time ({@code t}): when the value was measured, as a number of seconds since {@code
+   * 1970-01-01T00:00Z} (Unix time), with fractions. After resolving, the {@linkplain #getBaseTime()
+   * Base Time} is added. A resulting time below 2<sup>28</sup> seconds (about 8.5 years) is
+   * relative to the moment of resolving, so {@code 0} means now and {@code -60} means a minute ago;
+   * a record without a time is taken as now.
    *
    * @return time or {@code null} if absent
    */
@@ -253,7 +300,9 @@ public final class SenmlRecord implements Serializable {
   }
 
   /**
-   * Returns the Update Time ({@code ut}).
+   * Returns the Update Time ({@code ut}): the period in seconds after which a new measurement of
+   * this record's name is expected. A recipient may consider the value out of date once Time plus
+   * Update Time has passed.
    *
    * @return update time or {@code null} if absent
    */
@@ -286,6 +335,13 @@ public final class SenmlRecord implements Serializable {
   }
 
   /**
+   * Tells whether the Data Value is present, without copying it as {@link #getDataValue()} does.
+   */
+  boolean hasDataValue() {
+    return dataValue != null;
+  }
+
+  /**
    * Compares this record with another object by value: every base field, regular field and
    * extension must be equal, octets by content.
    *
@@ -301,22 +357,22 @@ public final class SenmlRecord implements Serializable {
       return false;
     }
     SenmlRecord other = (SenmlRecord) obj;
-    return Objects.equals(baseName, other.getBaseName())
-        && Objects.equals(baseTime, other.getBaseTime())
-        && Objects.equals(baseUnit, other.getBaseUnit())
-        && Objects.equals(baseValue, other.getBaseValue())
-        && Objects.equals(baseSum, other.getBaseSum())
-        && Objects.equals(baseVersion, other.getBaseVersion())
-        && Objects.equals(name, other.getName())
-        && Objects.equals(unit, other.getUnit())
-        && Objects.equals(value, other.getValue())
-        && Objects.equals(stringValue, other.getStringValue())
-        && Objects.equals(booleanValue, other.getBooleanValue())
-        && Arrays.equals(dataValue, other.getDataValue())
-        && Objects.equals(sum, other.getSum())
-        && Objects.equals(time, other.getTime())
-        && Objects.equals(updateTime, other.getUpdateTime())
-        && extensions.equals(other.getExtensions());
+    return Objects.equals(baseName, other.baseName)
+        && Objects.equals(baseTime, other.baseTime)
+        && Objects.equals(baseUnit, other.baseUnit)
+        && Objects.equals(baseValue, other.baseValue)
+        && Objects.equals(baseSum, other.baseSum)
+        && Objects.equals(baseVersion, other.baseVersion)
+        && Objects.equals(name, other.name)
+        && Objects.equals(unit, other.unit)
+        && Objects.equals(value, other.value)
+        && Objects.equals(stringValue, other.stringValue)
+        && Objects.equals(booleanValue, other.booleanValue)
+        && Arrays.equals(dataValue, other.dataValue)
+        && Objects.equals(sum, other.sum)
+        && Objects.equals(time, other.time)
+        && Objects.equals(updateTime, other.updateTime)
+        && extensions.equals(other.extensions);
   }
 
   /**
@@ -418,7 +474,7 @@ public final class SenmlRecord implements Serializable {
     private @Nullable Double baseSum;
 
     /** Base Version. */
-    private @Nullable Integer baseVersion;
+    private @Nullable Long baseVersion;
 
     /** Name. */
     private @Nullable String name;
@@ -472,7 +528,7 @@ public final class SenmlRecord implements Serializable {
     }
 
     /**
-     * Sets the Base Name ({@code bn}).
+     * Sets the Base Name ({@code bn}). See {@link SenmlRecord#getBaseName()} for the meaning.
      *
      * @param baseName base name or {@code null} to clear
      * @return this builder
@@ -483,18 +539,18 @@ public final class SenmlRecord implements Serializable {
     }
 
     /**
-     * Sets the Base Time ({@code bt}).
+     * Sets the Base Time ({@code bt}). See {@link SenmlRecord#getBaseTime()} for the meaning.
      *
      * @param baseTime finite base time or {@code null} to clear
      * @return this builder
      */
     public Builder baseTime(@Nullable Number baseTime) {
-      this.baseTime = toFiniteDouble(SenmlTextFormat.BASE_TIME, baseTime);
+      this.baseTime = Numbers.toFiniteDouble(SenmlTextFormat.BASE_TIME, baseTime);
       return this;
     }
 
     /**
-     * Sets the Base Unit ({@code bu}).
+     * Sets the Base Unit ({@code bu}). See {@link SenmlRecord#getBaseUnit()} for the meaning.
      *
      * @param baseUnit base unit or {@code null} to clear
      * @return this builder
@@ -505,40 +561,44 @@ public final class SenmlRecord implements Serializable {
     }
 
     /**
-     * Sets the Base Value ({@code bv}).
+     * Sets the Base Value ({@code bv}). See {@link SenmlRecord#getBaseValue()} for the meaning.
      *
      * @param baseValue finite base value or {@code null} to clear
      * @return this builder
      */
     public Builder baseValue(@Nullable Number baseValue) {
-      this.baseValue = toFiniteDouble(SenmlTextFormat.BASE_VALUE, baseValue);
+      this.baseValue = Numbers.toFiniteDouble(SenmlTextFormat.BASE_VALUE, baseValue);
       return this;
     }
 
     /**
-     * Sets the Base Sum ({@code bs}).
+     * Sets the Base Sum ({@code bs}). See {@link SenmlRecord#getBaseSum()} for the meaning.
      *
      * @param baseSum finite base sum or {@code null} to clear
      * @return this builder
      */
     public Builder baseSum(@Nullable Number baseSum) {
-      this.baseSum = toFiniteDouble(SenmlTextFormat.BASE_SUM, baseSum);
+      this.baseSum = Numbers.toFiniteDouble(SenmlTextFormat.BASE_SUM, baseSum);
       return this;
     }
 
     /**
-     * Sets the Base Version ({@code bver}).
+     * Sets the Base Version ({@code bver}). See {@link SenmlRecord#getBaseVersion()} for the
+     * meaning. Any integer that fits in a {@code long} is accepted, as versions of RFC 9100 reach
+     * 2<sup>53</sup>-1.
      *
-     * @param baseVersion base version or {@code null} to clear
+     * @param baseVersion integral base version or {@code null} to clear
      * @return this builder
+     * @throws IllegalArgumentException if the number is not integral or does not fit in a {@code
+     *     long}
      */
-    public Builder baseVersion(@Nullable Integer baseVersion) {
-      this.baseVersion = baseVersion;
+    public Builder baseVersion(@Nullable Number baseVersion) {
+      this.baseVersion = Numbers.toLong(SenmlTextFormat.BASE_VERSION, baseVersion);
       return this;
     }
 
     /**
-     * Sets the Name ({@code n}).
+     * Sets the Name ({@code n}). See {@link SenmlRecord#getName()} for the meaning.
      *
      * @param name name or {@code null} to clear
      * @return this builder
@@ -549,7 +609,7 @@ public final class SenmlRecord implements Serializable {
     }
 
     /**
-     * Sets the Unit ({@code u}).
+     * Sets the Unit ({@code u}). See {@link SenmlRecord#getUnit()} for the meaning.
      *
      * @param unit unit or {@code null} to clear
      * @return this builder
@@ -560,18 +620,18 @@ public final class SenmlRecord implements Serializable {
     }
 
     /**
-     * Sets the numeric Value ({@code v}).
+     * Sets the numeric Value ({@code v}). See {@link SenmlRecord#getValue()} for the meaning.
      *
      * @param value finite value or {@code null} to clear
      * @return this builder
      */
     public Builder value(@Nullable Number value) {
-      this.value = toFiniteDouble(SenmlTextFormat.VALUE, value);
+      this.value = Numbers.toFiniteDouble(SenmlTextFormat.VALUE, value);
       return this;
     }
 
     /**
-     * Sets the String Value ({@code vs}).
+     * Sets the String Value ({@code vs}). See {@link SenmlRecord#getStringValue()} for the meaning.
      *
      * @param stringValue string value or {@code null} to clear
      * @return this builder
@@ -582,7 +642,8 @@ public final class SenmlRecord implements Serializable {
     }
 
     /**
-     * Sets the Boolean Value ({@code vb}).
+     * Sets the Boolean Value ({@code vb}). See {@link SenmlRecord#getBooleanValue()} for the
+     * meaning.
      *
      * @param booleanValue boolean value or {@code null} to clear
      * @return this builder
@@ -608,18 +669,14 @@ public final class SenmlRecord implements Serializable {
         this.dataValue = Base64.getUrlDecoder().decode(dataValue);
       } catch (IllegalArgumentException e) {
         throw new IllegalArgumentException(
-            "SenML field '"
-                + SenmlTextFormat.DATA_VALUE
-                + "' must be base64url, got '"
-                + dataValue
-                + "'",
-            e);
+            "SenML field '" + SenmlTextFormat.DATA_VALUE + "' must be base64url text", e);
       }
       return this;
     }
 
     /**
-     * Sets the Data Value ({@code vd}). The array is copied.
+     * Sets the Data Value ({@code vd}). See {@link SenmlRecord#getDataValue()} for the meaning. The
+     * array is copied.
      *
      * @param dataValue data value or {@code null} to clear
      * @return this builder
@@ -630,35 +687,35 @@ public final class SenmlRecord implements Serializable {
     }
 
     /**
-     * Sets the Sum ({@code s}).
+     * Sets the Sum ({@code s}). See {@link SenmlRecord#getSum()} for the meaning.
      *
      * @param sum finite sum or {@code null} to clear
      * @return this builder
      */
     public Builder sum(@Nullable Number sum) {
-      this.sum = toFiniteDouble(SenmlTextFormat.SUM, sum);
+      this.sum = Numbers.toFiniteDouble(SenmlTextFormat.SUM, sum);
       return this;
     }
 
     /**
-     * Sets the Time ({@code t}).
+     * Sets the Time ({@code t}). See {@link SenmlRecord#getTime()} for the meaning.
      *
      * @param time finite time or {@code null} to clear
      * @return this builder
      */
     public Builder time(@Nullable Number time) {
-      this.time = toFiniteDouble(SenmlTextFormat.TIME, time);
+      this.time = Numbers.toFiniteDouble(SenmlTextFormat.TIME, time);
       return this;
     }
 
     /**
-     * Sets the Update Time ({@code ut}).
+     * Sets the Update Time ({@code ut}). See {@link SenmlRecord#getUpdateTime()} for the meaning.
      *
      * @param updateTime finite update time or {@code null} to clear
      * @return this builder
      */
     public Builder updateTime(@Nullable Number updateTime) {
-      this.updateTime = toFiniteDouble(SenmlTextFormat.UPDATE_TIME, updateTime);
+      this.updateTime = Numbers.toFiniteDouble(SenmlTextFormat.UPDATE_TIME, updateTime);
       return this;
     }
 
@@ -756,34 +813,6 @@ public final class SenmlRecord implements Serializable {
     @Override
     public String toString() {
       return new SenmlRecord(this).toString("SenmlRecord.Builder");
-    }
-
-    /**
-     * Converts a number to {@code double}. A {@link Float} is converted through its decimal
-     * representation, so that e.g. {@code 23.1f} becomes {@code 23.1} rather than {@code
-     * 23.100000381469727}, as plain widening would give. Other types are converted with {@link
-     * Number#doubleValue()}. Non-finite values are kept as-is.
-     *
-     * @param value value to convert
-     * @return converted value
-     */
-    static double toDouble(Number value) {
-      if (value instanceof Float) {
-        return Double.parseDouble(value.toString());
-      }
-      return value.doubleValue();
-    }
-
-    private static @Nullable Double toFiniteDouble(String label, @Nullable Number number) {
-      if (number == null) {
-        return null;
-      }
-      double result = toDouble(number);
-      if (!Double.isFinite(result)) {
-        throw new IllegalArgumentException(
-            "SenML field '" + label + "' must be finite, got " + number);
-      }
-      return result;
     }
   }
 }
