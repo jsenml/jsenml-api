@@ -76,19 +76,27 @@ class SenmlResolveOptionsTest {
   }
 
   @Test
-  void givenOptions_whenToBuilder_thenCopiesAndDoesNotMutateOriginal() {
-    SenmlResolveOptions original =
+  void givenSameSettings_whenComparing_thenAreEqual() {
+    SenmlResolveOptions options =
         SenmlResolveOptions.builder().now(NOW).acceptExtension("a_").build();
+    SenmlResolveOptions same = SenmlResolveOptions.builder().acceptExtension("a_").now(NOW).build();
 
-    SenmlResolveOptions copy = original.toBuilder().acceptExtension("b_").build();
+    assertThat(same).isEqualTo(options).hasSameHashCodeAs(options);
+    assertThat(SenmlResolveOptions.builder().now(NOW).build()).isNotEqualTo(options);
+    assertThat(SenmlResolveOptions.builder().acceptExtension("a_").build()).isNotEqualTo(options);
+    assertThat(SenmlResolveOptions.builder().now(Instant.EPOCH).acceptExtension("a_").build())
+        .isNotEqualTo(options);
+  }
 
-    assertThat(original.getAcceptedExtensions()).containsExactly("a_");
-    assertThat(copy.getAcceptedExtensions()).containsExactly("a_", "b_");
-    assertThat(copy.getNow()).isEqualTo(original.getNow());
-    assertThat(original.toBuilder().build())
-        .isEqualTo(original)
-        .hasSameHashCodeAs(original)
-        .isNotEqualTo(copy);
+  @Test
+  void givenBuilder_whenBuildingTwice_thenOptionsDoNotShareState() {
+    SenmlResolveOptions.Builder builder = SenmlResolveOptions.builder().acceptExtension("a_");
+    SenmlResolveOptions first = builder.build();
+
+    SenmlResolveOptions second = builder.acceptExtension("b_").build();
+
+    assertThat(first.getAcceptedExtensions()).containsExactly("a_");
+    assertThat(second.getAcceptedExtensions()).containsExactly("a_", "b_");
   }
 
   @Test

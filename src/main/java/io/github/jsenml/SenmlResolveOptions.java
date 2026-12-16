@@ -73,18 +73,6 @@ public final class SenmlResolveOptions implements Serializable {
   }
 
   /**
-   * Creates a builder initialized with these options.
-   *
-   * @return new builder
-   */
-  public Builder toBuilder() {
-    Builder builder = new Builder();
-    builder.now = now;
-    builder.accepted.addAll(acceptedExtensions);
-    return builder;
-  }
-
-  /**
    * Returns the instant that relative times refer to.
    *
    * @return the instant, or {@code null} if relative times refer to the moment of resolving
