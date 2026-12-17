@@ -20,10 +20,8 @@ plugins {
 }
 
 dependencies {
-    // Main
     api(libs.jspecify)
 
-    // Test
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)
 
@@ -66,7 +64,6 @@ tasks.withType<JavaCompile>().configureEach {
         if (testCompilation) {
             disableAllChecks = true
         }
-
         error("NullAway")
         option("NullAway:OnlyNullMarked", "true")
         option("NullAway:JSpecifyMode", "true")
@@ -147,12 +144,29 @@ publishing {
             pom {
                 name = "JSenML API"
                 description = "SenML (RFC 8428) model for Java"
+                url = "https://github.com/jsenml/jsenml-api"
                 inceptionYear = "2026"
                 licenses {
                     license {
                         name = "Apache License, Version 2.0"
                         url = "https://www.apache.org/licenses/LICENSE-2.0"
                     }
+                }
+                developers {
+                    developer {
+                        id = "damianmalczewski"
+                        name = "Damian Malczewski"
+                        url = "https://github.com/damianmalczewski"
+                    }
+                }
+                scm {
+                    connection = "scm:git:https://github.com/jsenml/jsenml-api.git"
+                    developerConnection = "scm:git:git@github.com:jsenml/jsenml-api.git"
+                    url = "https://github.com/jsenml/jsenml-api"
+                }
+                issueManagement {
+                    system = "GitHub Issues"
+                    url = "https://github.com/jsenml/jsenml-api/issues"
                 }
             }
         }
