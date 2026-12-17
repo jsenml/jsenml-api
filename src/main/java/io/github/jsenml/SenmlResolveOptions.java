@@ -111,8 +111,7 @@ public final class SenmlResolveOptions implements Serializable {
   }
 
   /**
-   * Returns a hash code value for the object. This method is supported for the benefit of hash
-   * tables such as those provided by {@link java.util.HashMap}.
+   * Returns a hash code value for the object.
    *
    * @return a hash code value for this object
    */
