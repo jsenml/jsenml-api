@@ -71,10 +71,11 @@ public final class SenmlViolation implements Serializable {
   }
 
   /**
-   * Compares this violation with another object by value.
+   * Indicates whether some other object is "equal to" this one.
    *
-   * @param obj object to compare with
-   * @return {@code true} if {@code obj} is a violation with the same record index and reason
+   * @param obj the reference object with which to compare
+   * @return {@code true} if this object is the same as the {@code obj} argument; {@code false}
+   *     otherwise
    */
   @Override
   public boolean equals(@Nullable Object obj) {
@@ -89,19 +90,20 @@ public final class SenmlViolation implements Serializable {
   }
 
   /**
-   * Returns a hash code consistent with {@link #equals(Object)}.
+   * Returns a hash code value for the object. This method is supported for the benefit of hash
+   * tables such as those provided by {@link java.util.HashMap}.
    *
-   * @return hash code of the record index and the reason
+   * @return a hash code value for this object
    */
   @Override
   public int hashCode() {
-    return Objects.hash(recordIndex, reason);
+    return 31 * (31 + recordIndex) + reason.hashCode();
   }
 
   /**
-   * Returns the record index and the reason, for logging only.
+   * Returns a string representation of the object.
    *
-   * @return text describing this violation
+   * @return a string representation of the object
    */
   @Override
   public String toString() {

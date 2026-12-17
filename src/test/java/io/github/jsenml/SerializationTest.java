@@ -47,7 +47,7 @@ class SerializationTest {
           .extension("foo", "bar")
           .extension("accuracy", 0.1)
           .extension("ok", true)
-          .extension("raw", new byte[] {1, 2, 3})
+          .extension("raw", DataValue.wrap(new byte[] {1, 2, 3}))
           .build();
 
   private static final SenmlPack PACK =
@@ -55,7 +55,10 @@ class SerializationTest {
           RECORD,
           SenmlRecord.builder().name("label").stringValue("żółć").build(),
           SenmlRecord.builder().name("open").booleanValue(false).build(),
-          SenmlRecord.builder().name("blob").dataValue(new byte[] {1, 2, 3}).build());
+          SenmlRecord.builder()
+              .name("blob")
+              .dataValue(DataValue.wrap(new byte[] {1, 2, 3}))
+              .build());
 
   private static final Instant NOW = Instant.parse("2026-01-01T00:00:00Z");
 
@@ -91,6 +94,22 @@ class SerializationTest {
 
     assertThat(deserialized).isEqualTo(RECORD.getExtensions());
     assertThat(deserialized.names()).containsExactly("foo", "accuracy", "ok", "raw");
+  }
+
+  @Test
+  void givenDeserializedExtensions_whenModifyingNames_thenThrows() throws Exception {
+    SenmlExtensions deserialized = roundTrip(RECORD.getExtensions());
+
+    assertThatThrownBy(() -> deserialized.names().add("x"))
+        .isInstanceOf(UnsupportedOperationException.class);
+  }
+
+  @Test
+  void givenDataValue_whenSerializingAndDeserializing_thenEqualsOriginal() throws Exception {
+    DataValue value = DataValue.wrap(new byte[] {1, 2, 3});
+
+    assertThat(roundTrip(value)).isEqualTo(value);
+    assertThat(roundTrip(DataValue.empty())).isEqualTo(DataValue.empty());
   }
 
   @Test

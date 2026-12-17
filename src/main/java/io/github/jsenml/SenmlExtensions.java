@@ -17,7 +17,6 @@
 package io.github.jsenml;
 
 import java.io.Serializable;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -33,9 +32,10 @@ import org.jspecify.annotations.Nullable;
  * 8428, Section 4.4</a>.
  *
  * <p>Values are scalars only: {@code String}, finite number ({@code Double}), {@code Boolean} or
- * octets ({@code byte[]}). Names follow the SenML label syntax and must not collide with registered
- * labels (see {@link #isValidName(String)}). Names ending with {@code _} denote extensions that are
- * mandatory to understand; names starting with {@code b} denote base extensions.
+ * octets ({@link DataValue}). Names follow the SenML label syntax and must not collide with
+ * registered labels (see {@link #isValidName(String)}). Names ending with {@code _} denote
+ * extensions that are mandatory to understand; names starting with {@code b} denote base
+ * extensions.
  *
  * <p>Use {@link SenmlRecord.Builder#extension(String, String)} and its overloads, or {@link
  * #builder()}, to create instances.
@@ -46,7 +46,10 @@ public final class SenmlExtensions implements Serializable {
 
   private static final SenmlExtensions EMPTY = new SenmlExtensions(Collections.emptyMap());
 
-  /** Extension values by name, in insertion order. */
+  /**
+   * Extension values by name, in insertion order. Always unmodifiable, as {@link #names()} relies
+   * on.
+   */
   private final Map<String, Object> values;
 
   private SenmlExtensions(Map<String, Object> values) {
@@ -99,9 +102,7 @@ public final class SenmlExtensions implements Serializable {
   }
 
   static String format(Object value) {
-    return value instanceof byte[]
-        ? SenmlTextFormat.formatBytes((byte[]) value)
-        : String.valueOf(value);
+    return value instanceof DataValue ? ((DataValue) value).toBase64() : String.valueOf(value);
   }
 
   /**
@@ -119,7 +120,7 @@ public final class SenmlExtensions implements Serializable {
    * @return unmodifiable set of names
    */
   public Set<String> names() {
-    return Collections.unmodifiableSet(values.keySet());
+    return values.keySet();
   }
 
   /**
@@ -151,15 +152,14 @@ public final class SenmlExtensions implements Serializable {
   }
 
   /**
-   * Returns value of given extension, as {@code String}, {@code Double}, {@code Boolean} or a copy
-   * of the {@code byte[]}.
+   * Returns value of given extension, as {@code String}, {@code Double}, {@code Boolean} or {@link
+   * DataValue}.
    *
    * @param name extension name
    * @return value or {@code null} if absent
    */
   public @Nullable Object get(String name) {
-    Object value = values.get(name);
-    return value instanceof byte[] ? ((byte[]) value).clone() : value;
+    return values.get(name);
   }
 
   /**
@@ -196,15 +196,14 @@ public final class SenmlExtensions implements Serializable {
   }
 
   /**
-   * Returns a copy of value of given octets extension.
+   * Returns value of given octets extension.
    *
    * @param name extension name
    * @return value or {@code null} if absent
    * @throws IllegalStateException if the extension is present but not octets
    */
-  public byte @Nullable [] getBytes(String name) {
-    byte[] bytes = typed(name, byte[].class);
-    return bytes != null ? bytes.clone() : null;
+  public @Nullable DataValue getDataValue(String name) {
+    return typed(name, DataValue.class);
   }
 
   private <T> @Nullable T typed(String name, Class<T> type) {
@@ -225,11 +224,11 @@ public final class SenmlExtensions implements Serializable {
   }
 
   /**
-   * Compares this set with another object by value: the same names with equal values, in any order,
-   * octets by content.
+   * Indicates whether some other object is "equal to" this one.
    *
-   * @param obj object to compare with
-   * @return {@code true} if {@code obj} is a set of extensions with the same names and values
+   * @param obj the reference object with which to compare
+   * @return {@code true} if this object is the same as the {@code obj} argument; {@code false}
+   *     otherwise
    */
   @Override
   public boolean equals(@Nullable Object obj) {
@@ -244,8 +243,7 @@ public final class SenmlExtensions implements Serializable {
       return false;
     }
     for (Map.Entry<String, Object> entry : values.entrySet()) {
-      Object otherValue = other.get(entry.getKey());
-      if (!Objects.deepEquals(entry.getValue(), otherValue)) {
+      if (!entry.getValue().equals(other.values.get(entry.getKey()))) {
         return false;
       }
     }
@@ -253,26 +251,24 @@ public final class SenmlExtensions implements Serializable {
   }
 
   /**
-   * Returns a hash code consistent with {@link #equals(Object)}, so independent of the order of
-   * extensions.
+   * Returns a hash code value for the object. This method is supported for the benefit of hash
+   * tables such as those provided by {@link java.util.HashMap}.
    *
-   * @return hash code of the names and values
+   * @return a hash code value for this object
    */
   @Override
   public int hashCode() {
     int hash = 0;
     for (Map.Entry<String, Object> entry : values.entrySet()) {
-      Object value = entry.getValue();
-      int valueHash = value instanceof byte[] ? Arrays.hashCode((byte[]) value) : value.hashCode();
-      hash += entry.getKey().hashCode() ^ valueHash;
+      hash += entry.getKey().hashCode() ^ entry.getValue().hashCode();
     }
     return hash;
   }
 
   /**
-   * Returns the extensions with their names, in order, for logging only.
+   * Returns a string representation of the object.
    *
-   * @return text describing this set
+   * @return a string representation of the object
    */
   @Override
   public String toString() {
@@ -348,15 +344,15 @@ public final class SenmlExtensions implements Serializable {
     }
 
     /**
-     * Sets an octets extension, replacing any previous value of given name. The array is copied.
+     * Sets an octets extension, replacing any previous value of given name.
      *
      * @param name extension name, see {@link SenmlExtensions#isValidName(String)}
      * @param value value
      * @return this builder
      * @throws IllegalArgumentException if the name is not a valid extension name
      */
-    public Builder put(String name, byte[] value) {
-      return set(name, Objects.requireNonNull(value, "value").clone());
+    public Builder put(String name, DataValue value) {
+      return set(name, Objects.requireNonNull(value, "value"));
     }
 
     /**
@@ -382,10 +378,9 @@ public final class SenmlExtensions implements Serializable {
     }
 
     /**
-     * Returns the extensions set so far in the format of {@link SenmlExtensions#toString()}, for
-     * logging only.
+     * Returns a string representation of the object.
      *
-     * @return text describing this builder
+     * @return a string representation of the object
      */
     @Override
     public String toString() {

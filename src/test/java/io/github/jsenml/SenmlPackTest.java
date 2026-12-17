@@ -412,7 +412,11 @@ class SenmlPackTest {
         SenmlPack.of(
             SenmlRecord.builder().baseName("a").baseValue(5.0).time(1.5e9).stringValue("x").build(),
             SenmlRecord.builder().name("b").time(1.5e9).booleanValue(true).build(),
-            SenmlRecord.builder().name("c").time(1.5e9).dataValue(new byte[] {1}).build());
+            SenmlRecord.builder()
+                .name("c")
+                .time(1.5e9)
+                .dataValue(DataValue.wrap(new byte[] {1}))
+                .build());
 
     assertThat(pack.resolve(at(NOW))).extracting(SenmlRecord::getValue).containsOnlyNulls();
   }

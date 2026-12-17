@@ -22,7 +22,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
-import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -38,10 +37,11 @@ final class SenmlResolution {
   /** Times below 2^28 are relative to "now", see RFC 8428, Section 4.5.3. */
   private static final double RELATIVE_TIME_THRESHOLD = 268_435_456;
 
-  /** See RFC 8428, Section 4.5.1. */
-  private static final Pattern NAME_PATTERN = Pattern.compile("[A-Za-z0-9][A-Za-z0-9\\-:./_]*");
+  private final @Nullable Instant now;
 
-  private final double nowSeconds;
+  /** {@code NaN} until the first relative time needs it, see {@link #nowSeconds()}. */
+  private double nowSeconds = Double.NaN;
+
   private final Set<String> extensions;
   private final List<SenmlViolation> violations = new ArrayList<>();
 
@@ -61,15 +61,24 @@ final class SenmlResolution {
   /**
    * Starts a pass.
    *
-   * @param now instant that relative times are relative to
+   * @param now instant that relative times are relative to, or {@code null} for the instant at
+   *     which the first relative time is resolved
    * @param extensions names of extensions that are mandatory to understand the caller understands
    */
-  SenmlResolution(Instant now, Set<String> extensions) {
-    this.nowSeconds =
-        BigDecimal.valueOf(now.getEpochSecond())
-            .add(BigDecimal.valueOf(now.getNano(), 9))
-            .doubleValue();
+  SenmlResolution(@Nullable Instant now, Set<String> extensions) {
+    this.now = now;
     this.extensions = extensions;
+  }
+
+  private double nowSeconds() {
+    if (Double.isNaN(nowSeconds)) {
+      Instant instant = now != null ? now : Instant.now();
+      nowSeconds =
+          BigDecimal.valueOf(instant.getEpochSecond())
+              .add(BigDecimal.valueOf(instant.getNano(), 9))
+              .doubleValue();
+    }
+    return nowSeconds;
   }
 
   /**
@@ -137,12 +146,14 @@ final class SenmlResolution {
       baseVersion = record.getBaseVersion();
     }
 
-    String name = baseName + (record.getName() != null ? record.getName() : "");
+    String recordName = record.getName();
+    String name =
+        recordName == null ? baseName : baseName.isEmpty() ? recordName : baseName + recordName;
     Double value = resolveValue(record);
     Double sum = resolveSum(record.getSum());
     double time = addDecimal(baseTime, record.getTime() != null ? record.getTime() : 0);
     if (time < RELATIVE_TIME_THRESHOLD) {
-      time = addDecimal(nowSeconds, time);
+      time = addDecimal(nowSeconds(), time);
     }
 
     // The builder rejects non-finite numbers, so overflows are reported here and replaced by zero,
@@ -202,7 +213,7 @@ final class SenmlResolution {
       }
     }
     String name = resolvedRecord.getName();
-    if (name == null || !NAME_PATTERN.matcher(name).matches()) {
+    if (name == null || !isValidName(name)) {
       violations.add(
           SenmlViolation.from(index, "resolved name is empty or contains invalid characters"));
     }
@@ -228,7 +239,7 @@ final class SenmlResolution {
     boolean hasOtherValue =
         record.getStringValue() != null
             || record.getBooleanValue() != null
-            || record.hasDataValue();
+            || record.getDataValue() != null;
     return hasOtherValue ? null : baseValue;
   }
 
@@ -245,6 +256,24 @@ final class SenmlResolution {
       return 0.0;
     }
     return number;
+  }
+
+  /** Matches {@code [A-Za-z0-9][A-Za-z0-9\-:./_]*}, see RFC 8428, Section 4.5.1. */
+  private static boolean isValidName(String name) {
+    if (name.isEmpty() || !isAlphanumeric(name.charAt(0))) {
+      return false;
+    }
+    for (int i = 1; i < name.length(); i++) {
+      char c = name.charAt(i);
+      if (!isAlphanumeric(c) && c != '-' && c != ':' && c != '.' && c != '/' && c != '_') {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  private static boolean isAlphanumeric(char c) {
+    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9');
   }
 
   private static boolean hasBaseExtension(SenmlRecord record) {
@@ -267,7 +296,7 @@ final class SenmlResolution {
     if (record.getBooleanValue() != null) {
       count++;
     }
-    if (record.hasDataValue()) {
+    if (record.getDataValue() != null) {
       count++;
     }
     return count;

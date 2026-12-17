@@ -355,5 +355,18 @@ final class Immutables {
     return Collections.unmodifiableList(copy);
   }
 
+  /**
+   * Returns an unmodifiable view of given list, without copying it nor checking elements. The
+   * caller must own the list, must not modify it afterwards and guarantees that it has no {@code
+   * null} elements.
+   *
+   * @param <T> element type
+   * @param list list to wrap
+   * @return unmodifiable view of the list
+   */
+  static <T> List<T> unmodifiable(List<T> list) {
+    return Collections.unmodifiableList(list);
+  }
+
   private Immutables() {}
 }

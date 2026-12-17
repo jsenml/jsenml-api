@@ -24,8 +24,8 @@ import java.util.stream.Collectors;
  * SenmlPack#resolve()}.
  *
  * <p>Validation does not stop at the first problem; all violations found are available via {@link
- * #getViolations()}, in pack order. The exception message is derived from them for logging only and
- * is not meant to be parsed.
+ * #getViolations()}, in pack order. The exception message is derived from them and is not meant to
+ * be parsed.
  */
 public class SenmlViolationException extends SenmlException {
 

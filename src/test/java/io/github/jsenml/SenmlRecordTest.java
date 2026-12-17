@@ -21,7 +21,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
-import java.util.Objects;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -60,7 +59,7 @@ class SenmlRecordTest {
     assertThat(record.getValue()).isEqualTo(4.0);
     assertThat(record.getStringValue()).isEqualTo("vs");
     assertThat(record.getBooleanValue()).isTrue();
-    assertThat(record.getDataValue()).containsExactly(1, 2, 3);
+    assertThat(record.getDataValue()).isEqualTo(DataValue.wrap(new byte[] {1, 2, 3}));
     assertThat(record.getSum()).isEqualTo(5.0);
     assertThat(record.getTime()).isEqualTo(6.0);
     assertThat(record.getUpdateTime()).isEqualTo(7.0);
@@ -101,11 +100,12 @@ class SenmlRecordTest {
   void givenBase64UrlText_whenSettingDataValue_thenDecodesItWithOrWithoutPadding() {
     SenmlRecord record = SenmlRecord.builder().dataValue("-_8").build();
 
-    assertThat(record.getDataValue()).containsExactly((byte) 0xfb, (byte) 0xff);
+    assertThat(record.getDataValue())
+        .isEqualTo(DataValue.wrap(new byte[] {(byte) 0xfb, (byte) 0xff}));
     assertThat(record.toString()).contains("vd=-_8");
     assertThat(SenmlRecord.builder().dataValue("AQI").build())
         .isEqualTo(SenmlRecord.builder().dataValue("AQI=").build())
-        .isEqualTo(SenmlRecord.builder().dataValue(new byte[] {1, 2}).build());
+        .isEqualTo(SenmlRecord.builder().dataValue(DataValue.wrap(new byte[] {1, 2})).build());
   }
 
   @ParameterizedTest
@@ -118,15 +118,25 @@ class SenmlRecordTest {
   }
 
   @Test
-  void givenDataValue_whenModifyingArrays_thenRecordIsUnchanged() {
-    byte[] input = {1, 2, 3};
+  void givenDataValue_whenBuildingAndReading_thenReturnsTheSameInstance() {
+    DataValue input = DataValue.wrap(new byte[] {1, 2, 3});
+
     SenmlRecord record = SenmlRecord.builder().dataValue(input).build();
 
-    input[0] = 9;
-    byte[] output = Objects.requireNonNull(record.getDataValue());
-    output[1] = 9;
+    assertThat(record.getDataValue()).isSameAs(input);
+    assertThat(record.toBuilder().build().getDataValue()).isSameAs(input);
+  }
 
-    assertThat(record.getDataValue()).containsExactly(1, 2, 3);
+  @Test
+  void givenNullDataValue_whenSetting_thenClearsIt() {
+    SenmlRecord record =
+        SenmlRecord.builder()
+            .dataValue(DataValue.wrap(new byte[] {1}))
+            .dataValue((String) null)
+            .build();
+
+    assertThat(record.getDataValue()).isNull();
+    assertThat(record.toBuilder().dataValue((DataValue) null).build().getDataValue()).isNull();
   }
 
   @Test
@@ -156,7 +166,7 @@ class SenmlRecordTest {
             .extension("foo", "bar")
             .extension("accuracy", 0.1)
             .extension("ok", true)
-            .extension("raw", new byte[] {1, 2, 3})
+            .extension("raw", DataValue.wrap(new byte[] {1, 2, 3}))
             .build();
 
     assertThat(record.getExtensions().names()).containsExactly("foo", "accuracy", "ok", "raw");

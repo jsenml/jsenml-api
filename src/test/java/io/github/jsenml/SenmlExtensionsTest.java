@@ -19,7 +19,6 @@ package io.github.jsenml;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import java.util.Objects;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -33,13 +32,13 @@ class SenmlExtensionsTest {
             .put("foo", "bar")
             .put("accuracy", 0.1)
             .put("ok", true)
-            .put("raw", new byte[] {1, 2, 3})
+            .put("raw", DataValue.wrap(new byte[] {1, 2, 3}))
             .build();
 
     assertThat(extensions.getString("foo")).isEqualTo("bar");
     assertThat(extensions.getNumber("accuracy")).isEqualTo(0.1);
     assertThat(extensions.getBoolean("ok")).isTrue();
-    assertThat(extensions.getBytes("raw")).containsExactly(1, 2, 3);
+    assertThat(extensions.getDataValue("raw")).isEqualTo(DataValue.wrap(new byte[] {1, 2, 3}));
     assertThat(extensions.get("foo")).isEqualTo("bar");
     assertThat(extensions.names()).containsExactly("foo", "accuracy", "ok", "raw");
     assertThat(extensions.size()).isEqualTo(4);
@@ -55,7 +54,7 @@ class SenmlExtensionsTest {
     assertThat(extensions.getString("missing")).isNull();
     assertThat(extensions.getNumber("missing")).isNull();
     assertThat(extensions.getBoolean("missing")).isNull();
-    assertThat(extensions.getBytes("missing")).isNull();
+    assertThat(extensions.getDataValue("missing")).isNull();
   }
 
   @Test
@@ -68,16 +67,21 @@ class SenmlExtensionsTest {
   }
 
   @Test
-  void givenBytes_whenBuildingAndReading_thenCopiesThemDefensively() {
-    byte[] input = {1, 2, 3};
+  void givenDataValue_whenBuildingAndReading_thenReturnsTheSameInstance() {
+    DataValue input = DataValue.wrap(new byte[] {1, 2, 3});
     SenmlExtensions extensions = SenmlExtensions.builder().put("raw", input).build();
 
-    input[0] = 9;
-    byte[] output = Objects.requireNonNull(extensions.getBytes("raw"));
-    output[1] = 9;
+    assertThat(extensions.getDataValue("raw")).isSameAs(input);
+    assertThat(extensions.get("raw")).isSameAs(input);
+  }
 
-    assertThat(extensions.getBytes("raw")).containsExactly(1, 2, 3);
-    assertThat((byte[]) extensions.get("raw")).containsExactly(1, 2, 3);
+  @Test
+  void givenStringExtension_whenReadingAsDataValue_thenThrows() {
+    SenmlExtensions extensions = SenmlExtensions.builder().put("foo", "bar").build();
+
+    assertThatThrownBy(() -> extensions.getDataValue("foo"))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessage("Extension 'foo' is String, not DataValue");
   }
 
   @ParameterizedTest
@@ -106,12 +110,18 @@ class SenmlExtensionsTest {
   @Test
   void givenSameExtensionsInOtherOrder_whenComparing_thenEqualAndSameHashCode() {
     SenmlExtensions a =
-        SenmlExtensions.builder().put("x", 1.0).put("raw", new byte[] {1, 2}).build();
+        SenmlExtensions.builder()
+            .put("x", 1.0)
+            .put("raw", DataValue.wrap(new byte[] {1, 2}))
+            .build();
     SenmlExtensions b =
-        SenmlExtensions.builder().put("raw", new byte[] {1, 2}).put("x", 1.0).build();
+        SenmlExtensions.builder()
+            .put("raw", DataValue.wrap(new byte[] {1, 2}))
+            .put("x", 1.0)
+            .build();
 
     assertThat(a).isEqualTo(b).hasSameHashCodeAs(b);
-    assertThat(a).isNotEqualTo(a.toBuilder().put("raw", new byte[] {1, 3}).build());
+    assertThat(a).isNotEqualTo(a.toBuilder().put("raw", DataValue.wrap(new byte[] {1, 3})).build());
     assertThat(a).isNotEqualTo(a.toBuilder().remove("x").build());
   }
 
@@ -134,6 +144,30 @@ class SenmlExtensionsTest {
   }
 
   @Test
+  void givenExtensions_whenCallingNamesTwice_thenReturnsSameSetWithoutWrapping() {
+    SenmlExtensions extensions = SenmlExtensions.builder().put("foo", "bar").build();
+
+    assertThat(extensions.names()).isSameAs(extensions.names());
+    assertThat(SenmlExtensions.empty().names()).isSameAs(SenmlExtensions.empty().names());
+  }
+
+  @Test
+  void givenEmptyExtensions_whenModifyingNames_thenThrows() {
+    assertThatThrownBy(() -> SenmlExtensions.empty().names().add("x"))
+        .isInstanceOf(UnsupportedOperationException.class);
+  }
+
+  @Test
+  void givenExtensions_whenRemovingFromNames_thenThrows() {
+    SenmlExtensions extensions = SenmlExtensions.builder().put("foo", "bar").build();
+
+    assertThatThrownBy(() -> extensions.names().remove("foo"))
+        .isInstanceOf(UnsupportedOperationException.class);
+    assertThatThrownBy(() -> extensions.names().iterator().remove())
+        .isInstanceOf(UnsupportedOperationException.class);
+  }
+
+  @Test
   void givenExtensions_whenModifyingNames_thenThrows() {
     SenmlExtensions extensions = SenmlExtensions.builder().put("foo", "bar").build();
 
@@ -147,7 +181,7 @@ class SenmlExtensionsTest {
         SenmlExtensions.builder()
             .put("foo", "bar")
             .put("accuracy", 0.1)
-            .put("raw", new byte[] {(byte) 0xfb, (byte) 0xff})
+            .put("raw", DataValue.wrap(new byte[] {(byte) 0xfb, (byte) 0xff}))
             .build();
 
     assertThat(extensions).hasToString("SenmlExtensions[foo=bar, accuracy=0.1, raw=-_8]");
@@ -156,7 +190,9 @@ class SenmlExtensionsTest {
   @Test
   void givenBuilder_whenToString_thenListsCurrentStateLikeExtensions() {
     SenmlExtensions.Builder builder =
-        SenmlExtensions.builder().put("foo", "bar").put("raw", new byte[] {1, 2, 3});
+        SenmlExtensions.builder()
+            .put("foo", "bar")
+            .put("raw", DataValue.wrap(new byte[] {1, 2, 3}));
 
     assertThat(builder).hasToString("SenmlExtensions.Builder[foo=bar, raw=AQID]");
     assertThat(SenmlExtensions.builder()).hasToString("SenmlExtensions.Builder[]");

@@ -17,8 +17,6 @@
 package io.github.jsenml;
 
 import java.io.Serializable;
-import java.util.Arrays;
-import java.util.Base64;
 import java.util.Objects;
 import java.util.StringJoiner;
 import org.jspecify.annotations.Nullable;
@@ -81,8 +79,8 @@ public final class SenmlRecord implements Serializable {
   /** Boolean Value. */
   private final @Nullable Boolean booleanValue;
 
-  /** Data Value, octets. */
-  private final byte @Nullable [] dataValue;
+  /** Data Value. */
+  private final @Nullable DataValue dataValue;
 
   /** Sum. */
   private final @Nullable Double sum;
@@ -136,9 +134,7 @@ public final class SenmlRecord implements Serializable {
   /**
    * Returns the Base Name ({@code bn}): a string that is prepended to the {@linkplain #getName()
    * Name} of this record and of every following record of the pack, until another Base Name
-   * replaces it. It is typically a globally unique prefix of a device, such as {@code
-   * urn:dev:ow:10e2073a01080063:}, so that records carry only the short name of a measurement.
-   * After resolving, the name of a record is its Base Name followed by its Name.
+   * replaces it. After resolving, the name of a record is its Base Name followed by its Name.
    *
    * @return base name or {@code null} if absent
    */
@@ -268,10 +264,10 @@ public final class SenmlRecord implements Serializable {
    * text format writes in base64url. It is an alternative to the numeric {@linkplain #getValue()
    * Value}, String Value and Boolean Value; a record should have at most one value field.
    *
-   * @return copy of the data value or {@code null} if absent
+   * @return data value or {@code null} if absent
    */
-  public byte @Nullable [] getDataValue() {
-    return dataValue != null ? dataValue.clone() : null;
+  public @Nullable DataValue getDataValue() {
+    return dataValue;
   }
 
   /**
@@ -335,18 +331,11 @@ public final class SenmlRecord implements Serializable {
   }
 
   /**
-   * Tells whether the Data Value is present, without copying it as {@link #getDataValue()} does.
-   */
-  boolean hasDataValue() {
-    return dataValue != null;
-  }
-
-  /**
-   * Compares this record with another object by value: every base field, regular field and
-   * extension must be equal, octets by content.
+   * Indicates whether some other object is "equal to" this one.
    *
-   * @param obj object to compare with
-   * @return {@code true} if {@code obj} is a record with the same fields
+   * @param obj the reference object with which to compare
+   * @return {@code true} if this object is the same as the {@code obj} argument; {@code false}
+   *     otherwise
    */
   @Override
   public boolean equals(@Nullable Object obj) {
@@ -368,7 +357,7 @@ public final class SenmlRecord implements Serializable {
         && Objects.equals(value, other.value)
         && Objects.equals(stringValue, other.stringValue)
         && Objects.equals(booleanValue, other.booleanValue)
-        && Arrays.equals(dataValue, other.dataValue)
+        && Objects.equals(dataValue, other.dataValue)
         && Objects.equals(sum, other.sum)
         && Objects.equals(time, other.time)
         && Objects.equals(updateTime, other.updateTime)
@@ -376,36 +365,37 @@ public final class SenmlRecord implements Serializable {
   }
 
   /**
-   * Returns a hash code consistent with {@link #equals(Object)}.
+   * Returns a hash code value for the object. This method is supported for the benefit of hash
+   * tables such as those provided by {@link java.util.HashMap}.
    *
-   * @return hash code of all fields and extensions
+   * @return a hash code value for this object
    */
   @Override
   public int hashCode() {
-    return Objects.hash(
-        baseName,
-        baseTime,
-        baseUnit,
-        baseValue,
-        baseSum,
-        baseVersion,
-        name,
-        unit,
-        value,
-        stringValue,
-        booleanValue,
-        Arrays.hashCode(dataValue),
-        sum,
-        time,
-        updateTime,
-        extensions);
+    int hash = 1;
+    hash = 31 * hash + Objects.hashCode(baseName);
+    hash = 31 * hash + Objects.hashCode(baseTime);
+    hash = 31 * hash + Objects.hashCode(baseUnit);
+    hash = 31 * hash + Objects.hashCode(baseValue);
+    hash = 31 * hash + Objects.hashCode(baseSum);
+    hash = 31 * hash + Objects.hashCode(baseVersion);
+    hash = 31 * hash + Objects.hashCode(name);
+    hash = 31 * hash + Objects.hashCode(unit);
+    hash = 31 * hash + Objects.hashCode(value);
+    hash = 31 * hash + Objects.hashCode(stringValue);
+    hash = 31 * hash + Objects.hashCode(booleanValue);
+    hash = 31 * hash + Objects.hashCode(dataValue);
+    hash = 31 * hash + Objects.hashCode(sum);
+    hash = 31 * hash + Objects.hashCode(time);
+    hash = 31 * hash + Objects.hashCode(updateTime);
+    hash = 31 * hash + extensions.hashCode();
+    return hash;
   }
 
   /**
-   * Returns the present fields with their SenML labels, e.g. {@code SenmlRecord[n=temp, u=Cel,
-   * v=21.5]}, for logging only.
+   * Returns a string representation of the object.
    *
-   * @return text describing this record
+   * @return a string representation of the object
    */
   @Override
   public String toString() {
@@ -428,7 +418,7 @@ public final class SenmlRecord implements Serializable {
     append(joiner, SenmlTextFormat.STRING_VALUE, stringValue);
     append(joiner, SenmlTextFormat.BOOLEAN_VALUE, booleanValue);
     if (dataValue != null) {
-      append(joiner, SenmlTextFormat.DATA_VALUE, SenmlTextFormat.formatBytes(dataValue));
+      append(joiner, SenmlTextFormat.DATA_VALUE, dataValue.toBase64());
     }
     append(joiner, SenmlTextFormat.SUM, sum);
     for (String extension : extensions.names()) {
@@ -491,8 +481,8 @@ public final class SenmlRecord implements Serializable {
     /** Boolean Value. */
     private @Nullable Boolean booleanValue;
 
-    /** Data Value, octets. */
-    private byte @Nullable [] dataValue;
+    /** Data Value. */
+    private @Nullable DataValue dataValue;
 
     /** Sum. */
     private @Nullable Double sum;
@@ -661,28 +651,18 @@ public final class SenmlRecord implements Serializable {
      * @throws IllegalArgumentException if the text is not valid base64url
      */
     public Builder dataValue(@Nullable String dataValue) {
-      if (dataValue == null) {
-        this.dataValue = null;
-        return this;
-      }
-      try {
-        this.dataValue = Base64.getUrlDecoder().decode(dataValue);
-      } catch (IllegalArgumentException e) {
-        throw new IllegalArgumentException(
-            "SenML field '" + SenmlTextFormat.DATA_VALUE + "' must be base64url text", e);
-      }
+      this.dataValue = dataValue != null ? DataValue.fromBase64(dataValue) : null;
       return this;
     }
 
     /**
-     * Sets the Data Value ({@code vd}). See {@link SenmlRecord#getDataValue()} for the meaning. The
-     * array is copied.
+     * Sets the Data Value ({@code vd}). See {@link SenmlRecord#getDataValue()} for the meaning.
      *
      * @param dataValue data value or {@code null} to clear
      * @return this builder
      */
-    public Builder dataValue(byte @Nullable [] dataValue) {
-      this.dataValue = dataValue != null ? dataValue.clone() : null;
+    public Builder dataValue(@Nullable DataValue dataValue) {
+      this.dataValue = dataValue;
       return this;
     }
 
@@ -760,15 +740,14 @@ public final class SenmlRecord implements Serializable {
     }
 
     /**
-     * Sets an octets extension field, replacing any previous extension of given name. The array is
-     * copied.
+     * Sets an octets extension field, replacing any previous extension of given name.
      *
      * @param name extension name, see {@link SenmlExtensions#isValidName(String)}
      * @param value value
      * @return this builder
      * @throws IllegalArgumentException if the name is not a valid extension name
      */
-    public Builder extension(String name, byte[] value) {
+    public Builder extension(String name, DataValue value) {
       extensions.put(name, value);
       return this;
     }
@@ -805,10 +784,9 @@ public final class SenmlRecord implements Serializable {
     }
 
     /**
-     * Returns the fields set so far in the format of {@link SenmlRecord#toString()}, for logging
-     * only.
+     * Returns a string representation of the object.
      *
-     * @return text describing this builder
+     * @return a string representation of the object
      */
     @Override
     public String toString() {

@@ -306,6 +306,15 @@ public final class SenmlPack implements Iterable<SenmlRecord>, Serializable {
   }
 
   /**
+   * Creates a new, empty builder.
+   *
+   * @return new builder
+   */
+  public static SenmlPack.Builder builder() {
+    return new SenmlPack.Builder();
+  }
+
+  /**
    * Returns a {@link Collector} accumulating records of a stream into a pack, in encounter order.
    *
    * <pre>{@code
@@ -323,15 +332,6 @@ public final class SenmlPack implements Iterable<SenmlRecord>, Serializable {
    */
   public static Collector<SenmlRecord, ?, SenmlPack> collector() {
     return COLLECTOR;
-  }
-
-  /**
-   * Creates a new, empty builder.
-   *
-   * @return new builder
-   */
-  public static SenmlPack.Builder builder() {
-    return new SenmlPack.Builder();
   }
 
   /**
@@ -400,9 +400,8 @@ public final class SenmlPack implements Iterable<SenmlRecord>, Serializable {
    *     of all records
    */
   public SenmlPack resolve(SenmlResolveOptions options) {
-    Instant now = options.getNow();
     SenmlResolution resolution =
-        new SenmlResolution(now != null ? now : Instant.now(), options.getAcceptedExtensions());
+        new SenmlResolution(options.getNow(), options.getAcceptedExtensions());
     if (isResolved()) {
       records.forEach(resolution::validate);
       resolution.throwIfViolated();
@@ -413,7 +412,7 @@ public final class SenmlPack implements Iterable<SenmlRecord>, Serializable {
       resolved.add(resolution.resolve(record));
     }
     resolution.throwIfViolated();
-    return new SenmlPack(Immutables.copyOf(resolved), RESOLVED);
+    return new SenmlPack(Immutables.unmodifiable(resolved), RESOLVED);
   }
 
   /**
@@ -580,10 +579,11 @@ public final class SenmlPack implements Iterable<SenmlRecord>, Serializable {
   }
 
   /**
-   * Compares this pack with another object by value: the same records in the same order.
+   * Indicates whether some other object is "equal to" this one.
    *
-   * @param obj object to compare with
-   * @return {@code true} if {@code obj} is a pack with equal records in the same order
+   * @param obj the reference object with which to compare
+   * @return {@code true} if this object is the same as the {@code obj} argument; {@code false}
+   *     otherwise
    */
   @Override
   public boolean equals(@Nullable Object obj) {
@@ -598,9 +598,10 @@ public final class SenmlPack implements Iterable<SenmlRecord>, Serializable {
   }
 
   /**
-   * Returns a hash code consistent with {@link #equals(Object)}.
+   * Returns a hash code value for the object. This method is supported for the benefit of hash
+   * tables such as those provided by {@link java.util.HashMap}.
    *
-   * @return hash code of the records
+   * @return a hash code value for this object
    */
   @Override
   public int hashCode() {
@@ -608,9 +609,9 @@ public final class SenmlPack implements Iterable<SenmlRecord>, Serializable {
   }
 
   /**
-   * Returns the records in order, for logging only.
+   * Returns a string representation of the object.
    *
-   * @return text describing this pack
+   * @return a string representation of the object
    */
   @Override
   public String toString() {
@@ -673,9 +674,9 @@ public final class SenmlPack implements Iterable<SenmlRecord>, Serializable {
     }
 
     /**
-     * Returns the records added so far, for logging only.
+     * Returns a string representation of the object.
      *
-     * @return text describing this builder
+     * @return a string representation of the object
      */
     @Override
     public String toString() {
