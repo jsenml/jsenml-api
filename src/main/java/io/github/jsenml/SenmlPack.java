@@ -46,7 +46,7 @@ public final class SenmlPack implements Iterable<SenmlRecord>, Serializable {
 
   private static final long serialVersionUID = 1L;
 
-  private static final SenmlPack EMPTY = new SenmlPack(Immutables.listOf());
+  private static final SenmlPack EMPTY = new SenmlPack(Collections.emptyList());
 
   /** Stateless, so shared: each collection gets its own builder from the supplier. */
   private static final Collector<SenmlRecord, ?, SenmlPack> COLLECTOR =

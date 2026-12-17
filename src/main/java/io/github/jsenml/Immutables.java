@@ -322,8 +322,7 @@ final class Immutables {
    * @return list of the elements, empty if there are none
    * @throws NullPointerException if any element is {@code null}
    */
-  @SafeVarargs
-  static <T> List<T> listOf(T... elements) {
+  static <T> List<T> listOf(T[] elements) {
     if (elements.length == 0) {
       return Collections.emptyList();
     }

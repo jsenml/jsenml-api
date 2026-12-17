@@ -32,7 +32,7 @@ class ImmutablesTest {
 
   @Test
   void givenNoElements_whenListingThem_thenReturnsEmptyList() {
-    assertThat(Immutables.<String>listOf()).isEmpty();
+    assertThat(listOf(new String[] {})).isEmpty();
   }
 
   @Test
