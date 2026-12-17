@@ -58,7 +58,7 @@ class DataValueTest {
 
     assertThatThrownBy(() -> value.byteAt(-1))
         .isInstanceOf(IndexOutOfBoundsException.class)
-        .hasMessage("index -1 is out of bounds for size 5");
+        .hasMessage("Index -1 is out of bounds for size 5");
     assertThatThrownBy(() -> value.byteAt(5)).isInstanceOf(IndexOutOfBoundsException.class);
     assertThatThrownBy(() -> DataValue.empty().byteAt(0))
         .isInstanceOf(IndexOutOfBoundsException.class);

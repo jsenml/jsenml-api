@@ -58,7 +58,7 @@ public class SenmlViolationException extends SenmlException {
 
   private static String describe(List<SenmlViolation> violations) {
     if (violations.isEmpty()) {
-      throw new IllegalArgumentException("violations must not be empty");
+      throw new IllegalArgumentException("Violations must not be empty");
     }
     return violations.size()
         + " SenML violation(s): "

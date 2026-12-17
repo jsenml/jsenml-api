@@ -168,7 +168,7 @@ public final class SenmlResolveOptions implements Serializable {
     public Builder acceptExtension(String name) {
       if (!SenmlTextFormat.isMandatoryToUnderstand(name) || !SenmlExtensions.isValidName(name)) {
         throw new IllegalArgumentException(
-            "'" + name + "' is not a mandatory-to-understand SenML extension name");
+            "Name '" + name + "' is not a mandatory-to-understand SenML extension name");
       }
       accepted.add(name);
       return this;

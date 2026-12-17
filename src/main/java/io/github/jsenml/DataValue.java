@@ -121,7 +121,7 @@ public final class DataValue implements Serializable {
   public static DataValue readFrom(InputStream in, int length) throws IOException {
     Objects.requireNonNull(in);
     if (length < 0) {
-      throw new IllegalArgumentException("length must not be negative, got " + length);
+      throw new IllegalArgumentException("Length must not be negative, got " + length);
     }
     if (length == 0) {
       return EMPTY;
@@ -169,7 +169,7 @@ public final class DataValue implements Serializable {
   public byte byteAt(int index) {
     if (index < 0 || index >= value.length) {
       throw new IndexOutOfBoundsException(
-          "index " + index + " is out of bounds for size " + value.length);
+          "Index " + index + " is out of bounds for size " + value.length);
     }
     return value[index];
   }
@@ -209,11 +209,11 @@ public final class DataValue implements Serializable {
     Objects.requireNonNull(target);
     if (length < 0 || length > value.length) {
       throw new IndexOutOfBoundsException(
-          "length " + length + " is out of bounds for size " + value.length);
+          "Length " + length + " is out of bounds for size " + value.length);
     }
     if (offset < 0 || offset > target.length - length) {
       throw new IndexOutOfBoundsException(
-          "offset " + offset + " with length " + length + " exceeds length " + target.length);
+          "Offset " + offset + " with length " + length + " exceeds length " + target.length);
     }
     System.arraycopy(value, 0, target, offset, length);
   }

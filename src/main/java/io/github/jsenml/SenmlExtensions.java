@@ -392,7 +392,8 @@ public final class SenmlExtensions implements Serializable {
 
     private Builder set(String name, Object value) {
       if (!SenmlExtensions.isValidName(name)) {
-        throw new IllegalArgumentException("'" + name + "' is not a valid SenML extension name");
+        throw new IllegalArgumentException(
+            "Name '" + name + "' is not a valid SenML extension name");
       }
       values.put(name, value);
       return this;
