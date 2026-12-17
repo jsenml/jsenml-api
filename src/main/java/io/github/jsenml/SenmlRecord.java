@@ -41,6 +41,8 @@ import org.jspecify.annotations.Nullable;
  * SenmlPack#resolve()} to obtain validated, resolved records.
  *
  * <p>Use {@link #builder()} to create instances and {@link #toBuilder()} to derive modified copies.
+ *
+ * @since 1.0.0
  */
 public final class SenmlRecord implements Serializable {
 
@@ -442,6 +444,8 @@ public final class SenmlRecord implements Serializable {
    * Float} through its decimal representation (e.g. {@code 23.1f} becomes {@code 23.1}), other
    * types with {@link Number#doubleValue()}, so e.g. {@code long} values beyond
    * &plusmn;2<sup>53</sup> or {@link java.math.BigDecimal} values may lose precision.
+   *
+   * @since 1.0.0
    */
   public static final class Builder implements Serializable {
 

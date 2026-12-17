@@ -41,6 +41,8 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>Base fields of a record apply to that record and all following records of the pack until
  * overridden. Use {@link #resolve()} to obtain the equivalent pack in resolved form.
+ *
+ * @since 1.0.0
  */
 public final class SenmlPack implements Iterable<SenmlRecord>, Serializable {
 
@@ -617,7 +619,11 @@ public final class SenmlPack implements Iterable<SenmlRecord>, Serializable {
     return "SenmlPack" + records;
   }
 
-  /** Mutable builder of {@link SenmlPack} instances. Not thread-safe. */
+  /**
+   * Mutable builder of {@link SenmlPack} instances. Not thread-safe.
+   *
+   * @since 1.0.0
+   */
   public static final class Builder implements Serializable {
 
     private static final long serialVersionUID = 1L;

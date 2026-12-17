@@ -18,7 +18,11 @@ package io.github.jsenml;
 
 import org.jspecify.annotations.Nullable;
 
-/** Thrown when a {@link SenmlPack} cannot be encoded or decoded by a SenML codec. */
+/**
+ * Thrown when a {@link SenmlPack} cannot be encoded or decoded by a SenML codec.
+ *
+ * @since 1.0.0
+ */
 public class SenmlCodecException extends SenmlException {
 
   private static final long serialVersionUID = 1L;

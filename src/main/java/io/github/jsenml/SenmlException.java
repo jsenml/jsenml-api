@@ -18,7 +18,11 @@ package io.github.jsenml;
 
 import org.jspecify.annotations.Nullable;
 
-/** Base class of all exceptions thrown during SenML operations. */
+/**
+ * Base class of all exceptions thrown during SenML operations.
+ *
+ * @since 1.0.0
+ */
 public class SenmlException extends RuntimeException {
 
   private static final long serialVersionUID = 1L;

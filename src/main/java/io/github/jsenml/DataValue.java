@@ -32,6 +32,8 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>Instances are immutable as long as the array passed to {@link #wrap(byte[])} is not modified
  * afterwards. Accessors never expose the underlying array.
+ *
+ * @since 1.0.0
  */
 public final class DataValue implements Serializable {
 

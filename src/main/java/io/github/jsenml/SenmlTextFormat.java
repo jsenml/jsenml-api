@@ -28,6 +28,8 @@ import java.util.regex.Pattern;
  * Text format of SenML fields: labels, as defined in <a
  * href="https://www.rfc-editor.org/rfc/rfc8428#section-4.1">RFC 8428, Section 4.1</a>, and number
  * formatting.
+ *
+ * @since 1.0.0
  */
 public final class SenmlTextFormat {
 

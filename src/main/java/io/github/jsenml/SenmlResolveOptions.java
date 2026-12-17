@@ -38,6 +38,8 @@ import org.jspecify.annotations.Nullable;
  * }</pre>
  *
  * <p>New settings are added here, rather than as more overloads of {@code resolve}.
+ *
+ * @since 1.0.0
  */
 public final class SenmlResolveOptions implements Serializable {
 
@@ -130,7 +132,11 @@ public final class SenmlResolveOptions implements Serializable {
     return "SenmlResolveOptions[now=" + now + ", acceptedExtensions=" + acceptedExtensions + "]";
   }
 
-  /** Mutable builder of {@link SenmlResolveOptions} instances. Not thread-safe. */
+  /**
+   * Mutable builder of {@link SenmlResolveOptions} instances. Not thread-safe.
+   *
+   * @since 1.0.0
+   */
   public static final class Builder implements Serializable {
 
     private static final long serialVersionUID = 1L;
