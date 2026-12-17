@@ -96,7 +96,7 @@ class SerializationTest {
   @Test
   void givenEmptyPackAndExtensions_whenSerializingAndDeserializing_thenEqualsEmpty()
       throws Exception {
-    assertThat(roundTrip(SenmlPack.empty())).isEqualTo(SenmlPack.empty());
+    assertThat(roundTrip(SenmlPack.of())).isEqualTo(SenmlPack.of());
     assertThat(roundTrip(SenmlExtensions.empty())).isEqualTo(SenmlExtensions.empty());
   }
 

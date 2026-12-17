@@ -106,10 +106,8 @@ class SenmlPackTest {
 
   @Test
   void givenEmptyPack_whenGettingFirstOrLast_thenThrows() {
-    assertThatThrownBy(() -> SenmlPack.empty().getFirst())
-        .isInstanceOf(NoSuchElementException.class);
-    assertThatThrownBy(() -> SenmlPack.empty().getLast())
-        .isInstanceOf(NoSuchElementException.class);
+    assertThatThrownBy(() -> SenmlPack.of().getFirst()).isInstanceOf(NoSuchElementException.class);
+    assertThatThrownBy(() -> SenmlPack.of().getLast()).isInstanceOf(NoSuchElementException.class);
   }
 
   @Test
@@ -118,7 +116,7 @@ class SenmlPackTest {
 
     assertThat(pack.stream()).containsExactly(A, B, A);
     assertThat(pack.stream().map(SenmlRecord::getName)).containsExactly("a", "b", "a");
-    assertThat(SenmlPack.empty().stream()).isEmpty();
+    assertThat(SenmlPack.of().stream()).isEmpty();
   }
 
   @Test
@@ -183,9 +181,10 @@ class SenmlPackTest {
 
   @Test
   void givenNoRecords_whenCreatingPack_thenReturnsEmptyPack() {
-    assertThat(SenmlPack.of()).isSameAs(SenmlPack.empty());
-    assertThat(SenmlPack.builder().build()).isSameAs(SenmlPack.empty());
-    assertThat(SenmlPack.empty().isEmpty()).isTrue();
+    assertThat(SenmlPack.of(new SenmlRecord[0])).isSameAs(SenmlPack.of());
+    assertThat(SenmlPack.of(List.of())).isSameAs(SenmlPack.of());
+    assertThat(SenmlPack.builder().build()).isSameAs(SenmlPack.of());
+    assertThat(SenmlPack.of().isEmpty()).isTrue();
   }
 
   @Test
@@ -209,7 +208,7 @@ class SenmlPackTest {
   void givenPack_whenToString_thenListsRecordsInBrackets() {
     assertThat(SenmlPack.of(A, B))
         .hasToString("SenmlPack[SenmlRecord[n=a, v=1.0], SenmlRecord[n=b, v=2.0]]");
-    assertThat(SenmlPack.empty()).hasToString("SenmlPack[]");
+    assertThat(SenmlPack.of()).hasToString("SenmlPack[]");
   }
 
   @Test
@@ -735,8 +734,7 @@ class SenmlPackTest {
 
   @Test
   void givenEmptyStream_whenCollecting_thenReturnsEmptySingleton() {
-    assertThat(Stream.<SenmlRecord>empty().collect(SenmlPack.collector()))
-        .isSameAs(SenmlPack.empty());
+    assertThat(Stream.<SenmlRecord>empty().collect(SenmlPack.collector())).isSameAs(SenmlPack.of());
   }
 
   @Test
@@ -786,7 +784,7 @@ class SenmlPackTest {
     assertThat(RfcExamples.RESOLVED_DATA.isResolved()).isTrue();
     assertThat(RfcExamples.MULTIPLE_MEASUREMENTS.isResolved()).isFalse();
     assertThat(RfcExamples.MULTIPLE_MEASUREMENTS.resolve().isResolved()).isTrue();
-    assertThat(SenmlPack.empty().isResolved()).isTrue();
+    assertThat(SenmlPack.of().isResolved()).isTrue();
   }
 
   @Test
@@ -877,7 +875,7 @@ class SenmlPackTest {
 
   @Test
   void givenEmptyPack_whenSorting_thenReturnsEmptyPack() {
-    assertThat(SenmlPack.empty().sortedByTime()).isEqualTo(SenmlPack.empty());
+    assertThat(SenmlPack.of().sortedByTime()).isEqualTo(SenmlPack.of());
   }
 
   @Test

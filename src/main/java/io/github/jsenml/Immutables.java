@@ -32,7 +32,7 @@ final class Immutables {
    * Returns an unmodifiable list of given element.
    *
    * @param <T> element type
-   * @param e1 the only element of the list
+   * @param e1 the single element
    * @return list of one element
    * @throws NullPointerException if the element is {@code null}
    */
@@ -47,8 +47,8 @@ final class Immutables {
    * Returns an unmodifiable list of given two elements, in order.
    *
    * @param <T> element type
-   * @param e1 element 1
-   * @param e2 element 2
+   * @param e1 the first element
+   * @param e2 the second element
    * @return list of the elements
    * @throws NullPointerException if any element is {@code null}
    */
@@ -65,9 +65,9 @@ final class Immutables {
    * Returns an unmodifiable list of given three elements, in order.
    *
    * @param <T> element type
-   * @param e1 element 1
-   * @param e2 element 2
-   * @param e3 element 3
+   * @param e1 the first element
+   * @param e2 the second element
+   * @param e3 the third element
    * @return list of the elements
    * @throws NullPointerException if any element is {@code null}
    */
@@ -86,10 +86,10 @@ final class Immutables {
    * Returns an unmodifiable list of given four elements, in order.
    *
    * @param <T> element type
-   * @param e1 element 1
-   * @param e2 element 2
-   * @param e3 element 3
-   * @param e4 element 4
+   * @param e1 the first element
+   * @param e2 the second element
+   * @param e3 the third element
+   * @param e4 the fourth element
    * @return list of the elements
    * @throws NullPointerException if any element is {@code null}
    */
@@ -110,11 +110,11 @@ final class Immutables {
    * Returns an unmodifiable list of given five elements, in order.
    *
    * @param <T> element type
-   * @param e1 element 1
-   * @param e2 element 2
-   * @param e3 element 3
-   * @param e4 element 4
-   * @param e5 element 5
+   * @param e1 the first element
+   * @param e2 the second element
+   * @param e3 the third element
+   * @param e4 the fourth element
+   * @param e5 the fifth element
    * @return list of the elements
    * @throws NullPointerException if any element is {@code null}
    */
@@ -137,12 +137,12 @@ final class Immutables {
    * Returns an unmodifiable list of given six elements, in order.
    *
    * @param <T> element type
-   * @param e1 element 1
-   * @param e2 element 2
-   * @param e3 element 3
-   * @param e4 element 4
-   * @param e5 element 5
-   * @param e6 element 6
+   * @param e1 the first element
+   * @param e2 the second element
+   * @param e3 the third element
+   * @param e4 the fourth element
+   * @param e5 the fifth element
+   * @param e6 the sixth element
    * @return list of the elements
    * @throws NullPointerException if any element is {@code null}
    */
@@ -167,13 +167,13 @@ final class Immutables {
    * Returns an unmodifiable list of given seven elements, in order.
    *
    * @param <T> element type
-   * @param e1 element 1
-   * @param e2 element 2
-   * @param e3 element 3
-   * @param e4 element 4
-   * @param e5 element 5
-   * @param e6 element 6
-   * @param e7 element 7
+   * @param e1 the first element
+   * @param e2 the second element
+   * @param e3 the third element
+   * @param e4 the fourth element
+   * @param e5 the fifth element
+   * @param e6 the sixth element
+   * @param e7 the seventh element
    * @return list of the elements
    * @throws NullPointerException if any element is {@code null}
    */
@@ -200,14 +200,14 @@ final class Immutables {
    * Returns an unmodifiable list of given eight elements, in order.
    *
    * @param <T> element type
-   * @param e1 element 1
-   * @param e2 element 2
-   * @param e3 element 3
-   * @param e4 element 4
-   * @param e5 element 5
-   * @param e6 element 6
-   * @param e7 element 7
-   * @param e8 element 8
+   * @param e1 the first element
+   * @param e2 the second element
+   * @param e3 the third element
+   * @param e4 the fourth element
+   * @param e5 the fifth element
+   * @param e6 the sixth element
+   * @param e7 the seventh element
+   * @param e8 the eighth element
    * @return list of the elements
    * @throws NullPointerException if any element is {@code null}
    */
@@ -236,15 +236,15 @@ final class Immutables {
    * Returns an unmodifiable list of given nine elements, in order.
    *
    * @param <T> element type
-   * @param e1 element 1
-   * @param e2 element 2
-   * @param e3 element 3
-   * @param e4 element 4
-   * @param e5 element 5
-   * @param e6 element 6
-   * @param e7 element 7
-   * @param e8 element 8
-   * @param e9 element 9
+   * @param e1 the first element
+   * @param e2 the second element
+   * @param e3 the third element
+   * @param e4 the fourth element
+   * @param e5 the fifth element
+   * @param e6 the sixth element
+   * @param e7 the seventh element
+   * @param e8 the eighth element
+   * @param e9 the ninth element
    * @return list of the elements
    * @throws NullPointerException if any element is {@code null}
    */
@@ -275,16 +275,16 @@ final class Immutables {
    * Returns an unmodifiable list of given ten elements, in order.
    *
    * @param <T> element type
-   * @param e1 element 1
-   * @param e2 element 2
-   * @param e3 element 3
-   * @param e4 element 4
-   * @param e5 element 5
-   * @param e6 element 6
-   * @param e7 element 7
-   * @param e8 element 8
-   * @param e9 element 9
-   * @param e10 element 10
+   * @param e1 the first element
+   * @param e2 the second element
+   * @param e3 the third element
+   * @param e4 the fourth element
+   * @param e5 the fifth element
+   * @param e6 the sixth element
+   * @param e7 the seventh element
+   * @param e8 the eighth element
+   * @param e9 the ninth element
+   * @param e10 the tenth element
    * @return list of the elements
    * @throws NullPointerException if any element is {@code null}
    */

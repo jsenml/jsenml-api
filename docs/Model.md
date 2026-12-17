@@ -10,7 +10,7 @@ immutable, thread-safe and `Serializable`; they are final classes created throug
 Creating packs:
 
 - `SenmlPack.of(record, ...)` and `SenmlPack.of(collection)` - from records, in the given order;
-- `SenmlPack.empty()` - the shared empty pack;
+- `SenmlPack.of()` - the shared empty pack;
 - `SenmlPack.builder()` - `add(record)`, `addAll(records)`, `build()`;
 - `SenmlPack.collector()` - a `Collector` for streams, e.g.
   `pack.stream().filter(r -> "Cel".equals(r.getUnit())).collect(SenmlPack.collector())`.

@@ -80,18 +80,19 @@ public final class SenmlPack implements Iterable<SenmlRecord>, Serializable {
   }
 
   /**
-   * Returns an empty pack.
+   * Returns the shared empty pack. Unlike {@link #of(SenmlRecord...)} called without arguments, it
+   * does not allocate an empty array.
    *
    * @return empty pack
    */
-  public static SenmlPack empty() {
+  public static SenmlPack of() {
     return EMPTY;
   }
 
   /**
    * Creates a pack of a single record.
    *
-   * @param r1 the only record of the pack
+   * @param r1 the single record
    * @return new pack
    * @throws NullPointerException if record is {@code null}
    */
@@ -102,8 +103,8 @@ public final class SenmlPack implements Iterable<SenmlRecord>, Serializable {
   /**
    * Creates a pack of two records, in the given order.
    *
-   * @param r1 record 1
-   * @param r2 record 2
+   * @param r1 the first record
+   * @param r2 the second record
    * @return new pack
    * @throws NullPointerException if any record is {@code null}
    */
@@ -114,9 +115,9 @@ public final class SenmlPack implements Iterable<SenmlRecord>, Serializable {
   /**
    * Creates a pack of three records, in the given order.
    *
-   * @param r1 record 1
-   * @param r2 record 2
-   * @param r3 record 3
+   * @param r1 the first record
+   * @param r2 the second record
+   * @param r3 the third record
    * @return new pack
    * @throws NullPointerException if any record is {@code null}
    */
@@ -127,10 +128,10 @@ public final class SenmlPack implements Iterable<SenmlRecord>, Serializable {
   /**
    * Creates a pack of four records, in the given order.
    *
-   * @param r1 record 1
-   * @param r2 record 2
-   * @param r3 record 3
-   * @param r4 record 4
+   * @param r1 the first record
+   * @param r2 the second record
+   * @param r3 the third record
+   * @param r4 the fourth record
    * @return new pack
    * @throws NullPointerException if any record is {@code null}
    */
@@ -141,11 +142,11 @@ public final class SenmlPack implements Iterable<SenmlRecord>, Serializable {
   /**
    * Creates a pack of five records, in the given order.
    *
-   * @param r1 record 1
-   * @param r2 record 2
-   * @param r3 record 3
-   * @param r4 record 4
-   * @param r5 record 5
+   * @param r1 the first record
+   * @param r2 the second record
+   * @param r3 the third record
+   * @param r4 the fourth record
+   * @param r5 the fifth record
    * @return new pack
    * @throws NullPointerException if any record is {@code null}
    */
@@ -157,12 +158,12 @@ public final class SenmlPack implements Iterable<SenmlRecord>, Serializable {
   /**
    * Creates a pack of six records, in the given order.
    *
-   * @param r1 record 1
-   * @param r2 record 2
-   * @param r3 record 3
-   * @param r4 record 4
-   * @param r5 record 5
-   * @param r6 record 6
+   * @param r1 the first record
+   * @param r2 the second record
+   * @param r3 the third record
+   * @param r4 the fourth record
+   * @param r5 the fifth record
+   * @param r6 the sixth record
    * @return new pack
    * @throws NullPointerException if any record is {@code null}
    */
@@ -179,13 +180,13 @@ public final class SenmlPack implements Iterable<SenmlRecord>, Serializable {
   /**
    * Creates a pack of seven records, in the given order.
    *
-   * @param r1 record 1
-   * @param r2 record 2
-   * @param r3 record 3
-   * @param r4 record 4
-   * @param r5 record 5
-   * @param r6 record 6
-   * @param r7 record 7
+   * @param r1 the first record
+   * @param r2 the second record
+   * @param r3 the third record
+   * @param r4 the fourth record
+   * @param r5 the fifth record
+   * @param r6 the sixth record
+   * @param r7 the seventh record
    * @return new pack
    * @throws NullPointerException if any record is {@code null}
    */
@@ -203,14 +204,14 @@ public final class SenmlPack implements Iterable<SenmlRecord>, Serializable {
   /**
    * Creates a pack of eight records, in the given order.
    *
-   * @param r1 record 1
-   * @param r2 record 2
-   * @param r3 record 3
-   * @param r4 record 4
-   * @param r5 record 5
-   * @param r6 record 6
-   * @param r7 record 7
-   * @param r8 record 8
+   * @param r1 the first record
+   * @param r2 the second record
+   * @param r3 the third record
+   * @param r4 the fourth record
+   * @param r5 the fifth record
+   * @param r6 the sixth record
+   * @param r7 the seventh record
+   * @param r8 the eighth record
    * @return new pack
    * @throws NullPointerException if any record is {@code null}
    */
@@ -229,15 +230,15 @@ public final class SenmlPack implements Iterable<SenmlRecord>, Serializable {
   /**
    * Creates a pack of nine records, in the given order.
    *
-   * @param r1 record 1
-   * @param r2 record 2
-   * @param r3 record 3
-   * @param r4 record 4
-   * @param r5 record 5
-   * @param r6 record 6
-   * @param r7 record 7
-   * @param r8 record 8
-   * @param r9 record 9
+   * @param r1 the first record
+   * @param r2 the second record
+   * @param r3 the third record
+   * @param r4 the fourth record
+   * @param r5 the fifth record
+   * @param r6 the sixth record
+   * @param r7 the seventh record
+   * @param r8 the eighth record
+   * @param r9 the ninth record
    * @return new pack
    * @throws NullPointerException if any record is {@code null}
    */
@@ -257,16 +258,16 @@ public final class SenmlPack implements Iterable<SenmlRecord>, Serializable {
   /**
    * Creates a pack of ten records, in the given order.
    *
-   * @param r1 record 1
-   * @param r2 record 2
-   * @param r3 record 3
-   * @param r4 record 4
-   * @param r5 record 5
-   * @param r6 record 6
-   * @param r7 record 7
-   * @param r8 record 8
-   * @param r9 record 9
-   * @param r10 record 10
+   * @param r1 the first record
+   * @param r2 the second record
+   * @param r3 the third record
+   * @param r4 the fourth record
+   * @param r5 the fifth record
+   * @param r6 the sixth record
+   * @param r7 the seventh record
+   * @param r8 the eighth record
+   * @param r9 the ninth record
+   * @param r10 the tenth record
    * @return new pack
    * @throws NullPointerException if any record is {@code null}
    */
@@ -318,7 +319,7 @@ public final class SenmlPack implements Iterable<SenmlRecord>, Serializable {
    * of concurrent collections.
    *
    * @return collector creating a pack; it throws {@link NullPointerException} on {@code null}
-   *     records and yields {@link #empty()} for an empty stream
+   *     records and yields {@link #of()} for an empty stream
    */
   public static Collector<SenmlRecord, ?, SenmlPack> collector() {
     return COLLECTOR;
