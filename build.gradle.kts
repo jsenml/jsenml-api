@@ -1,12 +1,21 @@
 import com.diffplug.spotless.LineEnding
+import net.ltgt.gradle.errorprone.errorprone
+import org.gradle.api.tasks.testing.logging.TestExceptionFormat
+import org.gradle.api.tasks.testing.logging.TestLogEvent
+import org.jetbrains.gradle.ext.Gradle
+import org.jetbrains.gradle.ext.JUnit
+import org.jetbrains.gradle.ext.runConfigurations
+import org.jetbrains.gradle.ext.settings
 
 plugins {
-    id("internal.errorprone-convention")
-    id("internal.idea-convention")
-    id("internal.kover-convention")
-    id("internal.java-library-convention")
-    id("internal.mrjar-module-info-convention")
-    id("internal.publishing-convention")
+    `java-library`
+    `maven-publish`
+    signing
+    alias(libs.plugins.errorprone)
+    alias(libs.plugins.idea.ext)
+    alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.kover)
+    alias(libs.plugins.nullmarked)
     alias(libs.plugins.spotless)
 }
 
@@ -24,14 +33,187 @@ dependencies {
     errorprone(libs.nullaway)
 }
 
-// see build-logic/src/main/kotlin/internal.publishing-convention.gradle.kts
-internalBuild {
-    displayName = "JSenML API"
-    description = "SenML (RFC 8428) model for Java"
+// The project is built using a JDK 25 toolchain, but the main sources are compiled with --release 8, while tests are
+// compiled with --release 17.
+//
+// This means:
+// - Gradle can run on any JDK 17+,
+// - javac from JDK 25 is used,
+// - the produced bytecode and available Java API for main sources are restricted to Java 8,
+// - tests (which depend on JUnit 6) are restricted to Java 17.
+//
+// This setup lets us use a modern JDK for tooling (ErrorProne, NullAway) while keeping Java 8 binary compatibility for
+// library consumers. The module descriptor is compiled with Java 9 into a multi-release JAR, see the `main9` source set
+// below.
+//
+// Tests are run on the JVM that Gradle itself runs on, so CI can verify the library on every supported runtime from 17
+// by simply starting Gradle on a different JDK.
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+    withSourcesJar()
+    withJavadocJar()
+}
+tasks.withType<JavaCompile>().configureEach {
+    val testCompilation = name.matches(Regex(".*[tT]est.*"))
+
+    options.compilerArgs.addAll(listOf("-parameters", "-Xlint:-module"))
+    options.encoding = "UTF-8"
+    options.release = 17
+    options.errorprone {
+        if (testCompilation) {
+            disableAllChecks = true
+        }
+
+        error("NullAway")
+        option("NullAway:OnlyNullMarked", "true")
+        option("NullAway:JSpecifyMode", "true")
+    }
+}
+tasks.named<JavaCompile>("compileJava") {
+    options.release = 8
+}
+tasks.withType<Javadoc>().configureEach {
+    javadocTool = javaToolchains.javadocToolFor { languageVersion = JavaLanguageVersion.of(8) }
+}
+tasks.withType<Test>().configureEach {
+    javaLauncher =
+        javaToolchains.launcherFor {
+            languageVersion =
+                JavaLanguageVersion.of(JavaVersion.current().majorVersion.toInt())
+        }
+    useJUnitPlatform()
+    testLogging {
+        events(TestLogEvent.FAILED, TestLogEvent.PASSED, TestLogEvent.SKIPPED)
+        exceptionFormat = TestExceptionFormat.SHORT
+        showStandardStreams = true
+    }
 }
 
-tasks.withType<JavaCompile>().configureEach {
-    options.compilerArgs.add("-Xlint:-module")
+tasks.withType<Jar>().configureEach {
+    manifest {
+        attributes["Implementation-Title"] = project.name
+        attributes["Implementation-Version"] = project.version
+        attributes["Created-By"] = "Gradle ${gradle.gradleVersion}"
+    }
+    from("${rootProject.rootDir}/LICENSE") {
+        into("META-INF/")
+        rename { "$it.txt" }
+    }
+}
+
+// Compiles module-info.java (kept in src/main9/java) with Java 9, transforming the output into a multi-release JAR, so
+// the library works on Java 8 and is a JPMS module on Java 9+.
+
+val main9SourceSet = sourceSets.create("main9") {
+    java.srcDirs("src/main9/java", "src/main/java")
+}
+configurations.named(main9SourceSet.compileClasspathConfigurationName) {
+    extendsFrom(configurations.compileClasspath.get())
+}
+configurations.named(main9SourceSet.runtimeClasspathConfigurationName) {
+    extendsFrom(configurations.runtimeClasspath.get())
+}
+tasks.named<JavaCompile>("compileMain9Java") {
+    options.release = 9
+}
+
+tasks.named<Jar>("jar") {
+    into("META-INF/versions/9") {
+        from(main9SourceSet.output) {
+            include("module-info.class")
+        }
+    }
+    manifest {
+        attributes["Multi-Release"] = "true"
+    }
+}
+
+tasks.named<Task>("check") {
+    finalizedBy(tasks.named("koverHtmlReport"), tasks.named("koverXmlReport"))
+}
+
+publishing {
+    publications {
+        create<MavenPublication>("maven") {
+            groupId = project.group.toString()
+            artifactId = project.name
+            version = project.version.toString()
+
+            from(components["java"])
+
+            pom {
+                name = "JSenML API"
+                description = "SenML (RFC 8428) model for Java"
+                inceptionYear = "2026"
+                licenses {
+                    license {
+                        name = "Apache License, Version 2.0"
+                        url = "https://www.apache.org/licenses/LICENSE-2.0"
+                    }
+                }
+            }
+        }
+    }
+}
+
+signing {
+    if (hasProperty("sign") && findProperty("sign")?.toString() != "false") {
+        useInMemoryPgpKeys(System.getenv("SIGNING_KEY"), System.getenv("SIGNING_PASSWORD"))
+        sign(publishing.publications["maven"])
+    }
+}
+
+// Usage:
+//   ./gradlew printVersion
+tasks.register<DefaultTask>("printVersion") {
+    description = "Prints the current project version to the console."
+    group = "help"
+
+    val projectName = project.name
+    val projectVersion = project.version.toString()
+
+    doLast {
+        println("$projectName version: $projectVersion")
+    }
+}
+tasks.withType<PublishToMavenLocal>().configureEach {
+    finalizedBy("printVersion")
+}
+
+nullmarked {
+    verifyOnly = true
+    verify {
+        strict()
+    }
+}
+
+idea {
+    project {
+        settings {
+            runConfigurations {
+                create<Gradle>("Clean [jsenml-api]") {
+                    taskNames = listOf("clean")
+                    projectPath = rootProject.rootDir.absolutePath
+                }
+                create<Gradle>("Build [jsenml-api]") {
+                    taskNames = listOf("spotlessApply build")
+                    projectPath = rootProject.rootDir.absolutePath
+                }
+                create<Gradle>("Format Code [jsenml-api]") {
+                    taskNames = listOf("spotlessApply")
+                    projectPath = rootProject.rootDir.absolutePath
+                }
+                create<JUnit>("JUnit [jsenml-api]") {
+                    moduleName = "jsenml-api.test"
+                    workingDirectory = rootProject.rootDir.absolutePath
+                    packageName = "io.github.jsenml"
+                }
+            }
+        }
+    }
 }
 
 spotless {
@@ -64,7 +246,7 @@ spotless {
     }
     kotlin {
         target("**/src/**/*.kt")
-        targetExclude("build-logic/**", "examples/**")
+        targetExclude("examples/**")
 
         ktfmt().metaStyle()
         licenseHeaderFile(licenseHeader)
