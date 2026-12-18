@@ -39,8 +39,6 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>Use {@link SenmlRecord.Builder#extension(String, String)} and its overloads, or {@link
  * #builder()}, to create instances.
- *
- * @since 1.0.0
  */
 public final class SenmlExtensions implements Serializable {
 
@@ -287,8 +285,6 @@ public final class SenmlExtensions implements Serializable {
    *
    * <p>Numeric values accept any {@link Number}, converted to {@code double} as described in {@link
    * SenmlRecord.Builder}.
-   *
-   * @since 1.0.0
    */
   public static final class Builder implements Serializable {
 

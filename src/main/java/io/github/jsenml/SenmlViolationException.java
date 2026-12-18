@@ -18,6 +18,7 @@ package io.github.jsenml;
 
 import java.util.List;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Thrown when a {@link SenmlPack} violates SenML rules, for example during {@link
@@ -26,8 +27,6 @@ import java.util.stream.Collectors;
  * <p>Validation does not stop at the first problem; all violations found are available via {@link
  * #getViolations()}, in pack order. The exception message is derived from them and is not meant to
  * be parsed.
- *
- * @since 1.0.0
  */
 public class SenmlViolationException extends SenmlException {
 
@@ -43,7 +42,18 @@ public class SenmlViolationException extends SenmlException {
    * @throws IllegalArgumentException if violations are empty
    */
   public SenmlViolationException(List<SenmlViolation> violations) {
-    super(describe(violations));
+    this(violations, null);
+  }
+
+  /**
+   * Creates a new exception with a cause.
+   *
+   * @param violations violations found, in pack order, must not be empty
+   * @param cause cause of this exception, may be {@code null}
+   * @throws IllegalArgumentException if violations are empty
+   */
+  public SenmlViolationException(List<SenmlViolation> violations, @Nullable Throwable cause) {
+    super(describe(violations), cause);
     this.violations = Immutables.copyOf(violations);
   }
 

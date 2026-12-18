@@ -24,7 +24,6 @@ import org.jspecify.annotations.Nullable;
  * Immutable description of a single SenML rule broken by a record within a {@link SenmlPack}.
  *
  * @see SenmlViolationException#getViolations()
- * @since 1.0.0
  */
 public final class SenmlViolation implements Serializable {
 

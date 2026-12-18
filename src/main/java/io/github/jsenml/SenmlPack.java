@@ -41,8 +41,6 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>Base fields of a record apply to that record and all following records of the pack until
  * overridden. Use {@link #resolve()} to obtain the equivalent pack in resolved form.
- *
- * @since 1.0.0
  */
 public final class SenmlPack implements Iterable<SenmlRecord>, Serializable {
 
@@ -82,8 +80,7 @@ public final class SenmlPack implements Iterable<SenmlRecord>, Serializable {
   }
 
   /**
-   * Returns the shared empty pack. Unlike {@link #of(SenmlRecord...)} called without arguments, it
-   * does not allocate an empty array.
+   * Returns an empty pack.
    *
    * @return empty pack
    */
@@ -414,7 +411,7 @@ public final class SenmlPack implements Iterable<SenmlRecord>, Serializable {
       resolved.add(resolution.resolve(record));
     }
     resolution.throwIfViolated();
-    return new SenmlPack(Immutables.unmodifiable(resolved), RESOLVED);
+    return new SenmlPack(Collections.unmodifiableList(resolved), RESOLVED);
   }
 
   /**
@@ -619,11 +616,7 @@ public final class SenmlPack implements Iterable<SenmlRecord>, Serializable {
     return "SenmlPack" + records;
   }
 
-  /**
-   * Mutable builder of {@link SenmlPack} instances. Not thread-safe.
-   *
-   * @since 1.0.0
-   */
+  /** Mutable builder of {@link SenmlPack} instances. Not thread-safe. */
   public static final class Builder implements Serializable {
 
     private static final long serialVersionUID = 1L;

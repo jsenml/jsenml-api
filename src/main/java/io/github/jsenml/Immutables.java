@@ -326,10 +326,9 @@ final class Immutables {
     if (elements.length == 0) {
       return Collections.emptyList();
     }
-    ArrayList<T> copy = new ArrayList<>(elements.length);
-    Collections.addAll(copy, elements);
-    for (T element : copy) {
-      Objects.requireNonNull(element);
+    List<T> copy = new ArrayList<>(elements.length);
+    for (T element : elements) {
+      copy.add(Objects.requireNonNull(element));
     }
     return Collections.unmodifiableList(copy);
   }
@@ -347,24 +346,11 @@ final class Immutables {
     if (elements.isEmpty()) {
       return Collections.emptyList();
     }
-    List<T> copy = new ArrayList<>(elements);
-    for (T element : copy) {
-      Objects.requireNonNull(element);
+    List<T> copy = new ArrayList<>(elements.size());
+    for (T element : elements) {
+      copy.add(Objects.requireNonNull(element));
     }
     return Collections.unmodifiableList(copy);
-  }
-
-  /**
-   * Returns an unmodifiable view of given list, without copying it nor checking elements. The
-   * caller must own the list, must not modify it afterwards and guarantees that it has no {@code
-   * null} elements.
-   *
-   * @param <T> element type
-   * @param list list to wrap
-   * @return unmodifiable view of the list
-   */
-  static <T> List<T> unmodifiable(List<T> list) {
-    return Collections.unmodifiableList(list);
   }
 
   private Immutables() {}

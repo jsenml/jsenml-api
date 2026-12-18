@@ -22,14 +22,11 @@ import java.util.Base64;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
-import java.util.regex.Pattern;
 
 /**
  * Text format of SenML fields: labels, as defined in <a
  * href="https://www.rfc-editor.org/rfc/rfc8428#section-4.1">RFC 8428, Section 4.1</a>, and number
  * formatting.
- *
- * @since 1.0.0
  */
 public final class SenmlTextFormat {
 
@@ -141,9 +138,6 @@ public final class SenmlTextFormat {
     return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
   }
 
-  /** See the CDDL of RFC 8428, Section 11. */
-  private static final Pattern NAME_PATTERN = Pattern.compile("[A-Za-z0-9][-_:.A-Za-z0-9]*");
-
   /** Labels registered by RFC 8428, which extensions must not use. */
   private static final Set<String> REGISTERED_LABELS =
       Collections.unmodifiableSet(
@@ -167,10 +161,23 @@ public final class SenmlTextFormat {
 
   /**
    * Returns whether given label follows the SenML label syntax, {@code
-   * [A-Za-z0-9][-_:.A-Za-z0-9]*}.
+   * [A-Za-z0-9][-_:.A-Za-z0-9]*}, see the CDDL of RFC 8428, Section 11.
    */
   static boolean isValidLabel(String label) {
-    return NAME_PATTERN.matcher(label).matches();
+    if (label.isEmpty() || !isAlphanumeric(label.charAt(0))) {
+      return false;
+    }
+    for (int i = 1; i < label.length(); i++) {
+      char c = label.charAt(i);
+      if (!isAlphanumeric(c) && c != '-' && c != '_' && c != ':' && c != '.') {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  static boolean isAlphanumeric(char c) {
+    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9');
   }
 
   /** Returns whether given label is not one of the labels registered by RFC 8428. */

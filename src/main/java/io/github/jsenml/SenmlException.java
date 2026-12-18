@@ -18,11 +18,7 @@ package io.github.jsenml;
 
 import org.jspecify.annotations.Nullable;
 
-/**
- * Base class of all exceptions thrown during SenML operations.
- *
- * @since 1.0.0
- */
+/** Base class of all exceptions thrown during SenML operations. */
 public class SenmlException extends RuntimeException {
 
   private static final long serialVersionUID = 1L;
@@ -81,8 +77,8 @@ public class SenmlException extends RuntimeException {
    * @param message the detail message.
    * @param cause the cause. (A {@code null} value is permitted, and indicates that the cause is
    *     nonexistent or unknown.)
-   * @param enableSuppression whether or not suppression is enabled or disabled
-   * @param writableStackTrace whether or not the stack trace should be writable
+   * @param enableSuppression whether suppression is enabled or disabled
+   * @param writableStackTrace whether the stack trace should be writable
    */
   protected SenmlException(
       @Nullable String message,

@@ -31,9 +31,7 @@ import org.jspecify.annotations.Nullable;
  * Octets of the SenML Data Value ({@code vd}), see {@link SenmlRecord#getDataValue()}.
  *
  * <p>Instances are immutable as long as the array passed to {@link #wrap(byte[])} is not modified
- * afterwards. Accessors never expose the underlying array.
- *
- * @since 1.0.0
+ * afterward. Accessors never expose the underlying array.
  */
 public final class DataValue implements Serializable {
 
@@ -66,7 +64,7 @@ public final class DataValue implements Serializable {
 
   /**
    * Returns a data value backed by the given array, without copying it, or {@link #empty()} if the
-   * array is empty. The caller must not modify the array afterwards; use {@link #copyOf(byte[])}
+   * array is empty. The caller must not modify the array afterward; use {@link #copyOf(byte[])}
    * otherwise.
    *
    * @param dataValue octets of the value

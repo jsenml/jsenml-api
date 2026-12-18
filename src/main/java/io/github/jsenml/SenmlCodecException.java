@@ -18,11 +18,7 @@ package io.github.jsenml;
 
 import org.jspecify.annotations.Nullable;
 
-/**
- * Thrown when a {@link SenmlPack} cannot be encoded or decoded by a SenML codec.
- *
- * @since 1.0.0
- */
+/** Thrown when a {@link SenmlPack} cannot be encoded or decoded by a SenML codec. */
 public class SenmlCodecException extends SenmlException {
 
   private static final long serialVersionUID = 1L;
@@ -81,8 +77,8 @@ public class SenmlCodecException extends SenmlException {
    * @param message the detail message.
    * @param cause the cause. (A {@code null} value is permitted, and indicates that the cause is
    *     nonexistent or unknown.)
-   * @param enableSuppression whether or not suppression is enabled or disabled
-   * @param writableStackTrace whether or not the stack trace should be writable
+   * @param enableSuppression whether suppression is enabled or disabled
+   * @param writableStackTrace whether the stack trace should be writable
    */
   protected SenmlCodecException(
       @Nullable String message,

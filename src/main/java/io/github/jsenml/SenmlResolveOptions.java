@@ -28,8 +28,8 @@ import org.jspecify.annotations.Nullable;
  * Immutable settings of {@link SenmlPack#resolve(SenmlResolveOptions)}: the instant that relative
  * times refer to and the extensions, mandatory to understand, that the caller understands.
  *
- * <p>By default relative times refer to the moment of resolving and no extensions are accepted, see
- * {@link #defaults()}. Use {@link #builder()} to change that, e.g.:
+ * <p>By default, relative times refer to the moment of resolving and no extensions are accepted,
+ * see {@link #defaults()}. Use {@link #builder()} to change that, e.g.:
  *
  * <pre>{@code
  * SenmlPack resolved =
@@ -38,8 +38,6 @@ import org.jspecify.annotations.Nullable;
  * }</pre>
  *
  * <p>New settings are added here, rather than as more overloads of {@code resolve}.
- *
- * @since 1.0.0
  */
 public final class SenmlResolveOptions implements Serializable {
 
@@ -132,11 +130,7 @@ public final class SenmlResolveOptions implements Serializable {
     return "SenmlResolveOptions[now=" + now + ", acceptedExtensions=" + acceptedExtensions + "]";
   }
 
-  /**
-   * Mutable builder of {@link SenmlResolveOptions} instances. Not thread-safe.
-   *
-   * @since 1.0.0
-   */
+  /** Mutable builder of {@link SenmlResolveOptions} instances. Not thread-safe. */
   public static final class Builder implements Serializable {
 
     private static final long serialVersionUID = 1L;

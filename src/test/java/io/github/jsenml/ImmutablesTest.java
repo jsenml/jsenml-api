@@ -18,7 +18,6 @@ package io.github.jsenml;
 
 import static io.github.jsenml.Immutables.copyOf;
 import static io.github.jsenml.Immutables.listOf;
-import static io.github.jsenml.Immutables.unmodifiable;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -151,18 +150,6 @@ class ImmutablesTest {
 
     assertThatThrownBy(() -> list.add("d")).isInstanceOf(UnsupportedOperationException.class);
     assertThatThrownBy(() -> list.set(0, "d")).isInstanceOf(UnsupportedOperationException.class);
-  }
-
-  @Test
-  void givenList_whenWrappingIt_thenListIsNotCopiedAndCannotBeModifiedThroughTheView() {
-    List<String> source = new ArrayList<>(Arrays.asList("a", "b"));
-
-    List<String> view = unmodifiable(source);
-    source.add("c");
-
-    assertThat(view).containsExactly("a", "b", "c");
-    assertThatThrownBy(() -> view.add("d")).isInstanceOf(UnsupportedOperationException.class);
-    assertThatThrownBy(() -> view.set(0, "d")).isInstanceOf(UnsupportedOperationException.class);
   }
 
   private static List<String> range(int size) {

@@ -195,6 +195,18 @@ class SenmlPackTest {
   }
 
   @Test
+  void givenDifferentPacks_whenComparing_thenNotEqualWithDifferentHashCode() {
+    SenmlPack pack = SenmlPack.of(A, B);
+
+    assertThat(pack).isEqualTo(pack).isEqualTo(SenmlPack.of(A, B));
+    assertThat(pack).isNotEqualTo(SenmlPack.of(B, A)).doesNotHaveSameHashCodeAs(SenmlPack.of(B, A));
+    assertThat(pack).isNotEqualTo(SenmlPack.of(A)).doesNotHaveSameHashCodeAs(SenmlPack.of(A));
+    assertThat(pack).isNotEqualTo(SenmlPack.of(A, A)).doesNotHaveSameHashCodeAs(SenmlPack.of(A, A));
+    assertThat(pack).isNotEqualTo(SenmlPack.of()).doesNotHaveSameHashCodeAs(SenmlPack.of());
+    assertThat(pack).isNotEqualTo(null).isNotEqualTo(List.of(A, B));
+  }
+
+  @Test
   void givenNullRecord_whenAddingAll_thenThrowsImmediately() {
     SenmlPack.Builder builder = SenmlPack.builder();
 

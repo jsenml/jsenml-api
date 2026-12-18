@@ -21,8 +21,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
+import java.util.function.UnaryOperator;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class SenmlRecordTest {
@@ -94,6 +98,78 @@ class SenmlRecordTest {
 
     assertThat(a).isEqualTo(b).hasSameHashCodeAs(b);
     assertThat(a).isNotEqualTo(b.toBuilder().unit("K").build());
+  }
+
+  @Test
+  void givenRecordsWithAllFieldsEqual_whenComparing_thenEqualAndSameHashCode() {
+    SenmlRecord record = fullBuilder().build();
+    SenmlRecord same = fullBuilder().build();
+
+    assertThat(record).isEqualTo(record).isEqualTo(same).hasSameHashCodeAs(same);
+    assertThat(record).isNotEqualTo(null).isNotEqualTo("record");
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("fieldChanges")
+  void givenRecordsDifferingInOneField_whenComparing_thenNotEqualWithDifferentHashCode(
+      String field,
+      UnaryOperator<SenmlRecord.Builder> changed,
+      UnaryOperator<SenmlRecord.Builder> cleared) {
+    SenmlRecord record = fullBuilder().build();
+
+    assertThat(changed.apply(fullBuilder()).build())
+        .isNotEqualTo(record)
+        .doesNotHaveSameHashCodeAs(record);
+    assertThat(cleared.apply(fullBuilder()).build())
+        .isNotEqualTo(record)
+        .doesNotHaveSameHashCodeAs(record);
+  }
+
+  static Stream<Arguments> fieldChanges() {
+    return Stream.of(
+        field("baseName", b -> b.baseName("other"), b -> b.baseName(null)),
+        field("baseTime", b -> b.baseTime(9.0), b -> b.baseTime(null)),
+        field("baseUnit", b -> b.baseUnit("other"), b -> b.baseUnit(null)),
+        field("baseValue", b -> b.baseValue(9.0), b -> b.baseValue(null)),
+        field("baseSum", b -> b.baseSum(9.0), b -> b.baseSum(null)),
+        field("baseVersion", b -> b.baseVersion(11), b -> b.baseVersion(null)),
+        field("name", b -> b.name("other"), b -> b.name(null)),
+        field("unit", b -> b.unit("other"), b -> b.unit(null)),
+        field("value", b -> b.value(9.0), b -> b.value(null)),
+        field("stringValue", b -> b.stringValue("other"), b -> b.stringValue(null)),
+        field("booleanValue", b -> b.booleanValue(false), b -> b.booleanValue(null)),
+        field("dataValue", b -> b.dataValue("BAUG"), b -> b.dataValue((DataValue) null)),
+        field("sum", b -> b.sum(9.0), b -> b.sum(null)),
+        field("time", b -> b.time(9.0), b -> b.time(null)),
+        field("updateTime", b -> b.updateTime(9.0), b -> b.updateTime(null)),
+        field("extension", b -> b.extension("x", 9.0), b -> b.removeExtension("x")));
+  }
+
+  private static Arguments field(
+      String name,
+      UnaryOperator<SenmlRecord.Builder> changed,
+      UnaryOperator<SenmlRecord.Builder> cleared) {
+    return Arguments.of(name, changed, cleared);
+  }
+
+  private static SenmlRecord.Builder fullBuilder() {
+    return SenmlRecord.builder()
+        .baseName("bn")
+        .baseTime(1.0)
+        .baseUnit("bu")
+        .baseValue(2.0)
+        .baseSum(3.0)
+        .baseVersion(10)
+        .name("n")
+        .unit("u")
+        .value(4.0)
+        .stringValue("vs")
+        .booleanValue(true)
+        .dataValue("AQID")
+        .sum(5.0)
+        .time(6.0)
+        .updateTime(7.0)
+        .extension("x", 1.0);
   }
 
   @Test

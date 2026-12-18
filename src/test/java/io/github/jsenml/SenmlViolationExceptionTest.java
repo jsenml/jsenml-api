@@ -71,8 +71,37 @@ class SenmlViolationExceptionTest {
   }
 
   @Test
+  void givenViolationsAndCause_whenCreating_thenExposesBoth() {
+    IllegalStateException cause = new IllegalStateException("boom");
+
+    SenmlViolationException e =
+        new SenmlViolationException(List.of(SenmlViolation.from(0, INVALID_NAME)), cause);
+
+    assertThat(e.getCause()).isSameAs(cause);
+    assertThat(e.getViolations()).containsExactly(SenmlViolation.from(0, INVALID_NAME));
+    assertThat(e)
+        .hasMessage(
+            "1 SenML violation(s): record #0 resolved name is empty or contains invalid"
+                + " characters");
+  }
+
+  @Test
+  void givenViolationsAndNullCause_whenCreating_thenHasNoCause() {
+    SenmlViolationException e =
+        new SenmlViolationException(List.of(SenmlViolation.from(0, INVALID_NAME)), null);
+
+    assertThat(e.getCause()).isNull();
+  }
+
+  @Test
   void givenNoViolations_whenCreating_thenThrows() {
     assertThatThrownBy(() -> new SenmlViolationException(List.of()))
+        .isInstanceOf(IllegalArgumentException.class);
+  }
+
+  @Test
+  void givenNoViolationsAndCause_whenCreating_thenThrows() {
+    assertThatThrownBy(() -> new SenmlViolationException(List.of(), new RuntimeException()))
         .isInstanceOf(IllegalArgumentException.class);
   }
 }

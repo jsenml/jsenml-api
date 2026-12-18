@@ -260,20 +260,21 @@ final class SenmlResolution {
 
   /** Matches {@code [A-Za-z0-9][A-Za-z0-9\-:./_]*}, see RFC 8428, Section 4.5.1. */
   private static boolean isValidName(String name) {
-    if (name.isEmpty() || !isAlphanumeric(name.charAt(0))) {
+    if (name.isEmpty() || !SenmlTextFormat.isAlphanumeric(name.charAt(0))) {
       return false;
     }
     for (int i = 1; i < name.length(); i++) {
       char c = name.charAt(i);
-      if (!isAlphanumeric(c) && c != '-' && c != ':' && c != '.' && c != '/' && c != '_') {
+      if (!SenmlTextFormat.isAlphanumeric(c)
+          && c != '-'
+          && c != ':'
+          && c != '.'
+          && c != '/'
+          && c != '_') {
         return false;
       }
     }
     return true;
-  }
-
-  private static boolean isAlphanumeric(char c) {
-    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9');
   }
 
   private static boolean hasBaseExtension(SenmlRecord record) {
