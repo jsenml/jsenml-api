@@ -1,6 +1,10 @@
-# JSenML API
+<h1 align="center">JSenML API</h1>
 
-[![CI](https://github.com/jsenml/jsenml-api/actions/workflows/ci.yml/badge.svg)](https://github.com/jsenml/jsenml-api/actions/workflows/ci.yml)
+<p align="center">
+  <a href="https://github.com/jsenml/jsenml-api/actions/workflows/ci.yml"><img src="https://github.com/jsenml/jsenml-api/actions/workflows/ci.yml/badge.svg" alt="Build Status"></a>
+  <a href="https://central.sonatype.com/artifact/io.github.jsenml/jsenml-api"><img src="https://img.shields.io/maven-central/v/io.github.jsenml/jsenml-api" alt="Sonatype"></a>
+  <a href="https://github.com/jsenml/jsenml-api/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-green" alt="License"></a>
+</p>
 
 The SenML ([RFC 8428](https://www.rfc-editor.org/rfc/rfc8428)) model: immutable `SenmlPack` and `SenmlRecord` with
 validation and resolution logic.
@@ -14,7 +18,7 @@ Gradle:
 
 ```kotlin
 dependencies {
-    implementation("io.github.jsenml:jsenml-api:1.0.0")
+    implementation("io.github.jsenml:jsenml-api:0.1.0")
 }
 ```
 
