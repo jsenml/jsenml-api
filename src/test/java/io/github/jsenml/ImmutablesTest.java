@@ -89,6 +89,20 @@ class ImmutablesTest {
   }
 
   @Test
+  void givenNullElementInArray_whenListingThem_thenMessageNamesTheIndex() {
+    assertThatThrownBy(() -> listOf(new String[] {"a", "b", null}))
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("elements[2]");
+  }
+
+  @Test
+  void givenNullElementInCollection_whenCopyingIt_thenMessageNamesTheIndex() {
+    assertThatThrownBy(() -> copyOf(Arrays.asList("a", null, "c")))
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("elements[1]");
+  }
+
+  @Test
   void givenCopiedList_whenModifyingTheCopy_thenThrowsUnsupportedOperationException() {
     List<String> copy = copyOf(new ArrayList<>(Arrays.asList("a", "b")));
 

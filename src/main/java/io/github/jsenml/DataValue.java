@@ -68,7 +68,7 @@ public final class DataValue implements Serializable {
    * @throws NullPointerException if the array is {@code null}
    */
   public static DataValue wrap(byte[] dataValue) {
-    return of(Objects.requireNonNull(dataValue));
+    return of(Objects.requireNonNull(dataValue, "dataValue"));
   }
 
   /**
@@ -79,7 +79,7 @@ public final class DataValue implements Serializable {
    * @throws NullPointerException if the array is {@code null}
    */
   public static DataValue copyOf(byte[] dataValue) {
-    return of(Objects.requireNonNull(dataValue).clone());
+    return of(Objects.requireNonNull(dataValue, "dataValue").clone());
   }
 
   /**
@@ -92,7 +92,7 @@ public final class DataValue implements Serializable {
    */
   public static DataValue fromBase64(String dataValue) {
     try {
-      return of(Base64.getUrlDecoder().decode(Objects.requireNonNull(dataValue)));
+      return of(Base64.getUrlDecoder().decode(Objects.requireNonNull(dataValue, "dataValue")));
     } catch (IllegalArgumentException e) {
       throw new IllegalArgumentException(
           "SenML field '" + SenmlTextFormat.DATA_VALUE + "' must be base64url text", e);
@@ -113,7 +113,7 @@ public final class DataValue implements Serializable {
    * @throws IOException if reading fails
    */
   public static DataValue readFrom(InputStream in, int length) throws IOException {
-    Objects.requireNonNull(in);
+    Objects.requireNonNull(in, "in");
     if (length < 0) {
       throw new IllegalArgumentException("Length must not be negative, got " + length);
     }
@@ -200,7 +200,7 @@ public final class DataValue implements Serializable {
    *     #size()}, or the octets do not fit in {@code target} at {@code offset}
    */
   public void copyTo(byte[] target, int offset, int length) {
-    Objects.requireNonNull(target);
+    Objects.requireNonNull(target, "target");
     if (length < 0 || length > value.length) {
       throw new IndexOutOfBoundsException(
           "Length " + length + " is out of bounds for size " + value.length);
@@ -220,7 +220,7 @@ public final class DataValue implements Serializable {
    * @throws IOException if writing fails
    */
   public void writeTo(OutputStream out) throws IOException {
-    Objects.requireNonNull(out).write(value);
+    Objects.requireNonNull(out, "out").write(value);
   }
 
   /**
