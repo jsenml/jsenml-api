@@ -85,6 +85,16 @@ jobs:
           GRADLE_OPTS: "-Dorg.gradle.daemon=false"
         run: ./gradlew build -x spotlessCheck
 
+      # Coverage does not depend on the Java the tests run on, so it is uploaded once. The build writes the report
+      # (`check` is finalized by `koverXmlReport`).
+      - name: Upload coverage report to Codecov
+        if: ${{ matrix.java == 25 }}
+        uses: codecov/codecov-action@v7
+        with:
+          disable_search: true
+          files: build/reports/kover/report.xml
+          token: ${{ secrets.CODECOV_TOKEN }}
+
   # The build verifies the changelog too, this job is for pushes that do not trigger the build.
   changelog:
     name: Verify Changelog

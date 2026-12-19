@@ -35,7 +35,8 @@ Versions of all dependencies are in `gradle/libs.versions.toml`.
   fails on unformatted code.
 - **Static analysis:** Error Prone with NullAway. Packages are `@NullMarked` (JSpecify), nullable types are annotated
   explicitly.
-- **Coverage:** Kover.
+- **Coverage:** Kover; CI uploads its XML report (`build/reports/kover/report.xml`) to Codecov from the Java 25 build,
+  with the targets set in `codecov.yml`. The upload needs the secret `CODECOV_TOKEN`.
 - **Javadoc:** every public type and method is documented, including overrides.
 
 ## Testing

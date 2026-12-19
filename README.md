@@ -1,6 +1,7 @@
 # JSenML API
 
 [![CI](https://github.com/jsenml/jsenml-api/actions/workflows/ci.yml/badge.svg)](https://github.com/jsenml/jsenml-api/actions/workflows/ci.yml)
+[![Codecov](https://codecov.io/gh/jsenml/jsenml-api/graph/badge.svg)](https://codecov.io/gh/jsenml/jsenml-api)
 
 The SenML ([RFC 8428](https://www.rfc-editor.org/rfc/rfc8428)) model: immutable `SenmlPack` and `SenmlRecord` with
 validation and resolution logic.
