@@ -8,6 +8,30 @@ validation and resolution logic.
 Full documentation - modules, model, extensions, resolution and RFC conformance - lives in [`docs/`](docs) and is
 published to the [wiki](https://github.com/jsenml/jsenml-api/wiki).
 
+## Installation
+
+Java 8+. The only dependency is JSpecify.
+
+Gradle:
+
+```kotlin
+dependencies {
+    implementation("io.github.jsenml:jsenml-api:1.0.0")
+}
+```
+
+Maven:
+
+```xml
+<dependency>
+  <groupId>io.github.jsenml</groupId>
+  <artifactId>jsenml-api</artifactId>
+  <version>1.0.0</version>
+</dependency>
+```
+
+On Java 9+ the library is the JPMS module `io.github.jsenml`.
+
 ## Build a pack
 
 ```java
