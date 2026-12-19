@@ -35,7 +35,7 @@ jobs:
         with:
           cache-disabled: true
 
-      # The deployment is `USER_MANAGED`, so it has to be published by hand in the Central Portal afterwards.
+      # The deployment is `USER_MANAGED`, so it has to be published by hand in the Central Portal afterward.
       - name: Publish Release
         env:
           SIGNING_KEY: ${{ secrets.SIGNING_KEY }}

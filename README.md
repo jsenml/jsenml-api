@@ -10,8 +10,6 @@ published to the [wiki](https://github.com/jsenml/jsenml-api/wiki).
 
 ## Installation
 
-Java 8+. The only dependency is JSpecify.
-
 Gradle:
 
 ```kotlin
@@ -30,7 +28,8 @@ Maven:
 </dependency>
 ```
 
-On Java 9+ the library is the JPMS module `io.github.jsenml`.
+Works on Java 8+. Introduces transitive JSpecify dependency. On Java 9+ the library is the `io.github.jsenml` JPMS 
+module name.
 
 ## Build a pack
 

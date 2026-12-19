@@ -34,7 +34,10 @@ import org.jspecify.annotations.Nullable;
  * <pre>{@code
  * SenmlPack resolved =
  *     pack.resolve(
- *         SenmlResolveOptions.builder().now(receivedAt).acceptExtension("accuracy_").build());
+ *         SenmlResolveOptions.builder()
+ *             .now(receivedAt)
+ *             .acceptExtension("accuracy_")
+ *             .build());
  * }</pre>
  *
  * <p>New settings are added here, rather than as more overloads of {@code resolve}.
