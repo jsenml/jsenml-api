@@ -28,7 +28,7 @@ Maven:
 <dependency>
   <groupId>io.github.jsenml</groupId>
   <artifactId>jsenml-api</artifactId>
-  <version>1.0.0</version>
+  <version>0.1.0</version>
 </dependency>
 ```
 
