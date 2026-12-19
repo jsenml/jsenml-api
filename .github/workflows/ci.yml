@@ -35,7 +35,7 @@ jobs:
       - name: Filter Changed Files
         id: filter
         if: ${{ github.event_name == 'push' }}
-        uses: dorny/paths-filter@v3
+        uses: dorny/paths-filter@v4
         with:
           filters: |
             code:
