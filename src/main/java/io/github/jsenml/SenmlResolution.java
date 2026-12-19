@@ -70,17 +70,6 @@ final class SenmlResolution {
     this.extensions = extensions;
   }
 
-  private double nowSeconds() {
-    if (Double.isNaN(nowSeconds)) {
-      Instant instant = now != null ? now : Instant.now();
-      nowSeconds =
-          BigDecimal.valueOf(instant.getEpochSecond())
-              .add(BigDecimal.valueOf(instant.getNano(), 9))
-              .doubleValue();
-    }
-    return nowSeconds;
-  }
-
   /**
    * Returns whether given records are in resolved form: each of them is (see {@link
    * #isResolved(SenmlRecord)}) and the Base Version, if any, is the same in every record.
@@ -199,6 +188,17 @@ final class SenmlResolution {
     if (!violations.isEmpty()) {
       throw new SenmlViolationException(violations);
     }
+  }
+
+  private double nowSeconds() {
+    if (Double.isNaN(nowSeconds)) {
+      Instant instant = now != null ? now : Instant.now();
+      nowSeconds =
+          BigDecimal.valueOf(instant.getEpochSecond())
+              .add(BigDecimal.valueOf(instant.getNano(), 9))
+              .doubleValue();
+    }
+    return nowSeconds;
   }
 
   /**

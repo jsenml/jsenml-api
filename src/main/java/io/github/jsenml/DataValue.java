@@ -58,10 +58,6 @@ public final class DataValue implements Serializable {
     return EMPTY;
   }
 
-  private static DataValue of(byte[] value) {
-    return value.length == 0 ? EMPTY : new DataValue(value);
-  }
-
   /**
    * Returns a data value backed by the given array, without copying it, or {@link #empty()} if the
    * array is empty. The caller must not modify the array afterward; use {@link #copyOf(byte[])}
@@ -283,5 +279,9 @@ public final class DataValue implements Serializable {
   @Override
   public int hashCode() {
     return Arrays.hashCode(value);
+  }
+
+  private static DataValue of(byte[] value) {
+    return value.length == 0 ? EMPTY : new DataValue(value);
   }
 }

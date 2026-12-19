@@ -86,26 +86,6 @@ public final class SenmlExtensions implements Serializable {
   }
 
   /**
-   * Returns extensions whose names match given predicate, in the same order.
-   *
-   * @param filter predicate on extension names
-   * @return matching extensions
-   */
-  static SenmlExtensions filter(SenmlExtensions extensions, Predicate<String> filter) {
-    Map<String, Object> matching = new LinkedHashMap<>();
-    extensions.values.forEach((name, value) -> {
-      if (filter.test(name)) {
-        matching.put(name, value);
-      }
-    });
-    return matching.isEmpty() ? EMPTY : new SenmlExtensions(Collections.unmodifiableMap(matching));
-  }
-
-  static String format(Object value) {
-    return value instanceof DataValue ? ((DataValue) value).toBase64() : String.valueOf(value);
-  }
-
-  /**
    * Creates a builder initialized with all extensions of this instance.
    *
    * @return new builder
@@ -272,6 +252,26 @@ public final class SenmlExtensions implements Serializable {
   @Override
   public String toString() {
     return toString("SenmlExtensions");
+  }
+
+  /**
+   * Returns extensions whose names match given predicate, in the same order.
+   *
+   * @param filter predicate on extension names
+   * @return matching extensions
+   */
+  static SenmlExtensions filter(SenmlExtensions extensions, Predicate<String> filter) {
+    Map<String, Object> matching = new LinkedHashMap<>();
+    extensions.values.forEach((name, value) -> {
+      if (filter.test(name)) {
+        matching.put(name, value);
+      }
+    });
+    return matching.isEmpty() ? EMPTY : new SenmlExtensions(Collections.unmodifiableMap(matching));
+  }
+
+  static String format(Object value) {
+    return value instanceof DataValue ? ((DataValue) value).toBase64() : String.valueOf(value);
   }
 
   String toString(String typeName) {

@@ -652,17 +652,6 @@ public final class SenmlPack implements Iterable<SenmlRecord>, Serializable {
     }
 
     /**
-     * Appends records of given builder, which were already validated when added to it.
-     *
-     * @param other builder to append records of
-     * @return this builder
-     */
-    Builder merge(Builder other) {
-      records.addAll(other.records);
-      return this;
-    }
-
-    /**
      * Creates an immutable {@link SenmlPack} from the current state of this builder.
      *
      * @return new pack
@@ -679,6 +668,17 @@ public final class SenmlPack implements Iterable<SenmlRecord>, Serializable {
     @Override
     public String toString() {
       return "SenmlPack.Builder" + records;
+    }
+
+    /**
+     * Appends records of given builder, which were already validated when added to it.
+     *
+     * @param other builder to append records of
+     * @return this builder
+     */
+    private Builder merge(Builder other) {
+      records.addAll(other.records);
+      return this;
     }
   }
 }
