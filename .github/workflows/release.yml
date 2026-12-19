@@ -1,0 +1,382 @@
+name: Release
+
+# Releases a new version, from `main` or from a `release/vX.Y.x` branch, in jobs that follow one another. The version is
+# the highest released one (of the final tags `vX.Y.Z` on `main`, of the ones `vX.Y.*` on a release branch) with the
+# part chosen in the `bump` input incremented: any part on `main`, only the patch on a release branch. A version line
+# that has its `release/vX.Y.x` branch is released only from that branch.
+#
+# The `mode` input chooses what is released:
+# - FINAL - the version, e.g. 1.3.0,
+# - RELEASE_CANDIDATE - its release candidate, e.g. 1.3.0-RC1, and MILESTONE - its milestone, e.g. 1.3.0-M1; the number
+#   is the next free one of the version. Only for `main` and the `minor` and `major` bump, a milestone is refused after
+#   a release candidate. They do not change the changelog and are marked as pre-releases, so the GitHub release gets
+#   the entries of its [Unreleased] section as notes.
+#
+# 1. `resolve` computes the version and fails early when it cannot be released,
+# 2. `verify` builds the library with that version (`build` and `publishToMavenLocal`), before anything is created,
+# 3. `release-commit` patches the changelog in the commit `Release 1.0.0`; a milestone or a release candidate has no
+#    commit and is made of the current one,
+# 4. `tag` sets the tag `v1.0.0` on that commit,
+# 5. `publish` builds and publishes the library from the tag, in the environment `release`, which holds the secrets,
+# 6. `github-release` creates the GitHub release of the tag with the notes from the changelog, so it exists only for a
+#    library that was published.
+#
+# The version in gradle.properties is only a placeholder (SNAPSHOT): the build gets the release version with
+# `-Pversion`.
+#
+# Every step is a job of its own, so when one of them fails (for example the publishing), "Re-run failed jobs" repeats
+# only that job and the ones after it, and the commit and the tag already made are left alone.
+#
+# The commit is created through GitHub API (tools/ghcommit), which signs it, so it is verified.
+#
+# Only the jobs that need the token to write get it, and only the steps that use it have it in the environment, so the
+# Gradle builds, which run the code of the build scripts and plugins, never see it.
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: "Part of the version to increment (only patch on a release branch)"
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+        default: patch
+      mode:
+        description: "What to release, a milestone and a release candidate only from main, for minor and major"
+        type: choice
+        options:
+          - FINAL
+          - RELEASE_CANDIDATE
+          - MILESTONE
+        default: FINAL
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+# `bash` is run with `-eo pipefail`, which the default shell is not: without it a failing command in a pipeline, like
+# `git ls-remote` that cannot reach GitHub, is ignored.
+defaults:
+  run:
+    shell: bash
+
+env:
+  GRADLE_OPTS: "-Dorg.gradle.daemon=false"
+  REF_NAME: ${{ github.ref_name }}
+  BUMP: ${{ inputs.bump }}
+  MODE: ${{ inputs.mode }}
+
+jobs:
+  resolve:
+    name: Resolve versions
+    if: github.ref_name == 'main' || startsWith(github.ref_name, 'release/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.versions.outputs.version }}
+      tag: ${{ steps.versions.outputs.tag }}
+      prerelease: ${{ steps.versions.outputs.prerelease }}
+      latest: ${{ steps.versions.outputs.latest }}
+    steps:
+      # Only a checkout, no build: the job runs nothing but the script below, so the read-only token it leaves in the
+      # git config (needed to list the refs of a private repository) is not exposed.
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Resolve versions
+        id: versions
+        run: |
+          tags="$(git ls-remote --tags --refs origin 'refs/tags/v*' | sed 's|.*refs/tags/v||')"
+          heads="$(git ls-remote --heads --refs origin 'refs/heads/release/v*' | sed 's|.*refs/heads/||')"
+          released="$(grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' <<< "$tags" || true)"
+
+          if [[ "$REF_NAME" == "main" ]]; then
+            base="$(sort -V <<< "$released" | tail -n1)"
+            base="${base:-0.0.0}"
+          elif [[ "$REF_NAME" =~ ^release/v([0-9]+)\.([0-9]+)\.x$ ]]; then
+            if [[ "$BUMP" != "patch" ]]; then
+              echo "::error::Only the patch version can be incremented on '$REF_NAME', not '$BUMP'."
+              exit 1
+            fi
+            base="$(grep -E "^${BASH_REMATCH[1]}\.${BASH_REMATCH[2]}\." <<< "$released" | sort -V | tail -n1 || true)"
+            if [[ -z "$base" ]]; then
+              echo "::error::No release of ${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.x found to increment on '$REF_NAME'."
+              exit 1
+            fi
+          else
+            echo "::error::Cannot release from '$REF_NAME', expected 'main' or 'release/vX.Y.x'."
+            exit 1
+          fi
+
+          if [[ "$MODE" != "FINAL" ]]; then
+            if [[ "$REF_NAME" != "main" || "$BUMP" == "patch" ]]; then
+              echo "::error::$MODE can be released only from main, for the minor or major bump."
+              exit 1
+            fi
+          fi
+
+          IFS=. read -r major minor patch <<< "$base"
+          case "$BUMP" in
+            major) major=$((major + 1)); minor=0; patch=0 ;;
+            minor) minor=$((minor + 1)); patch=0 ;;
+            patch) patch=$((patch + 1)) ;;
+          esac
+          release="$major.$minor.$patch"
+          prerelease=false
+
+          if [[ "$MODE" != "FINAL" ]]; then
+            prerelease=true
+            if [[ "$MODE" == "MILESTONE" ]]; then
+              label=M
+              if grep -qE "^$release-RC[0-9]+$" <<< "$tags"; then
+                echo "::error::$release already has a release candidate, a milestone cannot follow it."
+                exit 1
+              fi
+            else
+              label=RC
+            fi
+            last="$(grep -oE "^$release-$label[0-9]+$" <<< "$tags" | sed "s/^$release-$label//" | sort -n | tail -n1 || true)"
+            release="$release-$label$((${last:-0} + 1))"
+          fi
+          tag="v$release"
+
+          if [[ "$REF_NAME" == "main" ]] && grep -qxF "release/v$major.$minor.x" <<< "$heads"; then
+            echo "::error::Branch release/v$major.$minor.x exists, so $release has to be released from it, not from main."
+            exit 1
+          fi
+          if grep -qxF "$release" <<< "$tags"; then
+            echo "::error::Tag $tag already exists."
+            exit 1
+          fi
+
+          # The release is marked as the latest one only if it is final and has the highest version of all final tags,
+          # so releasing a patch of an older line does not take the mark from a newer release.
+          latest=false
+          if [[ "$prerelease" == "false" ]]; then
+            highest="$(printf '%s\n%s\n' "$released" "$release" | sort -V | tail -n1)"
+            if [[ "$highest" == "$release" ]]; then
+              latest=true
+            fi
+          fi
+
+          {
+            echo "version=$release"
+            echo "tag=$tag"
+            echo "prerelease=$prerelease"
+            echo "latest=$latest"
+          } >> "$GITHUB_OUTPUT"
+          echo "::notice::Releasing $release ($BUMP after $base) as $tag from $REF_NAME."
+
+  verify:
+    name: Verify build
+    needs: resolve
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      RELEASE_VERSION: ${{ needs.resolve.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v6
+        with:
+          java-version: "25"
+          distribution: "temurin"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Build
+        run: ./gradlew -Pversion="$RELEASE_VERSION" build publishToMavenLocal
+
+  release-commit:
+    name: Release commit
+    needs: [resolve, verify]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      RELEASE_VERSION: ${{ needs.resolve.outputs.version }}
+    outputs:
+      sha: ${{ steps.commit.outputs.sha }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v6
+        with:
+          java-version: "25"
+          distribution: "temurin"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      # The build in `verify` checks the changelog before it is patched, so the patched one is checked here. The tasks run
+      # one after another on purpose: Gradle may run tasks of one invocation in parallel.
+      - name: Patch changelog
+        if: ${{ inputs.mode == 'FINAL' }}
+        run: |
+          ./gradlew -Pversion="$RELEASE_VERSION" patchChangelog
+          ./gradlew verifyChangelog
+
+      # The commit is created only if the branch has not moved since the checkout. When an earlier attempt of this job made
+      # the commit but failed before its output was saved, the commit is on the branch on top of the checked out one: it is
+      # found there and reused, as the branch has moved because of it. A milestone and a release candidate are tagged on
+      # the checked out commit.
+      - name: Commit release
+        id: commit
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          head="$(git rev-parse HEAD)"
+          if [[ "$MODE" == "FINAL" ]]; then
+            sha="$(gh api "repos/$GITHUB_REPOSITORY/compare/$head...$REF_NAME" \
+              | jq -r --arg head "$head" --arg message "Release $RELEASE_VERSION" \
+                '[.commits[] | select(.parents[0].sha == $head and (.commit.message | split("\n")[0]) == $message) | .sha] | .[0] // empty')"
+            if [[ -n "$sha" ]]; then
+              echo "::notice::Release commit $sha of an earlier attempt found, not creating another one."
+            else
+              sha="$(./tools/ghcommit "$REF_NAME" "$head" "Release $RELEASE_VERSION" CHANGELOG.md)"
+            fi
+          else
+            sha="$head"
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+  tag:
+    name: Tag
+    needs: [resolve, release-commit]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      RELEASE_VERSION: ${{ needs.resolve.outputs.version }}
+      RELEASE_TAG: ${{ needs.resolve.outputs.tag }}
+    steps:
+      # The only job that keeps the token in the git config, as it pushes. It builds nothing and runs only the scripts of
+      # the repository.
+      - name: Checkout release commit
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.release-commit.outputs.sha }}
+
+      - name: Configure Git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      # A tag that already points to the release commit is left alone, so the job can be repeated after a push that
+      # reached GitHub but was reported as failed. A tag on another commit fails the job.
+      - name: Tag release
+        run: |
+          remote="$(git ls-remote --tags origin "refs/tags/$RELEASE_TAG" "refs/tags/$RELEASE_TAG^{}")"
+          if [[ -z "$remote" ]]; then
+            ./tools/tagrelease "$RELEASE_VERSION"
+            git push origin "refs/tags/$RELEASE_TAG"
+          elif [[ "$(awk '/\^\{\}$/ {print $1}' <<< "$remote")" == "$(git rev-parse HEAD)" ]]; then
+            echo "::notice::Tag $RELEASE_TAG is already set on this commit."
+          else
+            echo "::error::Tag $RELEASE_TAG already exists and points to another commit."
+            exit 1
+          fi
+
+  publish:
+    name: Publish
+    needs: [resolve, tag]
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: read
+    env:
+      RELEASE_VERSION: ${{ needs.resolve.outputs.version }}
+    steps:
+      - name: Checkout tag
+        uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ needs.resolve.outputs.tag }}
+          persist-credentials: false
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v6
+        with:
+          java-version: "25"
+          distribution: "temurin"
+
+      # A job with the publishing secrets does not restore a Gradle cache that other runs wrote, as a poisoned one would
+      # run with the secrets.
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-disabled: true
+
+      # The deployment is `USER_MANAGED`, so it has to be published by hand in the Central Portal afterwards.
+      - name: Upload to Central Portal
+        env:
+          PUBLISHING_USERNAME: ${{ secrets.PUBLISHING_USERNAME }}
+          PUBLISHING_PASSWORD: ${{ secrets.PUBLISHING_PASSWORD }}
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+        run: ./gradlew -Pversion="$RELEASE_VERSION" -Psign nmcpPublishAggregationToCentralPortal
+
+  github-release:
+    name: GitHub release
+    needs: [resolve, publish]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      RELEASE_VERSION: ${{ needs.resolve.outputs.version }}
+      RELEASE_TAG: ${{ needs.resolve.outputs.tag }}
+      PRERELEASE: ${{ needs.resolve.outputs.prerelease }}
+      LATEST: ${{ needs.resolve.outputs.latest }}
+    steps:
+      - name: Checkout tag
+        uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ needs.resolve.outputs.tag }}
+          persist-credentials: false
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v6
+        with:
+          java-version: "25"
+          distribution: "temurin"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Prepare release notes
+        run: |
+          if [[ "$PRERELEASE" == "true" ]]; then
+            notes=(--unreleased)
+          else
+            notes=(--project-version="$RELEASE_VERSION")
+          fi
+          ./gradlew getChangelog "${notes[@]}" --no-header --no-empty-sections --output-file=build/release-notes.md -q
+          if [[ ! -s build/release-notes.md ]]; then
+            echo "No notable changes." > build/release-notes.md
+          fi
+
+      # An existing release is updated, so the job can be repeated.
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if gh release view "$RELEASE_TAG" > /dev/null 2>&1; then
+            gh release edit "$RELEASE_TAG" --title "$RELEASE_TAG" --notes-file build/release-notes.md \
+              --prerelease="$PRERELEASE" --latest="$LATEST"
+          else
+            gh release create "$RELEASE_TAG" --verify-tag --title "$RELEASE_TAG" --notes-file build/release-notes.md \
+              --prerelease="$PRERELEASE" --latest="$LATEST"
+          fi

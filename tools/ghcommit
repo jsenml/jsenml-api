@@ -1,0 +1,97 @@
+#!/bin/bash
+
+###############################################################################
+#
+#   An utility script to commit files to a branch of the GitHub repository
+#   through GitHub API.
+#
+#   Commits created this way are signed by GitHub, so they show up as verified,
+#   which commits created by 'git commit' on a runner do not. The script needs
+#   'gh' and 'jq', GH_TOKEN with permission to write contents, and
+#   GITHUB_REPOSITORY ('owner/name'), which are set in GitHub Actions.
+#
+#   Usage: ghcommit <branch> <expected-head> <message> <file>...
+#
+#   The commit is created only if the branch still points to <expected-head>,
+#   so a branch that moved in the meantime is never overwritten. The files are
+#   read from the working directory, and paths are relative to it, which must be
+#   the root of the repository.
+#
+#   Example: ghcommit main "$(git rev-parse HEAD)" "Release 1.2.3" gradle.properties
+#
+#   On success, the script prints the object id of the new commit.
+#
+###############################################################################
+
+info() {
+    echo "info: $*" >&2
+}
+
+fatal() {
+    echo "fatal: $*" >&2
+}
+
+if [ "$1" = "--help" ] || [ "$1" = "-h" ]; then
+    echo "Usage: $0 <branch> <expected-head> <message> <file>..."
+    echo ""
+    echo "Commit files to a branch of \$GITHUB_REPOSITORY through GitHub API."
+    echo ""
+    echo "Arguments:"
+    echo "  branch         Branch to commit to, must exist"
+    echo "  expected-head  Commit the branch has to point to, otherwise nothing is committed"
+    echo "  message        Commit message"
+    echo "  file           File to add or replace, relative to the repository root"
+    exit 0
+fi
+
+if [ $# -lt 4 ]; then
+    fatal "at least four arguments required"
+    fatal "usage: $0 <branch> <expected-head> <message> <file>..."
+    exit 1
+fi
+
+if [ -z "$GITHUB_REPOSITORY" ]; then
+    fatal "GITHUB_REPOSITORY is not set"
+    exit 1
+fi
+
+branch="$1"
+expected_head="$2"
+message="$3"
+shift 3
+
+additions="[]"
+for file in "$@"; do
+    if [ ! -f "$file" ]; then
+        fatal "file not found: '$file'"
+        exit 1
+    fi
+    additions="$(jq -c --arg path "$file" --arg contents "$(base64 -w0 "$file")" \
+        '. + [{path: $path, contents: $contents}]' <<< "$additions")"
+done
+
+oid="$(jq -n \
+    --arg repository "$GITHUB_REPOSITORY" \
+    --arg branch "$branch" \
+    --arg expectedHead "$expected_head" \
+    --arg message "$message" \
+    --argjson additions "$additions" \
+    '{
+        query: "mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid } } }",
+        variables: {
+            input: {
+                branch: {repositoryNameWithOwner: $repository, branchName: $branch},
+                expectedHeadOid: $expectedHead,
+                message: {headline: $message},
+                fileChanges: {additions: $additions}
+            }
+        }
+    }' | gh api graphql --input - --jq '.data.createCommitOnBranch.commit.oid')"
+
+if [ $? -ne 0 ] || [ -z "$oid" ]; then
+    fatal "failed to commit to '$branch'"
+    exit 1
+fi
+
+info "successfully committed to '$branch', commit '$oid', with message '$message'"
+echo "$oid"
