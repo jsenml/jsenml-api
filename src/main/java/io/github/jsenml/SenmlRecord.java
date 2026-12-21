@@ -94,16 +94,6 @@ public final class SenmlRecord implements Serializable {
   /** Extension fields. */
   private final SenmlExtensions extensions;
 
-  /**
-   * Cached {@link #hashCode()}, 0 until first computed. The race between threads is benign, like
-   * {@code String.hash}, as the result is deterministic. Not serialized, so recomputed after
-   * deserialization.
-   */
-  private transient int hash;
-
-  /** Whether {@link #hashCode()} was computed and is 0, as {@link #hash} cannot tell. */
-  private transient boolean hashIsZero;
-
   private SenmlRecord(SenmlRecord.Builder builder) {
     this.baseName = builder.baseName;
     this.baseTime = builder.baseTime;
@@ -381,16 +371,24 @@ public final class SenmlRecord implements Serializable {
    */
   @Override
   public int hashCode() {
-    int h = hash;
-    if (h == 0 && !hashIsZero) {
-      h = computeHashCode();
-      if (h == 0) {
-        hashIsZero = true;
-      } else {
-        hash = h;
-      }
-    }
-    return h;
+    int hash = 1;
+    hash = 31 * hash + Objects.hashCode(baseName);
+    hash = 31 * hash + Objects.hashCode(baseTime);
+    hash = 31 * hash + Objects.hashCode(baseUnit);
+    hash = 31 * hash + Objects.hashCode(baseValue);
+    hash = 31 * hash + Objects.hashCode(baseSum);
+    hash = 31 * hash + Objects.hashCode(baseVersion);
+    hash = 31 * hash + Objects.hashCode(name);
+    hash = 31 * hash + Objects.hashCode(unit);
+    hash = 31 * hash + Objects.hashCode(value);
+    hash = 31 * hash + Objects.hashCode(stringValue);
+    hash = 31 * hash + Objects.hashCode(booleanValue);
+    hash = 31 * hash + Objects.hashCode(dataValue);
+    hash = 31 * hash + Objects.hashCode(sum);
+    hash = 31 * hash + Objects.hashCode(time);
+    hash = 31 * hash + Objects.hashCode(updateTime);
+    hash = 31 * hash + extensions.hashCode();
+    return hash;
   }
 
   /**
@@ -429,27 +427,6 @@ public final class SenmlRecord implements Serializable {
       }
     }
     return joiner.toString();
-  }
-
-  private int computeHashCode() {
-    int result = 1;
-    result = 31 * result + Objects.hashCode(baseName);
-    result = 31 * result + Objects.hashCode(baseTime);
-    result = 31 * result + Objects.hashCode(baseUnit);
-    result = 31 * result + Objects.hashCode(baseValue);
-    result = 31 * result + Objects.hashCode(baseSum);
-    result = 31 * result + Objects.hashCode(baseVersion);
-    result = 31 * result + Objects.hashCode(name);
-    result = 31 * result + Objects.hashCode(unit);
-    result = 31 * result + Objects.hashCode(value);
-    result = 31 * result + Objects.hashCode(stringValue);
-    result = 31 * result + Objects.hashCode(booleanValue);
-    result = 31 * result + Objects.hashCode(dataValue);
-    result = 31 * result + Objects.hashCode(sum);
-    result = 31 * result + Objects.hashCode(time);
-    result = 31 * result + Objects.hashCode(updateTime);
-    result = 31 * result + extensions.hashCode();
-    return result;
   }
 
   private void append(StringJoiner joiner, String label, @Nullable Object value) {
