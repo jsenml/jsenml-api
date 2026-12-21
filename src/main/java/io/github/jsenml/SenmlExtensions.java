@@ -270,13 +270,9 @@ public final class SenmlExtensions implements Serializable {
     return matching.isEmpty() ? EMPTY : new SenmlExtensions(Collections.unmodifiableMap(matching));
   }
 
-  static String format(Object value) {
-    return value instanceof DataValue ? ((DataValue) value).toBase64() : String.valueOf(value);
-  }
-
   String toString(String typeName) {
     StringJoiner joiner = new StringJoiner(", ", typeName + "[", "]");
-    values.forEach((name, value) -> joiner.add(name + "=" + format(value)));
+    values.forEach((name, value) -> joiner.add(name + "=" + value));
     return joiner.toString();
   }
 

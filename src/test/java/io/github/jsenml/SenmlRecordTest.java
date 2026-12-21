@@ -178,7 +178,7 @@ class SenmlRecordTest {
 
     assertThat(record.getDataValue())
         .isEqualTo(DataValue.wrap(new byte[] {(byte) 0xfb, (byte) 0xff}));
-    assertThat(record.toString()).contains("vd=-_8");
+    assertThat(record.toString()).contains("vd=DataValue[size=2]");
     assertThat(SenmlRecord.builder().dataValue("AQI").build())
         .isEqualTo(SenmlRecord.builder().dataValue("AQI=").build())
         .isEqualTo(SenmlRecord.builder().dataValue(DataValue.wrap(new byte[] {1, 2})).build());
@@ -252,7 +252,8 @@ class SenmlRecordTest {
         .isEqualTo(record.toBuilder().build())
         .hasSameHashCodeAs(record.toBuilder().build());
     assertThat(record)
-        .hasToString("SenmlRecord[n=a, v=1.0, foo=bar, accuracy=0.1, ok=true, raw=AQID]");
+        .hasToString(
+            "SenmlRecord[n=a, v=1.0, foo=bar, accuracy=0.1, ok=true, raw=DataValue[size=3]]");
   }
 
   @Test

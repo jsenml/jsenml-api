@@ -176,7 +176,7 @@ class SenmlExtensionsTest {
   }
 
   @Test
-  void givenExtensions_whenToString_thenListsThemWithBytesAsBase64Url() {
+  void givenExtensions_whenToString_thenListsThemWithoutBytesOfData() {
     SenmlExtensions extensions =
         SenmlExtensions.builder()
             .put("foo", "bar")
@@ -184,7 +184,8 @@ class SenmlExtensionsTest {
             .put("raw", DataValue.wrap(new byte[] {(byte) 0xfb, (byte) 0xff}))
             .build();
 
-    assertThat(extensions).hasToString("SenmlExtensions[foo=bar, accuracy=0.1, raw=-_8]");
+    assertThat(extensions)
+        .hasToString("SenmlExtensions[foo=bar, accuracy=0.1, raw=DataValue[size=2]]");
   }
 
   @Test
@@ -194,7 +195,7 @@ class SenmlExtensionsTest {
             .put("foo", "bar")
             .put("raw", DataValue.wrap(new byte[] {1, 2, 3}));
 
-    assertThat(builder).hasToString("SenmlExtensions.Builder[foo=bar, raw=AQID]");
+    assertThat(builder).hasToString("SenmlExtensions.Builder[foo=bar, raw=DataValue[size=3]]");
     assertThat(SenmlExtensions.builder()).hasToString("SenmlExtensions.Builder[]");
   }
 

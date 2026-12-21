@@ -416,14 +416,12 @@ public final class SenmlRecord implements Serializable {
     append(joiner, SenmlTextFormat.VALUE, value);
     append(joiner, SenmlTextFormat.STRING_VALUE, stringValue);
     append(joiner, SenmlTextFormat.BOOLEAN_VALUE, booleanValue);
-    if (dataValue != null) {
-      append(joiner, SenmlTextFormat.DATA_VALUE, dataValue.toBase64());
-    }
+    append(joiner, SenmlTextFormat.DATA_VALUE, dataValue);
     append(joiner, SenmlTextFormat.SUM, sum);
     for (String extension : extensions.names()) {
       Object extensionValue = extensions.get(extension);
       if (extensionValue != null) {
-        append(joiner, extension, SenmlExtensions.format(extensionValue));
+        append(joiner, extension, extensionValue);
       }
     }
     return joiner.toString();
