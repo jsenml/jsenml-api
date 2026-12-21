@@ -45,6 +45,16 @@ public final class DataValue implements Serializable {
   /** Octets of the value, not exposed by accessors. */
   private final byte[] value;
 
+  /**
+   * Cached {@link #hashCode()}, 0 until first computed. The race between threads is benign, like
+   * {@code String.hash}, as the result is deterministic. Not serialized, so recomputed after
+   * deserialization.
+   */
+  private transient int hash;
+
+  /** Whether {@link #hashCode()} was computed and is 0, as {@link #hash} cannot tell. */
+  private transient boolean hashIsZero;
+
   private DataValue(byte[] value) {
     this.value = value;
   }
@@ -278,10 +288,23 @@ public final class DataValue implements Serializable {
    */
   @Override
   public int hashCode() {
-    return Arrays.hashCode(value);
+    int h = hash;
+    if (h == 0 && !hashIsZero) {
+      h = computeHashCode();
+      if (h == 0) {
+        hashIsZero = true;
+      } else {
+        hash = h;
+      }
+    }
+    return h;
   }
 
   private static DataValue of(byte[] value) {
     return value.length == 0 ? EMPTY : new DataValue(value);
+  }
+
+  private int computeHashCode() {
+    return Arrays.hashCode(value);
   }
 }

@@ -52,6 +52,16 @@ public final class SenmlExtensions implements Serializable {
    */
   private final Map<String, Object> values;
 
+  /**
+   * Cached {@link #hashCode()}, 0 until first computed. The race between threads is benign, like
+   * {@code String.hash}, as the result is deterministic. Not serialized, so recomputed after
+   * deserialization.
+   */
+  private transient int hash;
+
+  /** Whether {@link #hashCode()} was computed and is 0, as {@link #hash} cannot tell. */
+  private transient boolean hashIsZero;
+
   private SenmlExtensions(Map<String, Object> values) {
     this.values = values;
   }
@@ -237,11 +247,16 @@ public final class SenmlExtensions implements Serializable {
    */
   @Override
   public int hashCode() {
-    int hash = 0;
-    for (Map.Entry<String, Object> entry : values.entrySet()) {
-      hash += entry.getKey().hashCode() ^ entry.getValue().hashCode();
+    int h = hash;
+    if (h == 0 && !hashIsZero) {
+      h = computeHashCode();
+      if (h == 0) {
+        hashIsZero = true;
+      } else {
+        hash = h;
+      }
     }
-    return hash;
+    return h;
   }
 
   /**
@@ -278,6 +293,14 @@ public final class SenmlExtensions implements Serializable {
     StringJoiner joiner = new StringJoiner(", ", typeName + "[", "]");
     values.forEach((name, value) -> joiner.add(name + "=" + format(value)));
     return joiner.toString();
+  }
+
+  private int computeHashCode() {
+    int result = 0;
+    for (Map.Entry<String, Object> entry : values.entrySet()) {
+      result += entry.getKey().hashCode() ^ entry.getValue().hashCode();
+    }
+    return result;
   }
 
   /**
