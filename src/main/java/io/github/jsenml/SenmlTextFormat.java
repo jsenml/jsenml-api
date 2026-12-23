@@ -164,20 +164,20 @@ public final class SenmlTextFormat {
    * [A-Za-z0-9][-_:.A-Za-z0-9]*}, see the CDDL of RFC 8428, Section 11.
    */
   static boolean isValidLabel(String label) {
-    if (label.isEmpty() || !isAlphanumeric(label.charAt(0))) {
+    if (label.isEmpty() || isNonAlphanumeric(label.charAt(0))) {
       return false;
     }
     for (int i = 1; i < label.length(); i++) {
       char c = label.charAt(i);
-      if (!isAlphanumeric(c) && c != '-' && c != '_' && c != ':' && c != '.') {
+      if (isNonAlphanumeric(c) && c != '-' && c != '_' && c != ':' && c != '.') {
         return false;
       }
     }
     return true;
   }
 
-  static boolean isAlphanumeric(char c) {
-    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9');
+  static boolean isNonAlphanumeric(char c) {
+    return (c < 'a' || c > 'z') && (c < 'A' || c > 'Z') && (c < '0' || c > '9');
   }
 
   /** Returns whether given label is not one of the labels registered by RFC 8428. */

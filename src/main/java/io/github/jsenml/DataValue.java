@@ -50,10 +50,10 @@ public final class DataValue implements Serializable {
    * {@code String.hash}, as the result is deterministic. Not serialized, so recomputed after
    * deserialization.
    */
-  private transient int hash;
+  private transient int hash = 0;
 
   /** Whether {@link #hashCode()} was computed and is 0, as {@link #hash} cannot tell. */
-  private transient boolean hashIsZero;
+  private transient boolean hashIsZero = false;
 
   private DataValue(byte[] value) {
     this.value = value;

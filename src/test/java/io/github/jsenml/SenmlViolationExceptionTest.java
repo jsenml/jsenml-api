@@ -25,10 +25,10 @@ import org.junit.jupiter.api.Test;
 
 class SenmlViolationExceptionTest {
 
-  private static final String INVALID_NAME =
-      "resolved name is empty or contains invalid characters";
+  private static final String INVALID_NAME = "resolved name empty or contains invalid characters";
 
-  private static final String MISSING_VALUE_AND_SUM = "neither value nor sum";
+  private static final String MISSING_VALUE_AND_SUM =
+      "no value field (v, vs, vb, vd) and no sum (s)";
 
   @Test
   void givenViolations_whenCreating_thenExposesThemInOrder() {
@@ -53,8 +53,8 @@ class SenmlViolationExceptionTest {
 
     assertThat(e)
         .hasMessage(
-            "2 SenML violation(s): record #0 resolved name is empty or contains invalid characters;"
-                + " record #2 neither value nor sum");
+            "2 SenML violation(s): record #0 resolved name empty or contains invalid characters;"
+                + " record #2 no value field (v, vs, vb, vd) and no sum (s)");
   }
 
   @Test
@@ -81,7 +81,7 @@ class SenmlViolationExceptionTest {
     assertThat(e.getViolations()).containsExactly(SenmlViolation.from(0, INVALID_NAME));
     assertThat(e)
         .hasMessage(
-            "1 SenML violation(s): record #0 resolved name is empty or contains invalid"
+            "1 SenML violation(s): record #0 resolved name empty or contains invalid"
                 + " characters");
   }
 

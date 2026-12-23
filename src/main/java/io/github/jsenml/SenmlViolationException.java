@@ -16,6 +16,7 @@
 
 package io.github.jsenml;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
@@ -41,7 +42,7 @@ public class SenmlViolationException extends SenmlException {
    * @param violations violations found, in pack order, must not be empty
    * @throws IllegalArgumentException if violations are empty
    */
-  public SenmlViolationException(List<SenmlViolation> violations) {
+  public SenmlViolationException(Collection<SenmlViolation> violations) {
     this(violations, null);
   }
 
@@ -52,7 +53,7 @@ public class SenmlViolationException extends SenmlException {
    * @param cause cause of this exception, may be {@code null}
    * @throws IllegalArgumentException if violations are empty
    */
-  public SenmlViolationException(List<SenmlViolation> violations, @Nullable Throwable cause) {
+  public SenmlViolationException(Collection<SenmlViolation> violations, @Nullable Throwable cause) {
     super(describe(violations), cause);
     this.violations = Immutables.copyOf(violations);
   }
@@ -66,7 +67,7 @@ public class SenmlViolationException extends SenmlException {
     return violations;
   }
 
-  private static String describe(List<SenmlViolation> violations) {
+  private static String describe(Collection<SenmlViolation> violations) {
     if (violations.isEmpty()) {
       throw new IllegalArgumentException("Violations must not be empty");
     }

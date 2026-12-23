@@ -38,18 +38,18 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 class SenmlPackTest {
 
-  private static final String INVALID_NAME =
-      "resolved name is empty or contains invalid characters";
+  private static final String INVALID_NAME = "resolved name empty or contains invalid characters";
 
   private static final String MULTIPLE_VALUE_FIELDS = "more than one value field";
 
-  private static final String MISSING_VALUE_AND_SUM = "neither value nor sum";
+  private static final String MISSING_VALUE_AND_SUM =
+      "no value field (v, vs, vb, vd) and no sum (s)";
 
-  private static final String VALUE_OVERFLOW = "resolved value is not finite";
+  private static final String VALUE_OVERFLOW = "resolved value not finite";
 
-  private static final String SUM_OVERFLOW = "resolved sum is not finite";
+  private static final String SUM_OVERFLOW = "resolved sum not finite";
 
-  private static final String TIME_OVERFLOW = "resolved time is not finite";
+  private static final String TIME_OVERFLOW = "resolved time not finite";
 
   private static final SenmlRecord A = SenmlRecord.builder().name("a").value(1.0).build();
   private static final SenmlRecord B = SenmlRecord.builder().name("b").value(2.0).build();
@@ -631,9 +631,9 @@ class SenmlPackTest {
                         SenmlViolation.from(2, MISSING_VALUE_AND_SUM),
                         SenmlViolation.from(3, INVALID_NAME)))
         .hasMessage(
-            "4 SenML violation(s): record #0 resolved name is empty or contains invalid characters;"
-                + " record #0 more than one value field; record #2 neither value nor sum; record #3"
-                + " resolved name is empty or contains invalid characters");
+            "4 SenML violation(s): record #0 resolved name empty or contains invalid characters;"
+                + " record #0 more than one value field; record #2 no value field (v, vs, vb, vd) and no sum (s); record #3"
+                + " resolved name empty or contains invalid characters");
   }
 
   private static List<SenmlViolation> violationsOf(SenmlPack pack) {
@@ -690,8 +690,8 @@ class SenmlPackTest {
 
     assertThat(violationsOf(pack))
         .containsExactly(
-            SenmlViolation.from(0, "mandatory extension 'foo_' is not supported"),
-            SenmlViolation.from(1, "mandatory extension 'bfoo_' is not supported"));
+            SenmlViolation.from(0, "mandatory extension 'foo_' not supported"),
+            SenmlViolation.from(1, "mandatory extension 'bfoo_' not supported"));
   }
 
   @Test

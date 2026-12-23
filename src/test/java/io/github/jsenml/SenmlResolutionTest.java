@@ -28,12 +28,12 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class SenmlResolutionTest {
 
-  private static final String INVALID_NAME =
-      "resolved name is empty or contains invalid characters";
+  private static final String INVALID_NAME = "resolved name empty or contains invalid characters";
 
   private static final String MULTIPLE_VALUE_FIELDS = "more than one value field";
 
-  private static final String MISSING_VALUE_AND_SUM = "neither value nor sum";
+  private static final String MISSING_VALUE_AND_SUM =
+      "no value field (v, vs, vb, vd) and no sum (s)";
 
   private static final SenmlRecord VALID = SenmlRecord.builder().name("a").value(1.0).build();
 

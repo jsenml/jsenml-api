@@ -152,12 +152,12 @@ final class SenmlResolution {
             .baseVersion(baseVersion != null && baseVersion != VERSION ? baseVersion : null)
             .name(name)
             .unit(record.getUnit() != null ? record.getUnit() : baseUnit)
-            .value(requireFinite(value, "resolved value is not finite"))
+            .value(requireFinite(value, "resolved value not finite"))
             .stringValue(record.getStringValue())
             .booleanValue(record.getBooleanValue())
             .dataValue(record.getDataValue())
-            .sum(requireFinite(sum, "resolved sum is not finite"))
-            .time(requireFinite(time, "resolved time is not finite"))
+            .sum(requireFinite(sum, "resolved sum not finite"))
+            .time(requireFinite(time, "resolved time not finite"))
             .updateTime(record.getUpdateTime())
             .extensions(
                 SenmlExtensions.filter(
@@ -209,20 +209,20 @@ final class SenmlResolution {
     for (String extension : record.getExtensions().names()) {
       if (SenmlTextFormat.isMandatoryToUnderstand(extension) && !extensions.contains(extension)) {
         violations.add(
-            SenmlViolation.from(index, "mandatory extension '" + extension + "' is not supported"));
+            SenmlViolation.from(index, "mandatory extension '" + extension + "' not supported"));
       }
     }
     String name = resolvedRecord.getName();
     if (name == null || !isValidName(name)) {
       violations.add(
-          SenmlViolation.from(index, "resolved name is empty or contains invalid characters"));
+          SenmlViolation.from(index, "resolved name empty or contains invalid characters"));
     }
     int valueCount = valueFieldCount(resolvedRecord);
     if (valueCount > 1) {
       violations.add(SenmlViolation.from(index, "more than one value field"));
     }
     if (valueCount == 0 && resolvedRecord.getSum() == null) {
-      violations.add(SenmlViolation.from(index, "neither value nor sum"));
+      violations.add(SenmlViolation.from(index, "no value field (v, vs, vb, vd) and no sum (s)"));
     }
   }
 
@@ -260,12 +260,12 @@ final class SenmlResolution {
 
   /** Matches {@code [A-Za-z0-9][A-Za-z0-9\-:./_]*}, see RFC 8428, Section 4.5.1. */
   private static boolean isValidName(String name) {
-    if (name.isEmpty() || !SenmlTextFormat.isAlphanumeric(name.charAt(0))) {
+    if (name.isEmpty() || SenmlTextFormat.isNonAlphanumeric(name.charAt(0))) {
       return false;
     }
     for (int i = 1; i < name.length(); i++) {
       char c = name.charAt(i);
-      if (!SenmlTextFormat.isAlphanumeric(c)
+      if (SenmlTextFormat.isNonAlphanumeric(c)
           && c != '-'
           && c != ':'
           && c != '.'

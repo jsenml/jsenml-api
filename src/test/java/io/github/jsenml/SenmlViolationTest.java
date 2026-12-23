@@ -23,10 +23,10 @@ import org.junit.jupiter.api.Test;
 
 class SenmlViolationTest {
 
-  private static final String INVALID_NAME =
-      "resolved name is empty or contains invalid characters";
+  private static final String INVALID_NAME = "resolved name empty or contains invalid characters";
 
-  private static final String MISSING_VALUE_AND_SUM = "neither value nor sum";
+  private static final String MISSING_VALUE_AND_SUM =
+      "no value field (v, vs, vb, vd) and no sum (s)";
 
   @Test
   void givenIndexAndReason_whenCreating_thenExposesThem() {
@@ -49,7 +49,7 @@ class SenmlViolationTest {
   void givenViolation_whenToString_thenUsesBrackets() {
     assertThat(SenmlViolation.from(1, INVALID_NAME))
         .hasToString(
-            "SenmlViolation[recordIndex=1, reason=resolved name is empty or contains invalid characters]");
+            "SenmlViolation[recordIndex=1, reason=resolved name empty or contains invalid characters]");
   }
 
   @SuppressWarnings("NullAway")

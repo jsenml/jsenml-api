@@ -61,8 +61,8 @@ public final class SenmlViolation implements Serializable {
   }
 
   /**
-   * Returns human-readable description of the rule the record breaks, e.g. {@code "neither value
-   * nor sum"}.
+   * Returns human-readable description of the rule the record breaks, e.g. {@code "more than one
+   * value field"}.
    *
    * @return violation reason
    */

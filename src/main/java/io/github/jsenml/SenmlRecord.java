@@ -401,8 +401,8 @@ public final class SenmlRecord implements Serializable {
     return toString("SenmlRecord");
   }
 
-  String toString(String typeName) {
-    StringJoiner joiner = new StringJoiner(", ", typeName + "[", "]");
+  private String toString(String label) {
+    StringJoiner joiner = new StringJoiner(", ", label + "[", "]");
     append(joiner, SenmlTextFormat.BASE_NAME, baseName);
     append(joiner, SenmlTextFormat.BASE_TIME, baseTime);
     append(joiner, SenmlTextFormat.BASE_UNIT, baseUnit);
