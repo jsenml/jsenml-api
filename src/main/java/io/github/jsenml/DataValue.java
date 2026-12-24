@@ -37,6 +37,7 @@ public final class DataValue implements Serializable {
 
   private static final long serialVersionUID = 1L;
 
+  /** Shared instance without bytes. */
   private static final DataValue EMPTY = new DataValue(new byte[0]);
 
   /** Size of the first buffer of {@link #readFrom(InputStream, int)}, doubled while it fills. */

@@ -46,6 +46,7 @@ public final class SenmlPack implements Iterable<SenmlRecord>, Serializable {
 
   private static final long serialVersionUID = 1L;
 
+  /** Shared instance returned by {@link #of()}. */
   private static final SenmlPack EMPTY = new SenmlPack(Collections.emptyList());
 
   /** Stateless, so shared: each collection gets its own builder from the supplier. */
@@ -56,8 +57,13 @@ public final class SenmlPack implements Iterable<SenmlRecord>, Serializable {
           SenmlPack.Builder::merge,
           SenmlPack.Builder::build);
 
+  /** Resolved form not yet determined. */
   private static final byte UNKNOWN = 0;
+
+  /** Records are in resolved form. */
   private static final byte RESOLVED = 1;
+
+  /** Records are not in resolved form. */
   private static final byte NOT_RESOLVED = 2;
 
   /** Records of this pack, in order. */

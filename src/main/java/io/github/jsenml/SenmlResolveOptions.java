@@ -46,6 +46,7 @@ public final class SenmlResolveOptions implements Serializable {
 
   private static final long serialVersionUID = 1L;
 
+  /** Shared instance with default settings. */
   private static final SenmlResolveOptions DEFAULTS = builder().build();
 
   private final @Nullable Instant now;

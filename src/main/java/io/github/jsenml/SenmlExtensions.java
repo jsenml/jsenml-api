@@ -44,6 +44,7 @@ public final class SenmlExtensions implements Serializable {
 
   private static final long serialVersionUID = 1L;
 
+  /** Shared instance without extensions. */
   private static final SenmlExtensions EMPTY = new SenmlExtensions(Collections.emptyMap());
 
   /**
