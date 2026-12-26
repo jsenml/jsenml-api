@@ -16,6 +16,8 @@
 
 package io.github.jsenml;
 
+import static java.util.Collections.unmodifiableList;
+
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -40,7 +42,7 @@ final class Immutables {
     Objects.requireNonNull(e1, "e1");
     List<T> copy = new ArrayList<>(1);
     copy.add(e1);
-    return Collections.unmodifiableList(copy);
+    return unmodifiableList(copy);
   }
 
   /**
@@ -58,7 +60,7 @@ final class Immutables {
     List<T> copy = new ArrayList<>(2);
     copy.add(e1);
     copy.add(e2);
-    return Collections.unmodifiableList(copy);
+    return unmodifiableList(copy);
   }
 
   /**
@@ -79,7 +81,7 @@ final class Immutables {
     copy.add(e1);
     copy.add(e2);
     copy.add(e3);
-    return Collections.unmodifiableList(copy);
+    return unmodifiableList(copy);
   }
 
   /**
@@ -103,7 +105,7 @@ final class Immutables {
     copy.add(e2);
     copy.add(e3);
     copy.add(e4);
-    return Collections.unmodifiableList(copy);
+    return unmodifiableList(copy);
   }
 
   /**
@@ -130,7 +132,7 @@ final class Immutables {
     copy.add(e3);
     copy.add(e4);
     copy.add(e5);
-    return Collections.unmodifiableList(copy);
+    return unmodifiableList(copy);
   }
 
   /**
@@ -160,7 +162,7 @@ final class Immutables {
     copy.add(e4);
     copy.add(e5);
     copy.add(e6);
-    return Collections.unmodifiableList(copy);
+    return unmodifiableList(copy);
   }
 
   /**
@@ -193,7 +195,7 @@ final class Immutables {
     copy.add(e5);
     copy.add(e6);
     copy.add(e7);
-    return Collections.unmodifiableList(copy);
+    return unmodifiableList(copy);
   }
 
   /**
@@ -229,7 +231,7 @@ final class Immutables {
     copy.add(e6);
     copy.add(e7);
     copy.add(e8);
-    return Collections.unmodifiableList(copy);
+    return unmodifiableList(copy);
   }
 
   /**
@@ -268,7 +270,7 @@ final class Immutables {
     copy.add(e7);
     copy.add(e8);
     copy.add(e9);
-    return Collections.unmodifiableList(copy);
+    return unmodifiableList(copy);
   }
 
   /**
@@ -310,7 +312,7 @@ final class Immutables {
     copy.add(e8);
     copy.add(e9);
     copy.add(e10);
-    return Collections.unmodifiableList(copy);
+    return unmodifiableList(copy);
   }
 
   /**
@@ -330,7 +332,7 @@ final class Immutables {
     for (int i = 0; i < elements.length; i++) {
       copy.add(requireElement(elements[i], i));
     }
-    return Collections.unmodifiableList(copy);
+    return unmodifiableList(copy);
   }
 
   /**
@@ -351,7 +353,7 @@ final class Immutables {
     for (T element : elements) {
       copy.add(requireElement(element, index++));
     }
-    return Collections.unmodifiableList(copy);
+    return unmodifiableList(copy);
   }
 
   private static <T> T requireElement(T element, int index) {

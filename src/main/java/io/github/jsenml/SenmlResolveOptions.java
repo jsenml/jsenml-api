@@ -16,9 +16,10 @@
 
 package io.github.jsenml;
 
+import static java.util.Collections.unmodifiableSet;
+
 import java.io.Serializable;
 import java.time.Instant;
-import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Set;
@@ -26,16 +27,22 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Immutable settings of {@link SenmlPack#resolve(SenmlResolveOptions)}: the instant that relative
- * times refer to and the extensions, mandatory to understand, that the caller understands.
+ * times refer to, whether names, extensions and value fields are validated strictly and the
+ * extensions, mandatory to understand, that the caller understands.
  *
- * <p>By default, relative times refer to the moment of resolving and no extensions are accepted,
- * see {@link #defaults()}. Use {@link #builder()} to change that, e.g.:
+ * <p>By default, relative times refer to the moment of resolving, any non-empty name, any extension
+ * and any number of value fields, including none, are accepted, see {@link #defaults()}. Use {@link
+ * #builder()} to change that, e.g.:
  *
  * <pre>{@code
  * SenmlPack resolved =
  *     pack.resolve(
  *         SenmlResolveOptions.builder()
  *             .now(receivedAt)
+ *             .strictNames(true)
+ *             .strictExtensions(true)
+ *             .strictSingleValue(true)
+ *             .strictMissingValue(true)
  *             .acceptExtension("accuracy_")
  *             .build());
  * }</pre>
@@ -50,16 +57,24 @@ public final class SenmlResolveOptions implements Serializable {
   private static final SenmlResolveOptions DEFAULTS = builder().build();
 
   private final @Nullable Instant now;
+  private final boolean strictNames;
+  private final boolean strictExtensions;
+  private final boolean strictSingleValue;
+  private final boolean strictMissingValue;
   private final Set<String> acceptedExtensions;
 
   private SenmlResolveOptions(Builder builder) {
     this.now = builder.now;
-    this.acceptedExtensions = Collections.unmodifiableSet(new LinkedHashSet<>(builder.accepted));
+    this.strictNames = builder.strictNames;
+    this.strictExtensions = builder.strictExtensions;
+    this.strictSingleValue = builder.strictSingleValue;
+    this.strictMissingValue = builder.strictMissingValue;
+    this.acceptedExtensions = unmodifiableSet(new LinkedHashSet<>(builder.acceptedExtensions));
   }
 
   /**
-   * Returns the default options: relative times refer to the moment of resolving and no extensions
-   * are accepted.
+   * Returns the default options: relative times refer to the moment of resolving, any non-empty
+   * name is accepted and any extension is accepted.
    *
    * @return default options
    */
@@ -86,8 +101,53 @@ public final class SenmlResolveOptions implements Serializable {
   }
 
   /**
+   * Returns whether resolved names are validated strictly: starting with a letter or a digit and
+   * made of letters, digits and {@code - : . / _} only (RFC 8428, Section 4.5.1). Empty names are
+   * always reported.
+   *
+   * @return {@code true} if names are validated, {@code false} if any non-empty name is accepted
+   */
+  public boolean isStrictNames() {
+    return strictNames;
+  }
+
+  /**
+   * Returns whether extensions that are mandatory to understand (ending with {@code _}) are
+   * validated strictly: each of them must be one of {@link #getAcceptedExtensions()}.
+   *
+   * @return {@code true} if mandatory extensions are validated, {@code false} if any extension is
+   *     accepted
+   */
+  public boolean isStrictExtensions() {
+    return strictExtensions;
+  }
+
+  /**
+   * Returns whether a record must not have more than one value field ({@code v}, {@code vs}, {@code
+   * vb}, {@code vd}), as RFC 8428, Section 4.2 requires.
+   *
+   * @return {@code true} if records with several value fields are reported, {@code false} if they
+   *     are accepted
+   */
+  public boolean isStrictSingleValue() {
+    return strictSingleValue;
+  }
+
+  /**
+   * Returns whether a record must have a value field ({@code v}, {@code vs}, {@code vb}, {@code
+   * vd}) or a sum, as RFC 8428, Section 4.2 requires.
+   *
+   * @return {@code true} if records without a value and a sum are reported, {@code false} if they
+   *     are accepted
+   */
+  public boolean isStrictMissingValue() {
+    return strictMissingValue;
+  }
+
+  /**
    * Returns names of the extensions that are mandatory to understand (ending with {@code _}) and
-   * that the caller understands, so that resolving does not report them as violations.
+   * that the caller understands, so that resolving with {@link #isStrictExtensions()} does not
+   * report them as violations.
    *
    * @return unmodifiable set of names, in insertion order
    */
@@ -111,7 +171,12 @@ public final class SenmlResolveOptions implements Serializable {
       return false;
     }
     SenmlResolveOptions other = (SenmlResolveOptions) obj;
-    return Objects.equals(now, other.now) && acceptedExtensions.equals(other.acceptedExtensions);
+    return Objects.equals(now, other.now)
+        && strictNames == other.strictNames
+        && strictExtensions == other.strictExtensions
+        && strictSingleValue == other.strictSingleValue
+        && strictMissingValue == other.strictMissingValue
+        && acceptedExtensions.equals(other.acceptedExtensions);
   }
 
   /**
@@ -121,7 +186,12 @@ public final class SenmlResolveOptions implements Serializable {
    */
   @Override
   public int hashCode() {
-    return 31 * (31 + Objects.hashCode(now)) + acceptedExtensions.hashCode();
+    int result = 31 + Objects.hashCode(now);
+    result = 31 * result + Boolean.hashCode(strictNames);
+    result = 31 * result + Boolean.hashCode(strictExtensions);
+    result = 31 * result + Boolean.hashCode(strictSingleValue);
+    result = 31 * result + Boolean.hashCode(strictMissingValue);
+    return 31 * result + acceptedExtensions.hashCode();
   }
 
   /**
@@ -131,7 +201,19 @@ public final class SenmlResolveOptions implements Serializable {
    */
   @Override
   public String toString() {
-    return "SenmlResolveOptions[now=" + now + ", acceptedExtensions=" + acceptedExtensions + "]";
+    return "SenmlResolveOptions[now="
+        + now
+        + ", strictNames="
+        + strictNames
+        + ", strictExtensions="
+        + strictExtensions
+        + ", strictSingleValue="
+        + strictSingleValue
+        + ", strictMissingValue="
+        + strictMissingValue
+        + ", acceptedExtensions="
+        + acceptedExtensions
+        + "]";
   }
 
   /** Mutable builder of {@link SenmlResolveOptions} instances. Not thread-safe. */
@@ -140,7 +222,11 @@ public final class SenmlResolveOptions implements Serializable {
     private static final long serialVersionUID = 1L;
 
     private @Nullable Instant now;
-    private final Set<String> accepted = new LinkedHashSet<>();
+    private boolean strictNames;
+    private boolean strictExtensions;
+    private boolean strictSingleValue;
+    private boolean strictMissingValue;
+    private final Set<String> acceptedExtensions = new LinkedHashSet<>();
 
     private Builder() {}
 
@@ -157,7 +243,56 @@ public final class SenmlResolveOptions implements Serializable {
     }
 
     /**
-     * Declares that the caller understands an extension that is mandatory to understand.
+     * Sets whether resolved names are validated strictly, see {@link
+     * SenmlResolveOptions#isStrictNames()}. If not set, any non-empty name is accepted.
+     *
+     * @param strictNames {@code true} to report names that RFC 8428 does not allow
+     * @return this builder
+     */
+    public Builder strictNames(boolean strictNames) {
+      this.strictNames = strictNames;
+      return this;
+    }
+
+    /**
+     * Sets whether extensions that are mandatory to understand are validated strictly, see {@link
+     * SenmlResolveOptions#isStrictExtensions()}. If not set, any extension is accepted.
+     *
+     * @param strictExtensions {@code true} to report mandatory extensions that are not accepted
+     * @return this builder
+     */
+    public Builder strictExtensions(boolean strictExtensions) {
+      this.strictExtensions = strictExtensions;
+      return this;
+    }
+
+    /**
+     * Sets whether records with more than one value field are reported, see {@link
+     * SenmlResolveOptions#isStrictSingleValue()}. If not set, they are accepted.
+     *
+     * @param strictSingleValue {@code true} to report records with more than one value field
+     * @return this builder
+     */
+    public Builder strictSingleValue(boolean strictSingleValue) {
+      this.strictSingleValue = strictSingleValue;
+      return this;
+    }
+
+    /**
+     * Sets whether records without a value field and without a sum are reported, see {@link
+     * SenmlResolveOptions#isStrictMissingValue()}. If not set, they are accepted.
+     *
+     * @param strictMissingValue {@code true} to report records without a value and a sum
+     * @return this builder
+     */
+    public Builder strictMissingValue(boolean strictMissingValue) {
+      this.strictMissingValue = strictMissingValue;
+      return this;
+    }
+
+    /**
+     * Declares that the caller understands an extension that is mandatory to understand. It matters
+     * only with {@link #strictExtensions(boolean)}.
      *
      * @param name extension name, ending with {@code _}
      * @return this builder
@@ -168,12 +303,13 @@ public final class SenmlResolveOptions implements Serializable {
         throw new IllegalArgumentException(
             "Name '" + name + "' is not a mandatory-to-understand SenML extension name");
       }
-      accepted.add(name);
+      acceptedExtensions.add(name);
       return this;
     }
 
     /**
-     * Declares that the caller understands extensions that are mandatory to understand.
+     * Declares that the caller understands extensions that are mandatory to understand. They matter
+     * only with {@link #strictExtensions(boolean)}.
      *
      * @param names extension names, each ending with {@code _}
      * @return this builder

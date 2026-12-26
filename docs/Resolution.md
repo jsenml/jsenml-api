@@ -50,53 +50,81 @@ SenmlPack resolved = pack.resolve();
 
 ## Time and options
 
-Relative times need "now", and mandatory extensions need to be accepted. Both are settings of
-`SenmlResolveOptions`, which `resolve(options)` takes; `resolve()` uses the defaults - "now" is the moment of resolving and no
-accepted extensions:
+Relative times need "now", names, mandatory extensions and value fields can be validated strictly and the mandatory
+extensions need to be accepted. These are settings of `SenmlResolveOptions`, which `resolve(options)` takes;
+`resolve()` uses the defaults - "now" is the moment of resolving, any non-empty name, any extension and any number of
+value fields, including none, are accepted:
 
 ```java
 SenmlPack resolved =
     pack.resolve(
         SenmlResolveOptions.builder()
             .now(receivedAt)                  // default: the moment of resolving
-            .acceptExtension("accuracy_")     // or .acceptExtensions(names)
+            .strictNames(true)                // default: any non-empty name is accepted
+            .strictExtensions(true)           // default: any extension is accepted
+            .strictSingleValue(true)               // default: any number of value fields is accepted
+            .strictMissingValue(true)         // default: a record may have neither a value nor a sum
+            .acceptExtension("accuracy_")     // or .acceptExtensions(names); used by strictExtensions
             .build());
 ```
 
 `resolve(Instant now)` is a shortcut for the common case of setting only "now", e.g. `pack.resolve(receivedAt)`.
 New settings are added to the options, not as more overloads of `resolve`.
 
+With `strictNames(true)`, every resolved name must match `[A-Za-z0-9][A-Za-z0-9-:./_]*` ([RFC 8428, Section 4.5.1][rfc-4-5-1]),
+otherwise `resolve` reports `invalid_name`; in particular, a name starting with `/` is rejected. An empty name is
+reported as `invalid_name` regardless of this setting.
+
 ## Validation
 
 Every resolved record must have:
 
-- a valid name, matching `[A-Za-z0-9][A-Za-z0-9-:./_]*`;
-- at most one value field (`v`, `vs`, `vb`, `vd`);
-- a value field, unless it has a sum ([RFC 8428, Section 4.2][rfc-4-2]);
+- a name that is not empty (see `strictNames` below for a stricter check);
+- with `strictSingleValue(true)`, at most one value field (`v`, `vs`, `vb`, `vd`);
+- with `strictMissingValue(true)`, a value field, unless it has a sum ([RFC 8428, Section 4.2][rfc-4-2]);
 - finite resolved numbers (adding base fields must not overflow);
-- no mandatory extensions (ending with `_`) other than the accepted ones, see [Extensions](./Extensions.md).
+- with `strictExtensions(true)`, no mandatory extensions (ending with `_`) other than the accepted ones, see
+  [Extensions](./Extensions.md).
 
 A record made only of base fields (e.g. `{"bn":"urn:dev:ow:10e2073a01080063:","bt":1.320067464e+09}`) has neither a
-value nor a sum (and no Base Value to become one), so `resolve` rejects it with `no value field (v, vs, vb, vd) and no sum (s)`, even though the base fields would apply to the
-records after it. [RFC 8428, Section 4.2][rfc-4-2] requires a value or a sum in every record, and Section 4.6 resolves
+value nor a sum (and no Base Value to become one), so with `strictMissingValue(true)` `resolve` rejects it with
+`no value field (v, vs, vb, vd) and no sum (s)`, even though the base fields would apply to the records after it. [RFC 8428, Section 4.2][rfc-4-2] requires a value or a sum in every record, and Section 4.6 resolves
 each record on its own without dropping any, so the RFC has no notion of a record that only carries base fields. Some
-devices send such a record first; `resolve` does not accept it, and the base fields have to be moved into the first
-record that has a value.
+devices send such a record first; without `strictMissingValue(true)` `resolve` keeps it as a record without a value, and
+with it the base fields have to be moved into the first record that has a value.
 
 Validation does not stop at the first problem. `SenmlViolationException.getViolations()` lists all violations of all
-records in pack order, each with `getRecordIndex()` and a human-readable `getReason()`:
+records in pack order, each with `getRecordIndex()`, a stable `getCode()` and a human-readable `getMessage()`:
 
 ```java
 try {
     SenmlPack resolved = pack.resolve();
 } catch (SenmlViolationException e) {
     for (SenmlViolation violation : e.getViolations()) {
-        log.warn("record {}: {}", violation.getRecordIndex(), violation.getReason());
+        log.warn("record {}: {}", violation.getRecordIndex(), violation.getMessage());
     }
 }
 ```
 
-The exception message is derived from the violations and is not meant to be parsed.
+Codes are string constants of `ResolveErrors`, not an enum, in lower case with underscores (`<violation_name>`). New ones
+can be added without breaking callers; treat a code you do not know as an unspecific violation:
+
+| Constant                | Code                    | Rule broken                                                                   |
+|-------------------------|-------------------------|-------------------------------------------------------------------------------|
+| `INVALID_NAME`          | `invalid_name`          | resolved name is empty, or invalid with `strictNames(true)`                   |
+| `MULTIPLE_VALUE_FIELDS` | `multiple_value_fields` | more than one value field (only with `strictSingleValue(true)`)               |
+| `MISSING_VALUE`         | `missing_value`         | neither a value nor a sum (only with `strictMissingValue(true)`)              |
+| `VALUE_NOT_FINITE`      | `value_not_finite`      | resolved value is not finite                                                  |
+| `SUM_NOT_FINITE`        | `sum_not_finite`        | resolved sum is not finite                                                    |
+| `TIME_NOT_FINITE`       | `time_not_finite`       | resolved time is not finite                                                   |
+| `UNSUPPORTED_EXTENSION` | `unsupported_extension` | mandatory extension that is not accepted (only with `strictExtensions(true)`) |
+
+```java
+boolean unsupportedExtension = e.getViolations().stream()
+        .anyMatch(v -> v.getCode().equals(ResolveErrors.UNSUPPORTED_EXTENSION));
+```
+
+The message text may change and the exception message is derived from it, so neither is meant to be parsed.
 
 ## Chronological order
 
@@ -126,6 +154,7 @@ as is. Resolved form does not imply validity - only `resolve` validates records 
 [Chronological order](#chronological-order).
 
 [rfc-4-2]: https://www.rfc-editor.org/rfc/rfc8428#section-4.2
+[rfc-4-5-1]: https://www.rfc-editor.org/rfc/rfc8428#section-4.5.1
 [rfc-4-5-3]: https://www.rfc-editor.org/rfc/rfc8428#section-4.5.3
 [rfc-4-6]: https://www.rfc-editor.org/rfc/rfc8428#section-4.6
 [rfc-9100]: https://www.rfc-editor.org/rfc/rfc9100

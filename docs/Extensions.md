@@ -56,12 +56,13 @@ Read them by name and type:
 ## Mandatory to understand
 
 The model keeps mandatory extensions as any other, as it cannot know which ones the application understands.
-`SenmlPack.resolve` checks them: every extension ending with `_` must be listed as accepted, otherwise it is reported
-as a violation:
+`SenmlPack.resolve` accepts them as they are. With `strictExtensions(true)` it checks them: every extension ending with
+`_` must be listed as accepted, otherwise it is reported as a violation:
 
 ```java
 SenmlPack resolved =
-    pack.resolve(SenmlResolveOptions.builder().acceptExtension("accuracy_").build());
+    pack.resolve(
+        SenmlResolveOptions.builder().strictExtensions(true).acceptExtension("accuracy_").build());
 ```
 
 Accepting a name that does not end with `_` throws `IllegalArgumentException`. See [Resolution](./Resolution.md) for how

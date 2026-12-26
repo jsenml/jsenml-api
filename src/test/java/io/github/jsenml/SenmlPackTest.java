@@ -16,6 +16,20 @@
 
 package io.github.jsenml;
 
+import static io.github.jsenml.ResolveErrors.INVALID_NAME;
+import static io.github.jsenml.ResolveErrors.INVALID_NAME_TEMPLATE;
+import static io.github.jsenml.ResolveErrors.MISSING_VALUE;
+import static io.github.jsenml.ResolveErrors.MISSING_VALUE_TEMPLATE;
+import static io.github.jsenml.ResolveErrors.MULTIPLE_VALUE_FIELDS;
+import static io.github.jsenml.ResolveErrors.MULTIPLE_VALUE_FIELDS_TEMPLATE;
+import static io.github.jsenml.ResolveErrors.SUM_NOT_FINITE;
+import static io.github.jsenml.ResolveErrors.SUM_NOT_FINITE_TEMPLATE;
+import static io.github.jsenml.ResolveErrors.TIME_NOT_FINITE;
+import static io.github.jsenml.ResolveErrors.TIME_NOT_FINITE_TEMPLATE;
+import static io.github.jsenml.ResolveErrors.UNSUPPORTED_EXTENSION;
+import static io.github.jsenml.ResolveErrors.UNSUPPORTED_EXTENSION_TEMPLATE;
+import static io.github.jsenml.ResolveErrors.VALUE_NOT_FINITE;
+import static io.github.jsenml.ResolveErrors.VALUE_NOT_FINITE_TEMPLATE;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
@@ -37,19 +51,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
 class SenmlPackTest {
-
-  private static final String INVALID_NAME = "resolved name empty or contains invalid characters";
-
-  private static final String MULTIPLE_VALUE_FIELDS = "more than one value field";
-
-  private static final String MISSING_VALUE_AND_SUM =
-      "no value field (v, vs, vb, vd) and no sum (s)";
-
-  private static final String VALUE_OVERFLOW = "resolved value not finite";
-
-  private static final String SUM_OVERFLOW = "resolved sum not finite";
-
-  private static final String TIME_OVERFLOW = "resolved time not finite";
 
   private static final SenmlRecord A = SenmlRecord.builder().name("a").value(1.0).build();
   private static final SenmlRecord B = SenmlRecord.builder().name("b").value(2.0).build();
@@ -530,14 +531,16 @@ class SenmlPackTest {
   void givenMissingName_whenResolving_thenReportsViolation() {
     SenmlPack pack = SenmlPack.of(SenmlRecord.builder().value(1.0).build());
 
-    assertThat(violationsOf(pack)).containsExactly(SenmlViolation.from(0, INVALID_NAME));
+    assertThat(violationsOf(pack))
+        .containsExactly(SenmlViolation.from(0, INVALID_NAME, INVALID_NAME_TEMPLATE));
   }
 
   @Test
   void givenNameWithInvalidCharacters_whenResolving_thenReportsViolation() {
     SenmlPack pack = SenmlPack.of(SenmlRecord.builder().name("-temp").value(1.0).build());
 
-    assertThat(violationsOf(pack)).containsExactly(SenmlViolation.from(0, INVALID_NAME));
+    assertThat(violationsOf(pack))
+        .containsExactly(SenmlViolation.from(0, INVALID_NAME, INVALID_NAME_TEMPLATE));
   }
 
   @Test
@@ -547,7 +550,8 @@ class SenmlPackTest {
             SenmlRecord.builder().baseName("dev:").baseTime(1.5e9).build(),
             SenmlRecord.builder().name("a").value(1.0).build());
 
-    assertThat(violationsOf(pack)).containsExactly(SenmlViolation.from(0, MISSING_VALUE_AND_SUM));
+    assertThat(violationsOf(pack))
+        .containsExactly(SenmlViolation.from(0, MISSING_VALUE, MISSING_VALUE_TEMPLATE));
   }
 
   @Test
@@ -555,7 +559,9 @@ class SenmlPackTest {
     SenmlPack pack =
         SenmlPack.of(SenmlRecord.builder().name("a").value(1.0).booleanValue(true).build());
 
-    assertThat(violationsOf(pack)).containsExactly(SenmlViolation.from(0, MULTIPLE_VALUE_FIELDS));
+    assertThat(violationsOf(pack))
+        .containsExactly(
+            SenmlViolation.from(0, MULTIPLE_VALUE_FIELDS, MULTIPLE_VALUE_FIELDS_TEMPLATE));
   }
 
   @Test
@@ -569,7 +575,8 @@ class SenmlPackTest {
                 .time(-Double.MAX_VALUE)
                 .build());
 
-    assertThat(violationsOf(pack)).containsExactly(SenmlViolation.from(0, TIME_OVERFLOW));
+    assertThat(violationsOf(pack))
+        .containsExactly(SenmlViolation.from(0, TIME_NOT_FINITE, TIME_NOT_FINITE_TEMPLATE));
   }
 
   @Test
@@ -588,9 +595,9 @@ class SenmlPackTest {
 
     assertThat(violationsOf(pack))
         .containsExactly(
-            SenmlViolation.from(0, VALUE_OVERFLOW),
-            SenmlViolation.from(0, SUM_OVERFLOW),
-            SenmlViolation.from(0, TIME_OVERFLOW));
+            SenmlViolation.from(0, VALUE_NOT_FINITE, VALUE_NOT_FINITE_TEMPLATE),
+            SenmlViolation.from(0, SUM_NOT_FINITE, SUM_NOT_FINITE_TEMPLATE),
+            SenmlViolation.from(0, TIME_NOT_FINITE, TIME_NOT_FINITE_TEMPLATE));
   }
 
   @Test
@@ -606,9 +613,9 @@ class SenmlPackTest {
 
     assertThat(violationsOf(pack))
         .containsExactly(
-            SenmlViolation.from(0, VALUE_OVERFLOW),
-            SenmlViolation.from(0, INVALID_NAME),
-            SenmlViolation.from(0, MULTIPLE_VALUE_FIELDS));
+            SenmlViolation.from(0, VALUE_NOT_FINITE, VALUE_NOT_FINITE_TEMPLATE),
+            SenmlViolation.from(0, INVALID_NAME, INVALID_NAME_TEMPLATE),
+            SenmlViolation.from(0, MULTIPLE_VALUE_FIELDS, MULTIPLE_VALUE_FIELDS_TEMPLATE));
   }
 
   @Test
@@ -620,25 +627,78 @@ class SenmlPackTest {
             SenmlRecord.builder().name("b").build(),
             SenmlRecord.builder().value(1.0).build());
 
-    assertThatThrownBy(() -> pack.resolve(at(NOW)))
+    assertThatThrownBy(() -> pack.resolve(strict(NOW)))
         .isInstanceOfSatisfying(
             SenmlViolationException.class,
             e ->
                 assertThat(e.getViolations())
                     .containsExactly(
-                        SenmlViolation.from(0, INVALID_NAME),
-                        SenmlViolation.from(0, MULTIPLE_VALUE_FIELDS),
-                        SenmlViolation.from(2, MISSING_VALUE_AND_SUM),
-                        SenmlViolation.from(3, INVALID_NAME)))
+                        SenmlViolation.from(0, INVALID_NAME, INVALID_NAME_TEMPLATE),
+                        SenmlViolation.from(
+                            0, MULTIPLE_VALUE_FIELDS, MULTIPLE_VALUE_FIELDS_TEMPLATE),
+                        SenmlViolation.from(2, MISSING_VALUE, MISSING_VALUE_TEMPLATE),
+                        SenmlViolation.from(3, INVALID_NAME, INVALID_NAME_TEMPLATE)))
         .hasMessage(
             "4 SenML violation(s): record #0 resolved name empty or contains invalid characters;"
                 + " record #0 more than one value field; record #2 no value field (v, vs, vb, vd) and no sum (s); record #3"
                 + " resolved name empty or contains invalid characters");
   }
 
+  @Test
+  void givenDefaultOptions_whenResolvingUnusualNames_thenAcceptsThem() {
+    SenmlPack pack =
+        SenmlPack.of(
+            SenmlRecord.builder().name("/temp").value(1.0).build(),
+            SenmlRecord.builder().name("a b").value(1.0).build());
+
+    assertThat(pack.resolve(at(NOW)).stream().map(SenmlRecord::getName))
+        .containsExactly("/temp", "a b");
+  }
+
+  @Test
+  void givenDefaultOptions_whenResolvingEmptyName_thenReportsViolation() {
+    SenmlPack pack = SenmlPack.of(SenmlRecord.builder().value(1.0).build());
+
+    assertThatThrownBy(() -> pack.resolve(at(NOW)))
+        .isInstanceOfSatisfying(
+            SenmlViolationException.class,
+            e ->
+                assertThat(e.getViolations())
+                    .containsExactly(SenmlViolation.from(0, INVALID_NAME, INVALID_NAME_TEMPLATE)));
+  }
+
+  @Test
+  void givenDefaultOptions_whenResolvingSeveralValueFields_thenKeepsThem() {
+    SenmlPack pack =
+        SenmlPack.of(SenmlRecord.builder().name("a").value(1.0).stringValue("x").build());
+
+    SenmlRecord resolved = pack.resolve(at(NOW)).getFirst();
+
+    assertThat(resolved.getValue()).isEqualTo(1.0);
+    assertThat(resolved.getStringValue()).isEqualTo("x");
+  }
+
+  @Test
+  void givenDefaultOptions_whenResolvingRecordWithoutValueAndSum_thenKeepsIt() {
+    SenmlPack pack = SenmlPack.of(SenmlRecord.builder().name("a").build());
+
+    SenmlRecord resolved = pack.resolve(at(NOW)).getFirst();
+
+    assertThat(resolved.getName()).isEqualTo("a");
+    assertThat(resolved.getValue()).isNull();
+  }
+
+  @Test
+  void givenStrictNames_whenResolvingNameStartingWithSlash_thenReportsViolation() {
+    SenmlPack pack = SenmlPack.of(SenmlRecord.builder().name("/temp").value(1.0).build());
+
+    assertThat(violationsOf(pack))
+        .containsExactly(SenmlViolation.from(0, INVALID_NAME, INVALID_NAME_TEMPLATE));
+  }
+
   private static List<SenmlViolation> violationsOf(SenmlPack pack) {
     try {
-      pack.resolve(at(NOW));
+      pack.resolve(strict(NOW));
     } catch (SenmlViolationException e) {
       return e.getViolations();
     }
@@ -690,8 +750,18 @@ class SenmlPackTest {
 
     assertThat(violationsOf(pack))
         .containsExactly(
-            SenmlViolation.from(0, "mandatory extension 'foo_' not supported"),
-            SenmlViolation.from(1, "mandatory extension 'bfoo_' not supported"));
+            SenmlViolation.from(
+                0, UNSUPPORTED_EXTENSION, String.format(UNSUPPORTED_EXTENSION_TEMPLATE, "foo_")),
+            SenmlViolation.from(
+                1, UNSUPPORTED_EXTENSION, String.format(UNSUPPORTED_EXTENSION_TEMPLATE, "bfoo_")));
+  }
+
+  @Test
+  void givenDefaultOptions_whenResolvingMandatoryExtensionNotAccepted_thenKeepsIt() {
+    SenmlPack pack =
+        SenmlPack.of(SenmlRecord.builder().name("t").value(1.0).extension("foo_", "x").build());
+
+    assertThat(pack.resolve(at(NOW)).getFirst().getExtensions().names()).containsExactly("foo_");
   }
 
   @Test
@@ -835,14 +905,16 @@ class SenmlPackTest {
 
   @Test
   void givenResolvedInvalidPack_whenResolving_thenStillValidates() {
-    SenmlPack withoutName = SenmlPack.of(SenmlRecord.builder().value(1).time(1.7e9).build());
+    SenmlPack withoutValue = SenmlPack.of(SenmlRecord.builder().name("a").time(1.7e9).build());
     SenmlPack withMandatory =
         SenmlPack.of(
             SenmlRecord.builder().name("a").value(1).time(1.7e9).extension("foo_", 1).build());
 
-    assertThat(withoutName.isResolved()).isTrue();
-    assertThatThrownBy(withoutName::resolve).isInstanceOf(SenmlViolationException.class);
-    assertThatThrownBy(withMandatory::resolve).isInstanceOf(SenmlViolationException.class);
+    assertThat(withoutValue.isResolved()).isTrue();
+    assertThatThrownBy(() -> withoutValue.resolve(strict(NOW)))
+        .isInstanceOf(SenmlViolationException.class);
+    assertThatThrownBy(() -> withMandatory.resolve(strict(NOW)))
+        .isInstanceOf(SenmlViolationException.class);
     assertThat(withMandatory.resolve(accepting(NOW, "foo_"))).isSameAs(withMandatory);
   }
 
@@ -991,7 +1063,21 @@ class SenmlPackTest {
     return SenmlResolveOptions.builder().now(now).build();
   }
 
+  private static SenmlResolveOptions strict(Instant now) {
+    return SenmlResolveOptions.builder()
+        .now(now)
+        .strictNames(true)
+        .strictExtensions(true)
+        .strictSingleValue(true)
+        .strictMissingValue(true)
+        .build();
+  }
+
   private static SenmlResolveOptions accepting(Instant now, String... extensions) {
-    return SenmlResolveOptions.builder().now(now).acceptExtensions(List.of(extensions)).build();
+    return SenmlResolveOptions.builder()
+        .now(now)
+        .strictExtensions(true)
+        .acceptExtensions(List.of(extensions))
+        .build();
   }
 }

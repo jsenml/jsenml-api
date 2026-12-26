@@ -16,6 +16,21 @@
 
 package io.github.jsenml;
 
+import static io.github.jsenml.ResolveErrors.INVALID_NAME;
+import static io.github.jsenml.ResolveErrors.INVALID_NAME_TEMPLATE;
+import static io.github.jsenml.ResolveErrors.MISSING_VALUE;
+import static io.github.jsenml.ResolveErrors.MISSING_VALUE_TEMPLATE;
+import static io.github.jsenml.ResolveErrors.MULTIPLE_VALUE_FIELDS;
+import static io.github.jsenml.ResolveErrors.MULTIPLE_VALUE_FIELDS_TEMPLATE;
+import static io.github.jsenml.ResolveErrors.SUM_NOT_FINITE;
+import static io.github.jsenml.ResolveErrors.SUM_NOT_FINITE_TEMPLATE;
+import static io.github.jsenml.ResolveErrors.TIME_NOT_FINITE;
+import static io.github.jsenml.ResolveErrors.TIME_NOT_FINITE_TEMPLATE;
+import static io.github.jsenml.ResolveErrors.UNSUPPORTED_EXTENSION;
+import static io.github.jsenml.ResolveErrors.UNSUPPORTED_EXTENSION_TEMPLATE;
+import static io.github.jsenml.ResolveErrors.VALUE_NOT_FINITE;
+import static io.github.jsenml.ResolveErrors.VALUE_NOT_FINITE_TEMPLATE;
+
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -42,6 +57,10 @@ final class SenmlResolution {
   /** {@code NaN} until the first relative time needs it, see {@link #nowSeconds()}. */
   private double nowSeconds = Double.NaN;
 
+  private final boolean strictNames;
+  private final boolean strictExtensions;
+  private final boolean strictSingleValue;
+  private final boolean strictMissingValue;
   private final Set<String> extensions;
   private final List<SenmlViolation> violations = new ArrayList<>();
 
@@ -63,10 +82,24 @@ final class SenmlResolution {
    *
    * @param now instant that relative times are relative to, or {@code null} for the instant at
    *     which the first relative time is resolved
+   * @param strictNames whether resolved names that RFC 8428 does not allow are reported
+   * @param strictExtensions whether mandatory extensions that are not accepted are reported
+   * @param strictSingleValue whether records with more than one value field are reported
+   * @param strictMissingValue whether records without a value field and a sum are reported
    * @param extensions names of extensions that are mandatory to understand the caller understands
    */
-  SenmlResolution(@Nullable Instant now, Set<String> extensions) {
+  SenmlResolution(
+      @Nullable Instant now,
+      boolean strictNames,
+      boolean strictExtensions,
+      boolean strictSingleValue,
+      boolean strictMissingValue,
+      Set<String> extensions) {
     this.now = now;
+    this.strictNames = strictNames;
+    this.strictExtensions = strictExtensions;
+    this.strictSingleValue = strictSingleValue;
+    this.strictMissingValue = strictMissingValue;
     this.extensions = extensions;
   }
 
@@ -152,12 +185,12 @@ final class SenmlResolution {
             .baseVersion(baseVersion != null && baseVersion != VERSION ? baseVersion : null)
             .name(name)
             .unit(record.getUnit() != null ? record.getUnit() : baseUnit)
-            .value(requireFinite(value, "resolved value not finite"))
+            .value(requireFinite(value, VALUE_NOT_FINITE, VALUE_NOT_FINITE_TEMPLATE))
             .stringValue(record.getStringValue())
             .booleanValue(record.getBooleanValue())
             .dataValue(record.getDataValue())
-            .sum(requireFinite(sum, "resolved sum not finite"))
-            .time(requireFinite(time, "resolved time not finite"))
+            .sum(requireFinite(sum, SUM_NOT_FINITE, SUM_NOT_FINITE_TEMPLATE))
+            .time(requireFinite(time, TIME_NOT_FINITE, TIME_NOT_FINITE_TEMPLATE))
             .updateTime(record.getUpdateTime())
             .extensions(
                 SenmlExtensions.filter(
@@ -206,23 +239,28 @@ final class SenmlResolution {
    * Sections 4.2, 4.4 and 4.5.1.
    */
   private void validate(SenmlRecord record, SenmlRecord resolvedRecord) {
-    for (String extension : record.getExtensions().names()) {
-      if (SenmlTextFormat.isMandatoryToUnderstand(extension) && !extensions.contains(extension)) {
-        violations.add(
-            SenmlViolation.from(index, "mandatory extension '" + extension + "' not supported"));
+    if (strictExtensions) {
+      for (String extension : record.getExtensions().names()) {
+        if (SenmlTextFormat.isMandatoryToUnderstand(extension) && !extensions.contains(extension)) {
+          violations.add(
+              SenmlViolation.from(
+                  index,
+                  UNSUPPORTED_EXTENSION,
+                  String.format(UNSUPPORTED_EXTENSION_TEMPLATE, extension)));
+        }
       }
     }
     String name = resolvedRecord.getName();
-    if (name == null || !isValidName(name)) {
-      violations.add(
-          SenmlViolation.from(index, "resolved name empty or contains invalid characters"));
+    if (name == null || name.isEmpty() || (strictNames && !isValidName(name))) {
+      violations.add(SenmlViolation.from(index, INVALID_NAME, INVALID_NAME_TEMPLATE));
     }
     int valueCount = valueFieldCount(resolvedRecord);
-    if (valueCount > 1) {
-      violations.add(SenmlViolation.from(index, "more than one value field"));
+    if (strictSingleValue && valueCount > 1) {
+      violations.add(
+          SenmlViolation.from(index, MULTIPLE_VALUE_FIELDS, MULTIPLE_VALUE_FIELDS_TEMPLATE));
     }
-    if (valueCount == 0 && resolvedRecord.getSum() == null) {
-      violations.add(SenmlViolation.from(index, "no value field (v, vs, vb, vd) and no sum (s)"));
+    if (strictMissingValue && valueCount == 0 && resolvedRecord.getSum() == null) {
+      violations.add(SenmlViolation.from(index, MISSING_VALUE, MISSING_VALUE_TEMPLATE));
     }
   }
 
@@ -250,9 +288,9 @@ final class SenmlResolution {
     return addDecimal(baseSum != null ? baseSum : 0, sum != null ? sum : 0);
   }
 
-  private @Nullable Double requireFinite(@Nullable Double number, String reason) {
+  private @Nullable Double requireFinite(@Nullable Double number, String code, String message) {
     if (number != null && !Double.isFinite(number)) {
-      violations.add(SenmlViolation.from(index, reason));
+      violations.add(SenmlViolation.from(index, code, message));
       return 0.0;
     }
     return number;

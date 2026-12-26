@@ -74,7 +74,7 @@ public class SenmlViolationException extends SenmlException {
     return violations.size()
         + " SenML violation(s): "
         + violations.stream()
-            .map(v -> "record #" + v.getRecordIndex() + " " + v.getReason())
+            .map(v -> "record #" + v.getRecordIndex() + " " + v.getMessage())
             .collect(Collectors.joining("; "));
   }
 }

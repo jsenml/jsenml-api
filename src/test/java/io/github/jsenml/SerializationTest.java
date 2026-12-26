@@ -133,11 +133,28 @@ class SerializationTest {
   @Test
   void givenResolveOptions_whenSerializingAndDeserializing_thenEqualsOriginal() throws Exception {
     SenmlResolveOptions options =
-        SenmlResolveOptions.builder().now(NOW).acceptExtension("foo_").build();
+        SenmlResolveOptions.builder()
+            .now(NOW)
+            .strictNames(true)
+            .strictExtensions(true)
+            .strictSingleValue(true)
+            .strictMissingValue(true)
+            .acceptExtension("foo_")
+            .build();
 
     assertThat(roundTrip(options)).isEqualTo(options);
     assertThat(roundTrip(SenmlResolveOptions.defaults())).isEqualTo(SenmlResolveOptions.defaults());
-    assertThat(roundTrip(SenmlResolveOptions.builder().now(NOW).acceptExtension("foo_")).build())
+    assertThat(
+            roundTrip(
+                    SenmlResolveOptions.builder()
+                        .now(NOW)
+                        .strictNames(true)
+                        .strictExtensions(true)
+                        .strictSingleValue(true)
+                        .strictMissingValue(true)
+                        .strictMissingValue(true)
+                        .acceptExtension("foo_"))
+                .build())
         .isEqualTo(options);
   }
 

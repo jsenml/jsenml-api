@@ -16,6 +16,8 @@
 
 package io.github.jsenml;
 
+import static java.util.Collections.unmodifiableList;
+
 import java.io.Serializable;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -397,26 +399,40 @@ public final class SenmlPack implements Iterable<SenmlRecord>, Serializable {
    * the application does not understand, or of mixed versions (RFC 8428, Section 4.4), is left to
    * the application.
    *
-   * <p>Every resolved record must have a valid name, at most one value field ({@code v}, {@code
-   * vs}, {@code vb}, {@code vd}), and a value field unless it has a sum (RFC 8428, Section 4.2).
+   * <p>Every resolved record must have a name. Apart from being empty, names are accepted as they
+   * are, unless {@link SenmlResolveOptions.Builder#strictNames(boolean)} is set.
    *
-   * <p>Extensions that are mandatory to understand (names ending with {@code _}) must be listed in
-   * the accepted extensions of the options, otherwise they are reported as violations, as required
-   * by RFC 8428, Section 4.4. Other extensions are always accepted.
+   * <p>Value fields ({@code v}, {@code vs}, {@code vb}, {@code vd}) are accepted as they are,
+   * unless {@link SenmlResolveOptions.Builder#strictSingleValue(boolean)} is set, which reports
+   * records with more than one of them, or {@link
+   * SenmlResolveOptions.Builder#strictMissingValue(boolean)}, which reports records with neither a
+   * value field nor a sum (RFC 8428, Section 4.2).
+   *
+   * <p>Extensions are accepted as they are, unless {@link
+   * SenmlResolveOptions.Builder#strictExtensions(boolean)} is set. Then extensions that are
+   * mandatory to understand (names ending with {@code _}) must be listed in the accepted extensions
+   * of the options, otherwise they are reported as violations, as required by RFC 8428, Section
+   * 4.4. Other extensions are always accepted.
    *
    * <p>Regular extensions are kept on each resolved record. Base extensions (names starting with
    * {@code b}) are not carried over, as resolved records have no base fields and their resolution
    * is defined by the specifications introducing them; the caller handles accepted mandatory ones
    * from the original pack.
    *
-   * @param options instant for relative times and accepted extensions
+   * @param options instant for relative times, accepted extensions and name validation
    * @return pack in resolved form
    * @throws SenmlViolationException if any resolved record is not valid SenML, listing violations
    *     of all records
    */
   public SenmlPack resolve(SenmlResolveOptions options) {
     SenmlResolution resolution =
-        new SenmlResolution(options.getNow(), options.getAcceptedExtensions());
+        new SenmlResolution(
+            options.getNow(),
+            options.isStrictNames(),
+            options.isStrictExtensions(),
+            options.isStrictSingleValue(),
+            options.isStrictMissingValue(),
+            options.getAcceptedExtensions());
     if (isResolved()) {
       records.forEach(resolution::validate);
       resolution.throwIfViolated();
@@ -427,7 +443,7 @@ public final class SenmlPack implements Iterable<SenmlRecord>, Serializable {
       resolved.add(resolution.resolve(record));
     }
     resolution.throwIfViolated();
-    return new SenmlPack(Collections.unmodifiableList(resolved), RESOLVED);
+    return new SenmlPack(unmodifiableList(resolved), RESOLVED);
   }
 
   /**
@@ -475,8 +491,7 @@ public final class SenmlPack implements Iterable<SenmlRecord>, Serializable {
     Comparator<@Nullable U> keyOrder = Comparator.nullsFirst(Comparator.naturalOrder());
     Comparator<SenmlRecord> order = Comparator.comparing(keyExtractor, keyOrder);
     return new SenmlPack(
-        Collections.unmodifiableList(records.stream().sorted(order).collect(Collectors.toList())),
-        RESOLVED);
+        unmodifiableList(records.stream().sorted(order).collect(Collectors.toList())), RESOLVED);
   }
 
   /**

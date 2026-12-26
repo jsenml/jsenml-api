@@ -16,6 +16,10 @@
 
 package io.github.jsenml;
 
+import static io.github.jsenml.ResolveErrors.INVALID_NAME;
+import static io.github.jsenml.ResolveErrors.INVALID_NAME_TEMPLATE;
+import static io.github.jsenml.ResolveErrors.MISSING_VALUE;
+import static io.github.jsenml.ResolveErrors.MISSING_VALUE_TEMPLATE;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -23,38 +27,43 @@ import org.junit.jupiter.api.Test;
 
 class SenmlViolationTest {
 
-  private static final String INVALID_NAME = "resolved name empty or contains invalid characters";
-
-  private static final String MISSING_VALUE_AND_SUM =
-      "no value field (v, vs, vb, vd) and no sum (s)";
-
   @Test
-  void givenIndexAndReason_whenCreating_thenExposesThem() {
-    SenmlViolation violation = SenmlViolation.from(3, INVALID_NAME);
+  void givenIndexCodeAndMessage_whenCreating_thenExposesThem() {
+    SenmlViolation violation = SenmlViolation.from(3, INVALID_NAME, INVALID_NAME_TEMPLATE);
 
     assertThat(violation.getRecordIndex()).isEqualTo(3);
-    assertThat(violation.getReason()).isEqualTo(INVALID_NAME);
+    assertThat(violation.getCode()).isEqualTo("invalid_name");
+    assertThat(violation.getMessage()).isEqualTo(INVALID_NAME_TEMPLATE);
   }
 
   @Test
   void givenEqualViolations_whenComparing_thenEqualAndSameHashCode() {
-    assertThat(SenmlViolation.from(1, INVALID_NAME))
-        .isEqualTo(SenmlViolation.from(1, INVALID_NAME))
-        .hasSameHashCodeAs(SenmlViolation.from(1, INVALID_NAME))
-        .isNotEqualTo(SenmlViolation.from(2, INVALID_NAME))
-        .isNotEqualTo(SenmlViolation.from(1, MISSING_VALUE_AND_SUM));
+    assertThat(SenmlViolation.from(1, INVALID_NAME, INVALID_NAME_TEMPLATE))
+        .isEqualTo(SenmlViolation.from(1, INVALID_NAME, INVALID_NAME_TEMPLATE))
+        .hasSameHashCodeAs(SenmlViolation.from(1, INVALID_NAME, INVALID_NAME_TEMPLATE))
+        .isNotEqualTo(SenmlViolation.from(2, INVALID_NAME, INVALID_NAME_TEMPLATE))
+        .isNotEqualTo(SenmlViolation.from(1, INVALID_NAME, MISSING_VALUE_TEMPLATE))
+        .isNotEqualTo(SenmlViolation.from(1, MISSING_VALUE, INVALID_NAME_TEMPLATE));
   }
 
   @Test
   void givenViolation_whenToString_thenUsesBrackets() {
-    assertThat(SenmlViolation.from(1, INVALID_NAME))
+    assertThat(SenmlViolation.from(1, INVALID_NAME, INVALID_NAME_TEMPLATE))
         .hasToString(
-            "SenmlViolation[recordIndex=1, reason=resolved name empty or contains invalid characters]");
+            "SenmlViolation[recordIndex=1, code=invalid_name, message=resolved name empty or contains invalid characters]");
   }
 
   @SuppressWarnings("NullAway")
   @Test
-  void givenNullReason_whenCreating_thenThrows() {
-    assertThatThrownBy(() -> SenmlViolation.from(0, null)).isInstanceOf(NullPointerException.class);
+  void givenNullCode_whenCreating_thenThrows() {
+    assertThatThrownBy(() -> SenmlViolation.from(0, null, INVALID_NAME_TEMPLATE))
+        .isInstanceOf(NullPointerException.class);
+  }
+
+  @SuppressWarnings("NullAway")
+  @Test
+  void givenNullMessage_whenCreating_thenThrows() {
+    assertThatThrownBy(() -> SenmlViolation.from(0, INVALID_NAME, null))
+        .isInstanceOf(NullPointerException.class);
   }
 }

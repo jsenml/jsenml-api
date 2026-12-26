@@ -16,7 +16,14 @@
 
 package io.github.jsenml;
 
+import static io.github.jsenml.ResolveErrors.INVALID_NAME;
+import static io.github.jsenml.ResolveErrors.INVALID_NAME_TEMPLATE;
+import static io.github.jsenml.ResolveErrors.MISSING_VALUE;
+import static io.github.jsenml.ResolveErrors.MISSING_VALUE_TEMPLATE;
+import static io.github.jsenml.ResolveErrors.MULTIPLE_VALUE_FIELDS;
+import static io.github.jsenml.ResolveErrors.MULTIPLE_VALUE_FIELDS_TEMPLATE;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Instant;
@@ -27,13 +34,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class SenmlResolutionTest {
-
-  private static final String INVALID_NAME = "resolved name empty or contains invalid characters";
-
-  private static final String MULTIPLE_VALUE_FIELDS = "more than one value field";
-
-  private static final String MISSING_VALUE_AND_SUM =
-      "no value field (v, vs, vb, vd) and no sum (s)";
 
   private static final SenmlRecord VALID = SenmlRecord.builder().name("a").value(1.0).build();
 
@@ -50,11 +50,11 @@ class SenmlResolutionTest {
   @Test
   void givenMissingOrInvalidName_whenValidatingResolved_thenReportsInvalidName() {
     assertThat(violationsAt(3, SenmlRecord.builder().value(1.0).build()))
-        .containsExactly(SenmlViolation.from(3, INVALID_NAME));
+        .containsExactly(SenmlViolation.from(3, INVALID_NAME, INVALID_NAME_TEMPLATE));
     assertThat(violationsAt(3, SenmlRecord.builder().name("").value(1.0).build()))
-        .containsExactly(SenmlViolation.from(3, INVALID_NAME));
+        .containsExactly(SenmlViolation.from(3, INVALID_NAME, INVALID_NAME_TEMPLATE));
     assertThat(violationsAt(3, SenmlRecord.builder().name("-temp").value(1.0).build()))
-        .containsExactly(SenmlViolation.from(3, INVALID_NAME));
+        .containsExactly(SenmlViolation.from(3, INVALID_NAME, INVALID_NAME_TEMPLATE));
   }
 
   @Test
@@ -63,13 +63,14 @@ class SenmlResolutionTest {
         SenmlRecord.builder().name("a").value(1.0).stringValue("x").dataValue("AQID").build();
 
     assertThat(violationsAt(0, record))
-        .containsExactly(SenmlViolation.from(0, MULTIPLE_VALUE_FIELDS));
+        .containsExactly(
+            SenmlViolation.from(0, MULTIPLE_VALUE_FIELDS, MULTIPLE_VALUE_FIELDS_TEMPLATE));
   }
 
   @Test
   void givenNeitherValueNorSum_whenValidatingResolved_thenReportsMissingValueAndSum() {
     assertThat(violationsAt(0, SenmlRecord.builder().name("a").build()))
-        .containsExactly(SenmlViolation.from(0, MISSING_VALUE_AND_SUM));
+        .containsExactly(SenmlViolation.from(0, MISSING_VALUE, MISSING_VALUE_TEMPLATE));
   }
 
   @ParameterizedTest
@@ -86,7 +87,7 @@ class SenmlResolutionTest {
       })
   void givenInvalidName_whenValidatingResolved_thenReportsViolation(String name) {
     assertThat(violationsAt(0, SenmlRecord.builder().name(name).value(1.0).build()))
-        .containsExactly(SenmlViolation.from(0, INVALID_NAME));
+        .containsExactly(SenmlViolation.from(0, INVALID_NAME, INVALID_NAME_TEMPLATE));
   }
 
   @Test
@@ -95,12 +96,14 @@ class SenmlResolutionTest {
 
     assertThat(violationsAt(1, record))
         .containsExactly(
-            SenmlViolation.from(1, INVALID_NAME), SenmlViolation.from(1, MULTIPLE_VALUE_FIELDS));
+            SenmlViolation.from(1, INVALID_NAME, INVALID_NAME_TEMPLATE),
+            SenmlViolation.from(1, MULTIPLE_VALUE_FIELDS, MULTIPLE_VALUE_FIELDS_TEMPLATE));
   }
 
   @Test
   void givenEmptyBaseName_whenResolving_thenKeepsNameOfRecordWithoutConcatenating() {
-    SenmlResolution resolution = new SenmlResolution(Instant.EPOCH, Set.of());
+    SenmlResolution resolution =
+        new SenmlResolution(Instant.EPOCH, true, true, true, true, Set.of());
     String name = new String("temp");
     SenmlRecord record = SenmlRecord.builder().name(name).value(1.0).time(1.5e9).build();
 
@@ -109,7 +112,8 @@ class SenmlResolutionTest {
 
   @Test
   void givenBaseName_whenResolving_thenPrependsItToNameOfRecordAndKeepsItWithoutName() {
-    SenmlResolution resolution = new SenmlResolution(Instant.EPOCH, Set.of());
+    SenmlResolution resolution =
+        new SenmlResolution(Instant.EPOCH, true, true, true, true, Set.of());
     SenmlRecord base =
         SenmlRecord.builder().baseName("dev:").name("temp").value(1.0).time(1.5e9).build();
     SenmlRecord unnamed = SenmlRecord.builder().value(2.0).time(1.5e9).build();
@@ -120,7 +124,8 @@ class SenmlResolutionTest {
 
   @Test
   void givenNoBaseNameAndNoName_whenResolving_thenNameIsEmptyAndReportedAsViolation() {
-    SenmlResolution resolution = new SenmlResolution(Instant.EPOCH, Set.of());
+    SenmlResolution resolution =
+        new SenmlResolution(Instant.EPOCH, true, true, true, true, Set.of());
 
     assertThat(resolution.resolve(SenmlRecord.builder().value(1.0).time(1.5e9).build()).getName())
         .isEmpty();
@@ -129,12 +134,12 @@ class SenmlResolutionTest {
             SenmlViolationException.class,
             e ->
                 assertThat(e.getViolations())
-                    .containsExactly(SenmlViolation.from(0, INVALID_NAME)));
+                    .containsExactly(SenmlViolation.from(0, INVALID_NAME, INVALID_NAME_TEMPLATE)));
   }
 
   @Test
   void givenNoNow_whenResolvingRelativeTimes_thenUsesCurrentInstantOnceForAllRecords() {
-    SenmlResolution resolution = new SenmlResolution(null, Set.of());
+    SenmlResolution resolution = new SenmlResolution(null, true, true, true, true, Set.of());
     SenmlRecord record = SenmlRecord.builder().name("a").value(1.0).time(-10.0).build();
     double before = Instant.now().getEpochSecond() - 10.0;
 
@@ -147,15 +152,92 @@ class SenmlResolutionTest {
 
   @Test
   void givenNoNow_whenResolvingAbsoluteTimes_thenKeepsThem() {
-    SenmlResolution resolution = new SenmlResolution(null, Set.of());
+    SenmlResolution resolution = new SenmlResolution(null, true, true, true, true, Set.of());
     SenmlRecord record = SenmlRecord.builder().name("a").value(1.0).time(1_700_000_000.0).build();
 
     assertThat(resolution.resolve(record).getTime()).isEqualTo(1_700_000_000.0);
   }
 
   /** Validates given record preceded by {@code index} valid ones, returning its violations. */
+  @ParameterizedTest
+  @ValueSource(strings = {"-a", "/a", "a b", "a\u00e9"})
+  void givenNotStrictNames_whenValidatingResolved_thenAcceptsAnyNonEmptyName(String name) {
+    SenmlResolution resolution =
+        new SenmlResolution(Instant.EPOCH, false, true, true, true, Set.of());
+
+    resolution.validate(SenmlRecord.builder().name(name).value(1.0).build());
+
+    assertThatCode(resolution::throwIfViolated).doesNotThrowAnyException();
+  }
+
+  @Test
+  void givenNotStrictNames_whenValidatingResolvedWithoutName_thenReportsInvalidName() {
+    SenmlResolution resolution =
+        new SenmlResolution(Instant.EPOCH, false, true, true, true, Set.of());
+
+    resolution.validate(SenmlRecord.builder().value(1.0).build());
+    resolution.validate(SenmlRecord.builder().name("").value(1.0).build());
+
+    assertThatThrownBy(resolution::throwIfViolated)
+        .isInstanceOfSatisfying(
+            SenmlViolationException.class,
+            e ->
+                assertThat(e.getViolations())
+                    .containsExactly(
+                        SenmlViolation.from(0, INVALID_NAME, INVALID_NAME_TEMPLATE),
+                        SenmlViolation.from(1, INVALID_NAME, INVALID_NAME_TEMPLATE)));
+  }
+
+  @Test
+  void givenNotStrictExtensions_whenValidatingResolved_thenAcceptsMandatoryExtensions() {
+    SenmlResolution resolution =
+        new SenmlResolution(Instant.EPOCH, true, false, true, true, Set.of());
+
+    resolution.validate(SenmlRecord.builder().name("a").value(1.0).extension("foo_", "x").build());
+
+    assertThatCode(resolution::throwIfViolated).doesNotThrowAnyException();
+  }
+
+  @Test
+  void givenNotStrictSingleValue_whenValidatingResolved_thenAcceptsSeveralValueFields() {
+    SenmlResolution resolution =
+        new SenmlResolution(Instant.EPOCH, true, true, false, true, Set.of());
+
+    resolution.validate(
+        SenmlRecord.builder().name("a").value(1.0).stringValue("x").dataValue("AQID").build());
+
+    assertThatCode(resolution::throwIfViolated).doesNotThrowAnyException();
+  }
+
+  @Test
+  void givenNotStrictMissingValue_whenValidatingResolvedWithoutValue_thenAcceptsIt() {
+    SenmlResolution resolution =
+        new SenmlResolution(Instant.EPOCH, true, true, true, false, Set.of());
+
+    resolution.validate(SenmlRecord.builder().name("a").build());
+
+    assertThatCode(resolution::throwIfViolated).doesNotThrowAnyException();
+  }
+
+  @Test
+  void givenNotStrictSingleValue_whenValidatingResolvedWithoutValue_thenReportsMissingValue() {
+    SenmlResolution resolution =
+        new SenmlResolution(Instant.EPOCH, true, true, false, true, Set.of());
+
+    resolution.validate(SenmlRecord.builder().name("a").build());
+
+    assertThatThrownBy(resolution::throwIfViolated)
+        .isInstanceOfSatisfying(
+            SenmlViolationException.class,
+            e ->
+                assertThat(e.getViolations())
+                    .containsExactly(
+                        SenmlViolation.from(0, MISSING_VALUE, MISSING_VALUE_TEMPLATE)));
+  }
+
   private static List<SenmlViolation> violationsAt(int index, SenmlRecord record) {
-    SenmlResolution resolution = new SenmlResolution(Instant.EPOCH, Set.of());
+    SenmlResolution resolution =
+        new SenmlResolution(Instant.EPOCH, true, true, true, true, Set.of());
     for (int i = 0; i < index; i++) {
       resolution.validate(VALID);
     }

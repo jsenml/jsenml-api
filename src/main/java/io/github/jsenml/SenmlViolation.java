@@ -32,23 +32,28 @@ public final class SenmlViolation implements Serializable {
   /** Index of the offending record in the pack. */
   private final int recordIndex;
 
-  /** Human-readable reason. */
-  private final String reason;
+  /** Stable identifier of the broken rule. */
+  private final String code;
 
-  private SenmlViolation(int recordIndex, String reason) {
+  /** Human-readable message. */
+  private final String message;
+
+  private SenmlViolation(int recordIndex, String code, String message) {
     this.recordIndex = recordIndex;
-    this.reason = Objects.requireNonNull(reason, "reason");
+    this.code = Objects.requireNonNull(code, "code");
+    this.message = Objects.requireNonNull(message, "message");
   }
 
   /**
    * Creates a violation.
    *
    * @param recordIndex zero-based index of the offending record within the pack
-   * @param reason human-readable description of the rule the record breaks
+   * @param code stable identifier of the rule the record breaks, e.g. {@code "invalid_name"}
+   * @param message human-readable description of the rule the record breaks
    * @return new violation
    */
-  public static SenmlViolation from(int recordIndex, String reason) {
-    return new SenmlViolation(recordIndex, reason);
+  public static SenmlViolation from(int recordIndex, String code, String message) {
+    return new SenmlViolation(recordIndex, code, message);
   }
 
   /**
@@ -61,13 +66,24 @@ public final class SenmlViolation implements Serializable {
   }
 
   /**
+   * Returns stable identifier of the rule the record breaks, e.g. {@code "invalid_name"}. Unlike
+   * {@link #getMessage()}, it is meant to be compared, so check for the codes you handle and treat
+   * any other as unknown, as new ones may be added.
+   *
+   * @return violation code
+   */
+  public String getCode() {
+    return code;
+  }
+
+  /**
    * Returns human-readable description of the rule the record breaks, e.g. {@code "more than one
    * value field"}.
    *
-   * @return violation reason
+   * @return violation message
    */
-  public String getReason() {
-    return reason;
+  public String getMessage() {
+    return message;
   }
 
   /**
@@ -86,7 +102,9 @@ public final class SenmlViolation implements Serializable {
       return false;
     }
     SenmlViolation other = (SenmlViolation) obj;
-    return recordIndex == other.recordIndex && reason.equals(other.reason);
+    return recordIndex == other.recordIndex
+        && code.equals(other.code)
+        && message.equals(other.message);
   }
 
   /**
@@ -96,7 +114,7 @@ public final class SenmlViolation implements Serializable {
    */
   @Override
   public int hashCode() {
-    return 31 * (31 + recordIndex) + reason.hashCode();
+    return 31 * (31 * (31 + recordIndex) + code.hashCode()) + message.hashCode();
   }
 
   /**
@@ -106,6 +124,12 @@ public final class SenmlViolation implements Serializable {
    */
   @Override
   public String toString() {
-    return "SenmlViolation[recordIndex=" + recordIndex + ", reason=" + reason + "]";
+    return "SenmlViolation[recordIndex="
+        + recordIndex
+        + ", code="
+        + code
+        + ", message="
+        + message
+        + "]";
   }
 }

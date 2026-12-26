@@ -16,6 +16,10 @@
 
 package io.github.jsenml;
 
+import static io.github.jsenml.ResolveErrors.INVALID_NAME;
+import static io.github.jsenml.ResolveErrors.INVALID_NAME_TEMPLATE;
+import static io.github.jsenml.ResolveErrors.MISSING_VALUE;
+import static io.github.jsenml.ResolveErrors.MISSING_VALUE_TEMPLATE;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -25,31 +29,27 @@ import org.junit.jupiter.api.Test;
 
 class SenmlViolationExceptionTest {
 
-  private static final String INVALID_NAME = "resolved name empty or contains invalid characters";
-
-  private static final String MISSING_VALUE_AND_SUM =
-      "no value field (v, vs, vb, vd) and no sum (s)";
-
   @Test
   void givenViolations_whenCreating_thenExposesThemInOrder() {
     SenmlViolationException e =
         new SenmlViolationException(
             List.of(
-                SenmlViolation.from(2, MISSING_VALUE_AND_SUM),
-                SenmlViolation.from(0, INVALID_NAME)));
+                SenmlViolation.from(2, MISSING_VALUE, MISSING_VALUE_TEMPLATE),
+                SenmlViolation.from(0, INVALID_NAME, INVALID_NAME_TEMPLATE)));
 
     assertThat(e.getViolations())
         .containsExactly(
-            SenmlViolation.from(2, MISSING_VALUE_AND_SUM), SenmlViolation.from(0, INVALID_NAME));
+            SenmlViolation.from(2, MISSING_VALUE, MISSING_VALUE_TEMPLATE),
+            SenmlViolation.from(0, INVALID_NAME, INVALID_NAME_TEMPLATE));
   }
 
   @Test
-  void givenViolations_whenCreating_thenDerivesMessageFromReasonDescriptions() {
+  void givenViolations_whenCreating_thenDerivesMessageFromViolationMessages() {
     SenmlViolationException e =
         new SenmlViolationException(
             List.of(
-                SenmlViolation.from(0, INVALID_NAME),
-                SenmlViolation.from(2, MISSING_VALUE_AND_SUM)));
+                SenmlViolation.from(0, INVALID_NAME, INVALID_NAME_TEMPLATE),
+                SenmlViolation.from(2, MISSING_VALUE, MISSING_VALUE_TEMPLATE)));
 
     assertThat(e)
         .hasMessage(
@@ -60,13 +60,15 @@ class SenmlViolationExceptionTest {
   @Test
   void givenMutableList_whenCreating_thenViolationsAreCopiedAndUnmodifiable() {
     List<SenmlViolation> violations =
-        new ArrayList<>(List.of(SenmlViolation.from(0, INVALID_NAME)));
+        new ArrayList<>(List.of(SenmlViolation.from(0, INVALID_NAME, INVALID_NAME_TEMPLATE)));
 
     SenmlViolationException e = new SenmlViolationException(violations);
-    violations.add(SenmlViolation.from(1, INVALID_NAME));
+    violations.add(SenmlViolation.from(1, INVALID_NAME, INVALID_NAME_TEMPLATE));
 
-    assertThat(e.getViolations()).containsExactly(SenmlViolation.from(0, INVALID_NAME));
-    assertThatThrownBy(() -> e.getViolations().add(SenmlViolation.from(1, INVALID_NAME)))
+    assertThat(e.getViolations())
+        .containsExactly(SenmlViolation.from(0, INVALID_NAME, INVALID_NAME_TEMPLATE));
+    assertThatThrownBy(() ->
+            e.getViolations().add(SenmlViolation.from(1, INVALID_NAME, INVALID_NAME_TEMPLATE)))
         .isInstanceOf(UnsupportedOperationException.class);
   }
 
@@ -75,10 +77,12 @@ class SenmlViolationExceptionTest {
     IllegalStateException cause = new IllegalStateException("boom");
 
     SenmlViolationException e =
-        new SenmlViolationException(List.of(SenmlViolation.from(0, INVALID_NAME)), cause);
+        new SenmlViolationException(
+            List.of(SenmlViolation.from(0, INVALID_NAME, INVALID_NAME_TEMPLATE)), cause);
 
     assertThat(e.getCause()).isSameAs(cause);
-    assertThat(e.getViolations()).containsExactly(SenmlViolation.from(0, INVALID_NAME));
+    assertThat(e.getViolations())
+        .containsExactly(SenmlViolation.from(0, INVALID_NAME, INVALID_NAME_TEMPLATE));
     assertThat(e)
         .hasMessage(
             "1 SenML violation(s): record #0 resolved name empty or contains invalid"
@@ -88,7 +92,8 @@ class SenmlViolationExceptionTest {
   @Test
   void givenViolationsAndNullCause_whenCreating_thenHasNoCause() {
     SenmlViolationException e =
-        new SenmlViolationException(List.of(SenmlViolation.from(0, INVALID_NAME)), null);
+        new SenmlViolationException(
+            List.of(SenmlViolation.from(0, INVALID_NAME, INVALID_NAME_TEMPLATE)), null);
 
     assertThat(e.getCause()).isNull();
   }

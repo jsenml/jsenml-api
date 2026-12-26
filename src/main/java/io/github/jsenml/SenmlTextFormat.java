@@ -16,10 +16,11 @@
 
 package io.github.jsenml;
 
+import static java.util.Collections.unmodifiableSet;
+
 import java.math.BigDecimal;
 import java.util.Arrays;
 import java.util.Base64;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -140,7 +141,7 @@ public final class SenmlTextFormat {
 
   /** Labels registered by RFC 8428, which extensions must not use. */
   private static final Set<String> REGISTERED_LABELS =
-      Collections.unmodifiableSet(
+      unmodifiableSet(
           new HashSet<>(
               Arrays.asList(
                   BASE_NAME,
