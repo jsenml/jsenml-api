@@ -40,7 +40,6 @@ and regular fields, which apply to this record only. Every field is optional. Ge
   - value fields: `getValue()` (`v`, number), `getStringValue()` (`vs`), `getBooleanValue()` (`vb`), `getDataValue()`
     (`vd`, octets as a `DataValue`);
   - `getSum()` (`s`), `getTime()` (`t`), `getUpdateTime()` (`ut`).
-- **Extensions:** `getExtensions()` - fields not defined by RFC 8428, see [Extensions](./Extensions.md).
 
 `hasBaseFields()` tells whether any of `bn`, `bt`, `bu`, `bv`, `bs` or `bver` is present.
 
@@ -59,7 +58,6 @@ SenmlRecord record =
         .unit("Cel")
         .value(21.5)
         .time(1_700_000_000)
-        .extension("accuracy", 0.1)
         .build();
 
 SenmlRecord warmer = record.toBuilder().value(22.0).build();
@@ -73,17 +71,16 @@ Builder rules:
   lose precision. Infinite and NaN values are rejected with `IllegalArgumentException`.
 - `dataValue(String)` takes base64url text (padding optional); `dataValue(DataValue)` takes octets,
   see [Octets](#octets).
-- `extension(name, value)`, `removeExtension(name)` and `extensions(SenmlExtensions)` manage extensions.
 - Builders are mutable and not thread-safe; built records are immutable.
 
 ## Equality and text
 
-Packs, records and extensions implement `equals` and `hashCode` by value, so packs with the same content are equal. `toString()` lists present fields with their SenML labels, e.g.
+Packs and records implement `equals` and `hashCode` by value, so packs with the same content are equal. `toString()` lists present fields with their SenML labels, e.g.
 `SenmlRecord[n=temp, u=Cel, v=21.5]`.
 
 ## Octets
 
-`DataValue` holds the octets of a Data Value or of an octets extension. It is immutable as long as the array passed to
+`DataValue` holds the octets of a Data Value. It is immutable as long as the array passed to
 `DataValue.wrap(byte[])` is not modified afterwards, which does not copy it; `DataValue.copyOf(byte[])` copies, and
 `DataValue.fromBase64(String)` decodes base64url text (padding optional).
 

@@ -352,8 +352,7 @@ public final class SenmlPack implements Iterable<SenmlRecord>, Serializable {
   }
 
   /**
-   * Resolves this pack using the default options: the current time for relative times and no
-   * accepted extensions that are mandatory to understand.
+   * Resolves this pack using the default options: the current time for relative times.
    *
    * @return pack in resolved form
    * @throws SenmlViolationException if any resolved record is not valid SenML
@@ -408,18 +407,7 @@ public final class SenmlPack implements Iterable<SenmlRecord>, Serializable {
    * SenmlResolveOptions.Builder#strictMissingValue(boolean)}, which reports records with neither a
    * value field nor a sum (RFC 8428, Section 4.2).
    *
-   * <p>Extensions are accepted as they are, unless {@link
-   * SenmlResolveOptions.Builder#strictExtensions(boolean)} is set. Then extensions that are
-   * mandatory to understand (names ending with {@code _}) must be listed in the accepted extensions
-   * of the options, otherwise they are reported as violations, as required by RFC 8428, Section
-   * 4.4. Other extensions are always accepted.
-   *
-   * <p>Regular extensions are kept on each resolved record. Base extensions (names starting with
-   * {@code b}) are not carried over, as resolved records have no base fields and their resolution
-   * is defined by the specifications introducing them; the caller handles accepted mandatory ones
-   * from the original pack.
-   *
-   * @param options instant for relative times, accepted extensions and name validation
+   * @param options instant for relative times and validation
    * @return pack in resolved form
    * @throws SenmlViolationException if any resolved record is not valid SenML, listing violations
    *     of all records
@@ -429,10 +417,8 @@ public final class SenmlPack implements Iterable<SenmlRecord>, Serializable {
         new SenmlResolution(
             options.getNow(),
             options.isStrictNames(),
-            options.isStrictExtensions(),
             options.isStrictSingleValue(),
-            options.isStrictMissingValue(),
-            options.getAcceptedExtensions());
+            options.isStrictMissingValue());
     if (isResolved()) {
       records.forEach(resolution::validate);
       resolution.throwIfViolated();
@@ -561,8 +547,8 @@ public final class SenmlPack implements Iterable<SenmlRecord>, Serializable {
   /**
    * Returns whether this pack is in resolved form, as defined in <a
    * href="https://www.rfc-editor.org/rfc/rfc8428#section-4.6">RFC 8428, Section 4.6</a>: no record
-   * has base fields or base extensions, every record has an absolute time, and the Base Version, if
-   * other than the default one, is present in every record. Resolving such a pack returns it as is.
+   * has base fields, every record has an absolute time, and the Base Version, if other than the
+   * default one, is present in every record. Resolving such a pack returns it as is.
    *
    * <p>Resolved form does not imply validity, e.g. records may still lack a name; only {@link
    * #resolve()} validates records.

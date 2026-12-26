@@ -91,9 +91,6 @@ public final class SenmlRecord implements Serializable {
   /** Update Time, in seconds. */
   private final @Nullable Double updateTime;
 
-  /** Extension fields. */
-  private final SenmlExtensions extensions;
-
   private SenmlRecord(SenmlRecord.Builder builder) {
     this.baseName = builder.baseName;
     this.baseTime = builder.baseTime;
@@ -110,7 +107,6 @@ public final class SenmlRecord implements Serializable {
     this.sum = builder.sum;
     this.time = builder.time;
     this.updateTime = builder.updateTime;
-    this.extensions = builder.extensions.build();
   }
 
   /**
@@ -322,15 +318,6 @@ public final class SenmlRecord implements Serializable {
   }
 
   /**
-   * Returns extension fields of this record, i.e. fields not defined by RFC 8428.
-   *
-   * @return extensions, empty if there are none
-   */
-  public SenmlExtensions getExtensions() {
-    return extensions;
-  }
-
-  /**
    * Indicates whether some other object is "equal to" this one.
    *
    * @param obj the reference object with which to compare
@@ -360,8 +347,7 @@ public final class SenmlRecord implements Serializable {
         && Objects.equals(dataValue, other.dataValue)
         && Objects.equals(sum, other.sum)
         && Objects.equals(time, other.time)
-        && Objects.equals(updateTime, other.updateTime)
-        && extensions.equals(other.extensions);
+        && Objects.equals(updateTime, other.updateTime);
   }
 
   /**
@@ -387,7 +373,6 @@ public final class SenmlRecord implements Serializable {
     hash = 31 * hash + Objects.hashCode(sum);
     hash = 31 * hash + Objects.hashCode(time);
     hash = 31 * hash + Objects.hashCode(updateTime);
-    hash = 31 * hash + extensions.hashCode();
     return hash;
   }
 
@@ -418,9 +403,6 @@ public final class SenmlRecord implements Serializable {
     append(joiner, SenmlTextFormat.BOOLEAN_VALUE, booleanValue);
     append(joiner, SenmlTextFormat.DATA_VALUE, dataValue);
     append(joiner, SenmlTextFormat.SUM, sum);
-    for (SenmlExtension extension : extensions) {
-      append(joiner, extension.getName(), extension.getValue());
-    }
     return joiner.toString();
   }
 
@@ -433,10 +415,10 @@ public final class SenmlRecord implements Serializable {
   /**
    * Mutable builder of {@link SenmlRecord} instances. Not thread-safe.
    *
-   * <p>Numeric fields and extensions accept any {@link Number}, converted to {@code double}: {@link
-   * Float} through its decimal representation (e.g. {@code 23.1f} becomes {@code 23.1}), other
-   * types with {@link Number#doubleValue()}, so e.g. {@code long} values beyond
-   * &plusmn;2<sup>53</sup> or {@link java.math.BigDecimal} values may lose precision.
+   * <p>Numeric fields accept any {@link Number}, converted to {@code double}: {@link Float} through
+   * its decimal representation (e.g. {@code 23.1f} becomes {@code 23.1}), other types with {@link
+   * Number#doubleValue()}, so e.g. {@code long} values beyond &plusmn;2<sup>53</sup> or {@link
+   * java.math.BigDecimal} values may lose precision.
    */
   public static final class Builder implements Serializable {
 
@@ -487,9 +469,6 @@ public final class SenmlRecord implements Serializable {
     /** Update Time, in seconds. */
     private @Nullable Double updateTime;
 
-    /** Builder of extension fields. */
-    private SenmlExtensions.Builder extensions = SenmlExtensions.builder();
-
     private Builder() {}
 
     private Builder(SenmlRecord record) {
@@ -508,7 +487,6 @@ public final class SenmlRecord implements Serializable {
       this.sum = record.getSum();
       this.time = record.getTime();
       this.updateTime = record.getUpdateTime();
-      this.extensions = record.getExtensions().toBuilder();
     }
 
     /**
@@ -690,81 +668,6 @@ public final class SenmlRecord implements Serializable {
      */
     public Builder updateTime(@Nullable Number updateTime) {
       this.updateTime = Numbers.toFiniteDouble(SenmlTextFormat.UPDATE_TIME, updateTime);
-      return this;
-    }
-
-    /**
-     * Sets a string extension field, replacing any previous extension of given name.
-     *
-     * @param name extension name, see {@link SenmlExtension#isValidName(String)}
-     * @param value value
-     * @return this builder
-     * @throws IllegalArgumentException if the name is not a valid extension name
-     */
-    public Builder extension(String name, String value) {
-      extensions.put(name, value);
-      return this;
-    }
-
-    /**
-     * Sets a numeric extension field, replacing any previous extension of given name.
-     *
-     * @param name extension name, see {@link SenmlExtension#isValidName(String)}
-     * @param value finite value
-     * @return this builder
-     * @throws IllegalArgumentException if the name is not a valid extension name or the value is
-     *     not finite
-     */
-    public Builder extension(String name, Number value) {
-      extensions.put(name, value);
-      return this;
-    }
-
-    /**
-     * Sets a boolean extension field, replacing any previous extension of given name.
-     *
-     * @param name extension name, see {@link SenmlExtension#isValidName(String)}
-     * @param value value
-     * @return this builder
-     * @throws IllegalArgumentException if the name is not a valid extension name
-     */
-    public Builder extension(String name, boolean value) {
-      extensions.put(name, value);
-      return this;
-    }
-
-    /**
-     * Sets an octets extension field, replacing any previous extension of given name.
-     *
-     * @param name extension name, see {@link SenmlExtension#isValidName(String)}
-     * @param value value
-     * @return this builder
-     * @throws IllegalArgumentException if the name is not a valid extension name
-     */
-    public Builder extension(String name, DataValue value) {
-      extensions.put(name, value);
-      return this;
-    }
-
-    /**
-     * Removes extension field of given name, if present.
-     *
-     * @param name extension name
-     * @return this builder
-     */
-    public Builder removeExtension(String name) {
-      extensions.remove(name);
-      return this;
-    }
-
-    /**
-     * Replaces all extension fields with given ones.
-     *
-     * @param extensions new extensions
-     * @return this builder
-     */
-    public Builder extensions(SenmlExtensions extensions) {
-      this.extensions = extensions.toBuilder();
       return this;
     }
 

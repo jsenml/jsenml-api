@@ -9,7 +9,7 @@
 The SenML ([RFC 8428](https://www.rfc-editor.org/rfc/rfc8428)) model: immutable `SenmlPack` and `SenmlRecord` with
 validation and resolution logic.
 
-Full documentation - modules, model, extensions, resolution and RFC conformance - lives in [`docs/`](docs) and is
+Full documentation - modules, model, resolution and RFC conformance - lives in [`docs/`](docs) and is
 published to the [wiki](https://github.com/jsenml/jsenml-api/wiki).
 
 ## Installation

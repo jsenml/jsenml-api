@@ -141,8 +141,7 @@ class SenmlRecordTest {
         field("dataValue", b -> b.dataValue("BAUG"), b -> b.dataValue((DataValue) null)),
         field("sum", b -> b.sum(9.0), b -> b.sum(null)),
         field("time", b -> b.time(9.0), b -> b.time(null)),
-        field("updateTime", b -> b.updateTime(9.0), b -> b.updateTime(null)),
-        field("extension", b -> b.extension("x", 9.0), b -> b.removeExtension("x")));
+        field("updateTime", b -> b.updateTime(9.0), b -> b.updateTime(null)));
   }
 
   private static Arguments field(
@@ -168,8 +167,7 @@ class SenmlRecordTest {
         .dataValue("AQID")
         .sum(5.0)
         .time(6.0)
-        .updateTime(7.0)
-        .extension("x", 1.0);
+        .updateTime(7.0);
   }
 
   @Test
@@ -234,57 +232,10 @@ class SenmlRecordTest {
   }
 
   @Test
-  void givenExtensions_whenBuilding_thenExposesThemAndIncludesThemInEqualityAndToString() {
-    SenmlRecord record =
-        SenmlRecord.builder()
-            .name("a")
-            .value(1.0)
-            .extension("foo", "bar")
-            .extension("accuracy", 0.1)
-            .extension("ok", true)
-            .extension("raw", DataValue.wrap(new byte[] {1, 2, 3}))
-            .build();
-
-    assertThat(record.getExtensions().names()).containsExactly("foo", "accuracy", "ok", "raw");
-    assertThat(record.getExtensions().get("accuracy"))
-        .isEqualTo(SenmlExtension.from("accuracy", 0.1));
-    assertThat(record).isNotEqualTo(record.toBuilder().removeExtension("ok").build());
-    assertThat(record)
-        .isEqualTo(record.toBuilder().build())
-        .hasSameHashCodeAs(record.toBuilder().build());
-    assertThat(record)
-        .hasToString(
-            "SenmlRecord[n=a, v=1.0, foo=bar, accuracy=0.1, ok=true, raw=DataValue[size=3]]");
-  }
-
-  @Test
-  void givenNoExtensions_whenBuilding_thenExtensionsAreEmpty() {
-    assertThat(SenmlRecord.builder().name("a").build().getExtensions())
-        .isSameAs(SenmlExtensions.empty());
-  }
-
-  @Test
-  void givenExtensionsObject_whenSettingOnBuilder_thenReplacesExistingOnes() {
-    SenmlExtensions extensions = SenmlExtensions.builder().put("x", 1.0).build();
-
-    SenmlRecord record =
-        SenmlRecord.builder().name("a").extension("foo", "bar").extensions(extensions).build();
-
-    assertThat(record.getExtensions()).isEqualTo(extensions);
-  }
-
-  @Test
-  void givenInvalidExtensionName_whenSettingOnBuilder_thenThrows() {
-    assertThatThrownBy(() -> SenmlRecord.builder().extension("v", 1.0))
-        .isInstanceOf(IllegalArgumentException.class);
-  }
-
-  @Test
   void givenBuilder_whenToString_thenListsCurrentStateLikeRecord() {
-    SenmlRecord.Builder builder =
-        SenmlRecord.builder().name("a").unit("Cel").value(23.1).extension("foo", "bar");
+    SenmlRecord.Builder builder = SenmlRecord.builder().name("a").unit("Cel").value(23.1);
 
-    assertThat(builder).hasToString("SenmlRecord.Builder[n=a, u=Cel, v=23.1, foo=bar]");
+    assertThat(builder).hasToString("SenmlRecord.Builder[n=a, u=Cel, v=23.1]");
     assertThat(SenmlRecord.builder()).hasToString("SenmlRecord.Builder[]");
   }
 
@@ -299,9 +250,6 @@ class SenmlRecordTest {
             .sum(5)
             .time(1_700_000_000_000L)
             .updateTime(7)
-            .extension("xs", (short) 8)
-            .extension("xi", 9)
-            .extension("xl", 10L)
             .build();
 
     assertThat(record.getBaseTime()).isEqualTo(1.0);
@@ -311,9 +259,6 @@ class SenmlRecordTest {
     assertThat(record.getSum()).isEqualTo(5.0);
     assertThat(record.getTime()).isEqualTo(1.7e12);
     assertThat(record.getUpdateTime()).isEqualTo(7.0);
-    assertThat(record.getExtensions().get("xs")).isEqualTo(SenmlExtension.from("xs", 8.0));
-    assertThat(record.getExtensions().get("xi")).isEqualTo(SenmlExtension.from("xi", 9.0));
-    assertThat(record.getExtensions().get("xl")).isEqualTo(SenmlExtension.from("xl", 10.0));
   }
 
   @Test
@@ -327,7 +272,6 @@ class SenmlRecordTest {
             .sum(5.5f)
             .time(6.6f)
             .updateTime(7.7f)
-            .extension("accuracy", 0.1f)
             .build();
 
     assertThat(record.getBaseTime()).isEqualTo(1.1);
@@ -337,16 +281,12 @@ class SenmlRecordTest {
     assertThat(record.getSum()).isEqualTo(5.5);
     assertThat(record.getTime()).isEqualTo(6.6);
     assertThat(record.getUpdateTime()).isEqualTo(7.7);
-    assertThat(record.getExtensions().get("accuracy"))
-        .isEqualTo(SenmlExtension.from("accuracy", 0.1));
   }
 
   @ParameterizedTest
   @ValueSource(floats = {Float.NaN, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY})
   void givenNonFiniteFloat_whenSettingNumericField_thenThrows(float number) {
     assertThatThrownBy(() -> SenmlRecord.builder().value(number))
-        .isInstanceOf(IllegalArgumentException.class);
-    assertThatThrownBy(() -> SenmlRecord.builder().extension("foo", number))
         .isInstanceOf(IllegalArgumentException.class);
   }
 
@@ -365,12 +305,12 @@ class SenmlRecordTest {
         SenmlRecord.builder()
             .value(new BigDecimal("12.5"))
             .sum((byte) 3)
-            .extension("xb", new BigInteger("42"))
+            .baseValue(new BigInteger("42"))
             .build();
 
     assertThat(record.getValue()).isEqualTo(12.5);
     assertThat(record.getSum()).isEqualTo(3.0);
-    assertThat(record.getExtensions().get("xb")).isEqualTo(SenmlExtension.from("xb", 42.0));
+    assertThat(record.getBaseValue()).isEqualTo(42.0);
   }
 
   @Test
@@ -424,8 +364,6 @@ class SenmlRecordTest {
     BigDecimal huge = new BigDecimal("1e400");
 
     assertThatThrownBy(() -> SenmlRecord.builder().value(huge))
-        .isInstanceOf(IllegalArgumentException.class);
-    assertThatThrownBy(() -> SenmlRecord.builder().extension("foo", huge))
         .isInstanceOf(IllegalArgumentException.class);
   }
 }

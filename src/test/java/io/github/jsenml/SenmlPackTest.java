@@ -16,20 +16,18 @@
 
 package io.github.jsenml;
 
-import static io.github.jsenml.ResolveErrors.INVALID_NAME;
-import static io.github.jsenml.ResolveErrors.INVALID_NAME_TEMPLATE;
-import static io.github.jsenml.ResolveErrors.MISSING_VALUE;
-import static io.github.jsenml.ResolveErrors.MISSING_VALUE_TEMPLATE;
-import static io.github.jsenml.ResolveErrors.MULTIPLE_VALUE_FIELDS;
-import static io.github.jsenml.ResolveErrors.MULTIPLE_VALUE_FIELDS_TEMPLATE;
-import static io.github.jsenml.ResolveErrors.SUM_NOT_FINITE;
-import static io.github.jsenml.ResolveErrors.SUM_NOT_FINITE_TEMPLATE;
-import static io.github.jsenml.ResolveErrors.TIME_NOT_FINITE;
-import static io.github.jsenml.ResolveErrors.TIME_NOT_FINITE_TEMPLATE;
-import static io.github.jsenml.ResolveErrors.UNSUPPORTED_EXTENSION;
-import static io.github.jsenml.ResolveErrors.UNSUPPORTED_EXTENSION_TEMPLATE;
-import static io.github.jsenml.ResolveErrors.VALUE_NOT_FINITE;
-import static io.github.jsenml.ResolveErrors.VALUE_NOT_FINITE_TEMPLATE;
+import static io.github.jsenml.SenmlResolution.INVALID_NAME;
+import static io.github.jsenml.SenmlResolution.INVALID_NAME_TEMPLATE;
+import static io.github.jsenml.SenmlResolution.MISSING_VALUE;
+import static io.github.jsenml.SenmlResolution.MISSING_VALUE_TEMPLATE;
+import static io.github.jsenml.SenmlResolution.MULTIPLE_VALUE_FIELDS;
+import static io.github.jsenml.SenmlResolution.MULTIPLE_VALUE_FIELDS_TEMPLATE;
+import static io.github.jsenml.SenmlResolution.SUM_NOT_FINITE;
+import static io.github.jsenml.SenmlResolution.SUM_NOT_FINITE_TEMPLATE;
+import static io.github.jsenml.SenmlResolution.TIME_NOT_FINITE;
+import static io.github.jsenml.SenmlResolution.TIME_NOT_FINITE_TEMPLATE;
+import static io.github.jsenml.SenmlResolution.VALUE_NOT_FINITE;
+import static io.github.jsenml.SenmlResolution.VALUE_NOT_FINITE_TEMPLATE;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
@@ -710,90 +708,6 @@ class SenmlPackTest {
   }
 
   @Test
-  void givenRegularExtensions_whenResolving_thenKeepsThemOnResolvedRecords() {
-    SenmlPack pack =
-        SenmlPack.of(
-            SenmlRecord.builder()
-                .baseName("dev:")
-                .name("t")
-                .value(1.0)
-                .extension("foo", "bar")
-                .extension("accuracy_", 0.1)
-                .build());
-
-    SenmlRecord resolved = pack.resolve(accepting(NOW, "accuracy_")).getFirst();
-
-    assertThat(resolved.getExtensions().names()).containsExactly("foo", "accuracy_");
-    assertThat(resolved.getExtensions().get("foo")).isEqualTo(SenmlExtension.from("foo", "bar"));
-  }
-
-  @Test
-  void givenOptionalBaseExtension_whenResolving_thenDropsIt() {
-    SenmlPack pack =
-        SenmlPack.of(
-            SenmlRecord.builder()
-                .name("t")
-                .value(1.0)
-                .extension("bfoo", "x")
-                .extension("foo", "y")
-                .build());
-
-    assertThat(pack.resolve(at(NOW)).getFirst().getExtensions().names()).containsExactly("foo");
-  }
-
-  @Test
-  void givenMandatoryExtensionNotAccepted_whenResolving_thenReportsViolation() {
-    SenmlPack pack =
-        SenmlPack.of(
-            SenmlRecord.builder().name("t").value(1.0).extension("foo_", "x").build(),
-            SenmlRecord.builder().name("u").value(1.0).extension("bfoo_", "y").build());
-
-    assertThat(violationsOf(pack))
-        .containsExactly(
-            SenmlViolation.from(
-                0, UNSUPPORTED_EXTENSION, String.format(UNSUPPORTED_EXTENSION_TEMPLATE, "foo_")),
-            SenmlViolation.from(
-                1, UNSUPPORTED_EXTENSION, String.format(UNSUPPORTED_EXTENSION_TEMPLATE, "bfoo_")));
-  }
-
-  @Test
-  void givenDefaultOptions_whenResolvingMandatoryExtensionNotAccepted_thenKeepsIt() {
-    SenmlPack pack =
-        SenmlPack.of(SenmlRecord.builder().name("t").value(1.0).extension("foo_", "x").build());
-
-    assertThat(pack.resolve(at(NOW)).getFirst().getExtensions().names()).containsExactly("foo_");
-  }
-
-  @Test
-  void givenAcceptedMandatoryExtensions_whenResolving_thenKeepsRegularAndDropsBaseOnes() {
-    SenmlPack pack =
-        SenmlPack.of(
-            SenmlRecord.builder()
-                .name("t")
-                .value(1.0)
-                .extension("foo_", "x")
-                .extension("bfoo_", "y")
-                .extension("qux", "z")
-                .build());
-
-    SenmlPack resolved = pack.resolve(accepting(NOW, "foo_", "bfoo_"));
-
-    assertThat(resolved.getFirst().getExtensions().names()).containsExactly("foo_", "qux");
-  }
-
-  @Test
-  void givenAcceptedExtensionsAndNow_whenResolving_thenUsesThemToo() {
-    SenmlPack pack =
-        SenmlPack.of(SenmlRecord.builder().name("t").value(1.0).extension("foo_", "x").build());
-
-    SenmlPack resolved =
-        pack.resolve(SenmlResolveOptions.builder().now(NOW).acceptExtension("foo_").build());
-
-    assertThat(resolved.getFirst().getExtensions().get("foo_"))
-        .isEqualTo(SenmlExtension.from("foo_", "x"));
-  }
-
-  @Test
   void givenBuilder_whenToString_thenListsRecordsAddedSoFar() {
     SenmlPack.Builder builder = SenmlPack.builder().add(A).add(B);
 
@@ -883,8 +797,6 @@ class SenmlPackTest {
     assertThat(SenmlPack.of(resolved.toBuilder().time(null).build()).isResolved()).isFalse();
     assertThat(SenmlPack.of(resolved.toBuilder().time(-5).build()).isResolved()).isFalse();
     assertThat(SenmlPack.of(resolved.toBuilder().baseVersion(10).build()).isResolved()).isFalse();
-    assertThat(SenmlPack.of(resolved.toBuilder().extension("bfoo", 1).build()).isResolved())
-        .isFalse();
   }
 
   @Test
@@ -907,16 +819,10 @@ class SenmlPackTest {
   @Test
   void givenResolvedInvalidPack_whenResolving_thenStillValidates() {
     SenmlPack withoutValue = SenmlPack.of(SenmlRecord.builder().name("a").time(1.7e9).build());
-    SenmlPack withMandatory =
-        SenmlPack.of(
-            SenmlRecord.builder().name("a").value(1).time(1.7e9).extension("foo_", 1).build());
 
     assertThat(withoutValue.isResolved()).isTrue();
     assertThatThrownBy(() -> withoutValue.resolve(strict(NOW)))
         .isInstanceOf(SenmlViolationException.class);
-    assertThatThrownBy(() -> withMandatory.resolve(strict(NOW)))
-        .isInstanceOf(SenmlViolationException.class);
-    assertThat(withMandatory.resolve(accepting(NOW, "foo_"))).isSameAs(withMandatory);
   }
 
   @Test
@@ -1017,8 +923,7 @@ class SenmlPackTest {
         resolved.build().toBuilder().baseTime(1.7e9).build(),
         resolved.build().toBuilder().baseUnit("V").build(),
         resolved.build().toBuilder().baseValue(1).build(),
-        resolved.build().toBuilder().baseSum(1).build(),
-        resolved.build().toBuilder().extension("bfoo", 1).build());
+        resolved.build().toBuilder().baseSum(1).build());
   }
 
   @ParameterizedTest
@@ -1068,17 +973,8 @@ class SenmlPackTest {
     return SenmlResolveOptions.builder()
         .now(now)
         .strictNames(true)
-        .strictExtensions(true)
         .strictSingleValue(true)
         .strictMissingValue(true)
-        .build();
-  }
-
-  private static SenmlResolveOptions accepting(Instant now, String... extensions) {
-    return SenmlResolveOptions.builder()
-        .now(now)
-        .strictExtensions(true)
-        .acceptExtensions(List.of(extensions))
         .build();
   }
 }

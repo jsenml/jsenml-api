@@ -20,7 +20,7 @@ import java.math.BigDecimal;
 import java.math.BigInteger;
 import org.jspecify.annotations.Nullable;
 
-/** Conversions of numbers set on records and extensions. */
+/** Conversions of numbers set on records. */
 final class Numbers {
 
   /**

@@ -16,13 +16,8 @@
 
 package io.github.jsenml;
 
-import static java.util.Collections.unmodifiableSet;
-
 import java.math.BigDecimal;
-import java.util.Arrays;
 import java.util.Base64;
-import java.util.HashSet;
-import java.util.Set;
 
 /**
  * Text format of SenML fields: labels, as defined in <a
@@ -129,8 +124,8 @@ public final class SenmlTextFormat {
   }
 
   /**
-   * Formats octets as unpadded base64url, the representation of the Data Value and of octet
-   * extensions in text representations (RFC 8428, Sections 5 and 7).
+   * Formats octets as unpadded base64url, the representation of the Data Value in text
+   * representations (RFC 8428, Sections 5 and 7).
    *
    * @param bytes octets to format
    * @return base64url text without padding
@@ -139,51 +134,8 @@ public final class SenmlTextFormat {
     return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
   }
 
-  /** Labels registered by RFC 8428, which extensions must not use. */
-  private static final Set<String> REGISTERED_LABELS =
-      unmodifiableSet(
-          new HashSet<>(
-              Arrays.asList(
-                  BASE_NAME,
-                  BASE_TIME,
-                  BASE_UNIT,
-                  BASE_VALUE,
-                  BASE_SUM,
-                  BASE_VERSION,
-                  NAME,
-                  UNIT,
-                  VALUE,
-                  STRING_VALUE,
-                  BOOLEAN_VALUE,
-                  DATA_VALUE,
-                  SUM,
-                  TIME,
-                  UPDATE_TIME)));
-
-  /**
-   * Returns whether given label follows the SenML label syntax, {@code
-   * [A-Za-z0-9][-_:.A-Za-z0-9]*}, see the CDDL of RFC 8428, Section 11.
-   */
-  static boolean isValidLabel(String label) {
-    if (label.isEmpty() || isNonAlphanumeric(label.charAt(0))) {
-      return false;
-    }
-    for (int i = 1; i < label.length(); i++) {
-      char c = label.charAt(i);
-      if (isNonAlphanumeric(c) && c != '-' && c != '_' && c != ':' && c != '.') {
-        return false;
-      }
-    }
-    return true;
-  }
-
   static boolean isNonAlphanumeric(char c) {
     return (c < 'a' || c > 'z') && (c < 'A' || c > 'Z') && (c < '0' || c > '9');
-  }
-
-  /** Returns whether given label is not one of the labels registered by RFC 8428. */
-  static boolean isExtensionLabel(String label) {
-    return !REGISTERED_LABELS.contains(label);
   }
 
   private SenmlTextFormat() {}

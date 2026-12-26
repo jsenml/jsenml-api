@@ -16,35 +16,68 @@
 
 package io.github.jsenml;
 
-import static io.github.jsenml.ResolveErrors.INVALID_NAME;
-import static io.github.jsenml.ResolveErrors.INVALID_NAME_TEMPLATE;
-import static io.github.jsenml.ResolveErrors.MISSING_VALUE;
-import static io.github.jsenml.ResolveErrors.MISSING_VALUE_TEMPLATE;
-import static io.github.jsenml.ResolveErrors.MULTIPLE_VALUE_FIELDS;
-import static io.github.jsenml.ResolveErrors.MULTIPLE_VALUE_FIELDS_TEMPLATE;
-import static io.github.jsenml.ResolveErrors.SUM_NOT_FINITE;
-import static io.github.jsenml.ResolveErrors.SUM_NOT_FINITE_TEMPLATE;
-import static io.github.jsenml.ResolveErrors.TIME_NOT_FINITE;
-import static io.github.jsenml.ResolveErrors.TIME_NOT_FINITE_TEMPLATE;
-import static io.github.jsenml.ResolveErrors.UNSUPPORTED_EXTENSION;
-import static io.github.jsenml.ResolveErrors.UNSUPPORTED_EXTENSION_TEMPLATE;
-import static io.github.jsenml.ResolveErrors.VALUE_NOT_FINITE;
-import static io.github.jsenml.ResolveErrors.VALUE_NOT_FINITE_TEMPLATE;
-
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
 /**
  * One pass of resolving records of a pack, as defined in RFC 8428, Section 4.6. Base fields seen so
  * far are its state, so records are resolved in order, one at a time, and violations of all of them
  * are collected. Not thread-safe; create one per pass.
+ *
+ * <p>The class is public for the codes identifying the SenML rule broken by a {@link
+ * SenmlViolation}, see {@link SenmlViolation#getCode()}. They are strings rather than an enum, so
+ * that new ones can be added without breaking callers.
  */
-final class SenmlResolution {
+public final class SenmlResolution {
+
+  /**
+   * Code of a resolved name that is empty or, with {@link
+   * SenmlResolveOptions.Builder#strictNames(boolean)}, contains invalid characters.
+   */
+  public static final String INVALID_NAME = "invalid_name";
+
+  /**
+   * Code of a record with more than one value field, reported only with {@link
+   * SenmlResolveOptions.Builder#strictSingleValue(boolean)}.
+   */
+  public static final String MULTIPLE_VALUE_FIELDS = "multiple_value_fields";
+
+  /**
+   * Code of a record with neither a value nor a sum, reported only with {@link
+   * SenmlResolveOptions.Builder#strictMissingValue(boolean)}.
+   */
+  public static final String MISSING_VALUE = "missing_value";
+
+  /** Code of a resolved value that is not finite. */
+  public static final String VALUE_NOT_FINITE = "value_not_finite";
+
+  /** Code of a resolved sum that is not finite. */
+  public static final String SUM_NOT_FINITE = "sum_not_finite";
+
+  /** Code of a resolved time that is not finite. */
+  public static final String TIME_NOT_FINITE = "time_not_finite";
+
+  /** Template of the message of {@link #INVALID_NAME}. */
+  static final String INVALID_NAME_TEMPLATE = "resolved name empty or contains invalid characters";
+
+  /** Template of the message of {@link #MULTIPLE_VALUE_FIELDS}. */
+  static final String MULTIPLE_VALUE_FIELDS_TEMPLATE = "more than one value field";
+
+  /** Template of the message of {@link #MISSING_VALUE}. */
+  static final String MISSING_VALUE_TEMPLATE = "no value field (v, vs, vb, vd) and no sum (s)";
+
+  /** Template of the message of {@link #VALUE_NOT_FINITE}. */
+  static final String VALUE_NOT_FINITE_TEMPLATE = "resolved value not finite";
+
+  /** Template of the message of {@link #SUM_NOT_FINITE}. */
+  static final String SUM_NOT_FINITE_TEMPLATE = "resolved sum not finite";
+
+  /** Template of the message of {@link #TIME_NOT_FINITE}. */
+  static final String TIME_NOT_FINITE_TEMPLATE = "resolved time not finite";
 
   /** SenML version defined by RFC 8428, omitted from resolved records. */
   static final long VERSION = 10;
@@ -58,10 +91,8 @@ final class SenmlResolution {
   private double nowSeconds = Double.NaN;
 
   private final boolean strictNames;
-  private final boolean strictExtensions;
   private final boolean strictSingleValue;
   private final boolean strictMissingValue;
-  private final Set<String> extensions;
   private final List<SenmlViolation> violations = new ArrayList<>();
 
   /**
@@ -83,24 +114,18 @@ final class SenmlResolution {
    * @param now instant that relative times are relative to, or {@code null} for the instant at
    *     which the first relative time is resolved
    * @param strictNames whether resolved names that RFC 8428 does not allow are reported
-   * @param strictExtensions whether mandatory extensions that are not accepted are reported
    * @param strictSingleValue whether records with more than one value field are reported
    * @param strictMissingValue whether records without a value field and a sum are reported
-   * @param extensions names of extensions that are mandatory to understand the caller understands
    */
   SenmlResolution(
       @Nullable Instant now,
       boolean strictNames,
-      boolean strictExtensions,
       boolean strictSingleValue,
-      boolean strictMissingValue,
-      Set<String> extensions) {
+      boolean strictMissingValue) {
     this.now = now;
     this.strictNames = strictNames;
-    this.strictExtensions = strictExtensions;
     this.strictSingleValue = strictSingleValue;
     this.strictMissingValue = strictMissingValue;
-    this.extensions = extensions;
   }
 
   /**
@@ -122,7 +147,7 @@ final class SenmlResolution {
 
   /**
    * Returns whether given record is in resolved form: no base fields other than a Base Version
-   * different from {@value #VERSION}, no base extensions and an absolute time.
+   * different from {@value #VERSION} and an absolute time.
    *
    * @param record record to check
    * @return {@code true} if the record is in resolved form
@@ -137,8 +162,7 @@ final class SenmlResolution {
         && record.getBaseSum() == null
         && (version == null || version != VERSION)
         && time != null
-        && time >= RELATIVE_TIME_THRESHOLD
-        && !hasBaseExtension(record);
+        && time >= RELATIVE_TIME_THRESHOLD;
   }
 
   /**
@@ -192,12 +216,9 @@ final class SenmlResolution {
             .sum(requireFinite(sum, SUM_NOT_FINITE, SUM_NOT_FINITE_TEMPLATE))
             .time(requireFinite(time, TIME_NOT_FINITE, TIME_NOT_FINITE_TEMPLATE))
             .updateTime(record.getUpdateTime())
-            .extensions(
-                SenmlExtensions.filter(
-                    record.getExtensions(), extension -> !isBaseExtension(extension)))
             .build();
 
-    validate(record, resolvedRecord);
+    check(resolvedRecord);
     index++;
     return resolvedRecord;
   }
@@ -208,7 +229,7 @@ final class SenmlResolution {
    * @param resolvedRecord next record of a pack in resolved form
    */
   void validate(SenmlRecord resolvedRecord) {
-    validate(resolvedRecord, resolvedRecord);
+    check(resolvedRecord);
     index++;
   }
 
@@ -234,22 +255,8 @@ final class SenmlResolution {
     return nowSeconds;
   }
 
-  /**
-   * Checks mandatory extensions of the original record and the resolved record against RFC 8428,
-   * Sections 4.2, 4.4 and 4.5.1.
-   */
-  private void validate(SenmlRecord record, SenmlRecord resolvedRecord) {
-    if (strictExtensions) {
-      for (String extension : record.getExtensions().names()) {
-        if (SenmlTextFormat.isMandatoryToUnderstand(extension) && !extensions.contains(extension)) {
-          violations.add(
-              SenmlViolation.from(
-                  index,
-                  UNSUPPORTED_EXTENSION,
-                  String.format(UNSUPPORTED_EXTENSION_TEMPLATE, extension)));
-        }
-      }
-    }
+  /** Checks the resolved record against RFC 8428, Sections 4.2 and 4.5.1. */
+  private void check(SenmlRecord resolvedRecord) {
     String name = resolvedRecord.getName();
     if (name == null || name.isEmpty() || (strictNames && !isValidName(name))) {
       violations.add(SenmlViolation.from(index, INVALID_NAME, INVALID_NAME_TEMPLATE));
@@ -315,15 +322,6 @@ final class SenmlResolution {
     return true;
   }
 
-  private static boolean hasBaseExtension(SenmlRecord record) {
-    for (String name : record.getExtensions().names()) {
-      if (isBaseExtension(name)) {
-        return true;
-      }
-    }
-    return false;
-  }
-
   private static int valueFieldCount(SenmlRecord record) {
     int count = 0;
     if (record.getValue() != null) {
@@ -339,11 +337,6 @@ final class SenmlResolution {
       count++;
     }
     return count;
-  }
-
-  /** Labels starting with {@code b} have base semantics, see RFC 8428, Section 12.2. */
-  private static boolean isBaseExtension(String name) {
-    return name.startsWith("b");
   }
 
   /**

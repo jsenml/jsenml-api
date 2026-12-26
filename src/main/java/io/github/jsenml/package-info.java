@@ -16,8 +16,8 @@
 
 /**
  * Framework-agnostic SenML (<a href="https://www.rfc-editor.org/rfc/rfc8428">RFC 8428</a>) model:
- * immutable {@code SenmlPack} and {@code SenmlRecord} with their builders, extensions, resolution
- * and SenML labels.
+ * immutable {@code SenmlPack} and {@code SenmlRecord} with their builders, resolution and SenML
+ * labels.
  *
  * <p>This package has no serialization dependencies.
  */

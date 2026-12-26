@@ -16,10 +16,10 @@
 
 package io.github.jsenml;
 
-import static io.github.jsenml.ResolveErrors.INVALID_NAME;
-import static io.github.jsenml.ResolveErrors.INVALID_NAME_TEMPLATE;
-import static io.github.jsenml.ResolveErrors.MISSING_VALUE;
-import static io.github.jsenml.ResolveErrors.MISSING_VALUE_TEMPLATE;
+import static io.github.jsenml.SenmlResolution.INVALID_NAME;
+import static io.github.jsenml.SenmlResolution.INVALID_NAME_TEMPLATE;
+import static io.github.jsenml.SenmlResolution.MISSING_VALUE;
+import static io.github.jsenml.SenmlResolution.MISSING_VALUE_TEMPLATE;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 

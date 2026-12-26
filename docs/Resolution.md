@@ -50,10 +50,9 @@ SenmlPack resolved = pack.resolve();
 
 ## Time and options
 
-Relative times need "now", names, mandatory extensions and value fields can be validated strictly and the mandatory
-extensions need to be accepted. These are settings of `SenmlResolveOptions`, which `resolve(options)` takes;
-`resolve()` uses the defaults - "now" is the moment of resolving, any non-empty name, any extension and any number of
-value fields, including none, are accepted:
+Relative times need "now", and names and value fields can be validated strictly. These are settings of
+`SenmlResolveOptions`, which `resolve(options)` takes; `resolve()` uses the defaults - "now" is the moment of resolving,
+any non-empty name and any number of value fields, including none, are accepted:
 
 ```java
 SenmlPack resolved =
@@ -61,10 +60,8 @@ SenmlPack resolved =
         SenmlResolveOptions.builder()
             .now(receivedAt)                  // default: the moment of resolving
             .strictNames(true)                // default: any non-empty name is accepted
-            .strictExtensions(true)           // default: any extension is accepted
             .strictSingleValue(true)               // default: any number of value fields is accepted
             .strictMissingValue(true)         // default: a record may have neither a value nor a sum
-            .acceptExtension("accuracy_")     // or .acceptExtensions(names); used by strictExtensions
             .build());
 ```
 
@@ -82,9 +79,7 @@ Every resolved record must have:
 - a name that is not empty (see `strictNames` below for a stricter check);
 - with `strictSingleValue(true)`, at most one value field (`v`, `vs`, `vb`, `vd`);
 - with `strictMissingValue(true)`, a value field, unless it has a sum ([RFC 8428, Section 4.2][rfc-4-2]);
-- finite resolved numbers (adding base fields must not overflow);
-- with `strictExtensions(true)`, no mandatory extensions (ending with `_`) other than the accepted ones, see
-  [Extensions](./Extensions.md).
+- finite resolved numbers (adding base fields must not overflow).
 
 A record made only of base fields (e.g. `{"bn":"urn:dev:ow:10e2073a01080063:","bt":1.320067464e+09}`) has neither a
 value nor a sum (and no Base Value to become one), so with `strictMissingValue(true)` `resolve` rejects it with
@@ -106,7 +101,7 @@ try {
 }
 ```
 
-Codes are string constants of `ResolveErrors`, not an enum, in lower case with underscores (`<violation_name>`). New ones
+Codes are string constants of `SenmlResolution`, not an enum, in lower case with underscores (`<violation_name>`). New ones
 can be added without breaking callers; treat a code you do not know as an unspecific violation:
 
 | Constant                | Code                    | Rule broken                                                                   |
@@ -117,11 +112,10 @@ can be added without breaking callers; treat a code you do not know as an unspec
 | `VALUE_NOT_FINITE`      | `value_not_finite`      | resolved value is not finite                                                  |
 | `SUM_NOT_FINITE`        | `sum_not_finite`        | resolved sum is not finite                                                    |
 | `TIME_NOT_FINITE`       | `time_not_finite`       | resolved time is not finite                                                   |
-| `UNSUPPORTED_EXTENSION` | `unsupported_extension` | mandatory extension that is not accepted (only with `strictExtensions(true)`) |
 
 ```java
-boolean unsupportedExtension = e.getViolations().stream()
-        .anyMatch(v -> v.getCode().equals(ResolveErrors.UNSUPPORTED_EXTENSION));
+boolean missingValue = e.getViolations().stream()
+        .anyMatch(v -> v.getCode().equals(SenmlResolution.MISSING_VALUE));
 ```
 
 The message text may change and the exception message is derived from it, so neither is meant to be parsed.
@@ -140,15 +134,9 @@ come first. Both are stable: records with equal keys keep their order. Sorting i
 form and throws `IllegalStateException` otherwise, as base fields apply to the records following them and reordering
 would change their meaning. In resolved form every record has an absolute time, as a missing one resolves to "now".
 
-## Extensions in resolved records
-
-Regular extensions are kept on each resolved record. Base extensions (names starting with `b`) are not carried over:
-resolved records have no base fields, and how a base extension resolves is defined by the specification introducing
-it. Accepted mandatory base extensions are left to the caller, who reads them from the original pack.
-
 ## Resolved form
 
-`isResolved()` tells whether a pack is already in resolved form: no record has base fields or base extensions, every
+`isResolved()` tells whether a pack is already in resolved form: no record has base fields, every
 record has an absolute time, and a non-default Base Version is present in every record. Resolving such a pack returns it
 as is. Resolved form does not imply validity - only `resolve` validates records - nor chronological order, see
 [Chronological order](#chronological-order).

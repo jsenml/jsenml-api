@@ -20,10 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Instant;
-import java.util.List;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 
 class SenmlResolveOptionsTest {
 
@@ -34,9 +31,7 @@ class SenmlResolveOptionsTest {
     SenmlResolveOptions options = SenmlResolveOptions.defaults();
 
     assertThat(options.getNow()).isNull();
-    assertThat(options.getAcceptedExtensions()).isEmpty();
     assertThat(options.isStrictNames()).isFalse();
-    assertThat(options.isStrictExtensions()).isFalse();
     assertThat(options.isStrictSingleValue()).isFalse();
     assertThat(options.isStrictMissingValue()).isFalse();
     assertThat(SenmlResolveOptions.builder().build()).isEqualTo(options);
@@ -58,19 +53,6 @@ class SenmlResolveOptionsTest {
                 .strictNames(false)
                 .build()
                 .isStrictNames())
-        .isFalse();
-  }
-
-  @Test
-  void givenStrictExtensions_whenBuilding_thenKeepsIt() {
-    assertThat(SenmlResolveOptions.builder().strictExtensions(true).build().isStrictExtensions())
-        .isTrue();
-    assertThat(
-            SenmlResolveOptions.builder()
-                .strictExtensions(true)
-                .strictExtensions(false)
-                .build()
-                .isStrictExtensions())
         .isFalse();
   }
 
@@ -102,29 +84,6 @@ class SenmlResolveOptionsTest {
   }
 
   @Test
-  void givenExtensions_whenAccepting_thenKeepsThemInOrderWithoutDuplicates() {
-    SenmlResolveOptions options =
-        SenmlResolveOptions.builder()
-            .acceptExtension("b_")
-            .acceptExtensions(List.of("a_", "b_"))
-            .build();
-
-    assertThat(options.getAcceptedExtensions()).containsExactly("b_", "a_");
-    assertThatThrownBy(() -> options.getAcceptedExtensions().add("c_"))
-        .isInstanceOf(UnsupportedOperationException.class);
-  }
-
-  @ParameterizedTest
-  @ValueSource(strings = {"foo", "-foo_", "n", "a b_", ""})
-  void givenInvalidExtension_whenAccepting_thenThrows(String name) {
-    assertThatThrownBy(() -> SenmlResolveOptions.builder().acceptExtension(name))
-        .isInstanceOf(IllegalArgumentException.class)
-        .hasMessageContaining("'" + name + "'");
-    assertThatThrownBy(() -> SenmlResolveOptions.builder().acceptExtensions(List.of("ok_", name)))
-        .isInstanceOf(IllegalArgumentException.class);
-  }
-
-  @Test
   void givenNull_whenSettingNow_thenThrows() {
     SenmlResolveOptions.Builder builder = SenmlResolveOptions.builder();
 
@@ -133,82 +92,39 @@ class SenmlResolveOptionsTest {
 
   @Test
   void givenSameSettings_whenComparing_thenAreEqual() {
-    SenmlResolveOptions options =
-        SenmlResolveOptions.builder().now(NOW).acceptExtension("a_").build();
-    SenmlResolveOptions same = SenmlResolveOptions.builder().acceptExtension("a_").now(NOW).build();
+    SenmlResolveOptions options = SenmlResolveOptions.builder().now(NOW).strictNames(true).build();
+    SenmlResolveOptions same = SenmlResolveOptions.builder().strictNames(true).now(NOW).build();
 
     assertThat(same).isEqualTo(options).hasSameHashCodeAs(options);
     assertThat(SenmlResolveOptions.builder().now(NOW).build()).isNotEqualTo(options);
-    assertThat(SenmlResolveOptions.builder().acceptExtension("a_").build()).isNotEqualTo(options);
-    assertThat(
-            SenmlResolveOptions.builder().now(NOW).acceptExtension("a_").strictNames(true).build())
-        .isNotEqualTo(options);
+    assertThat(SenmlResolveOptions.builder().strictNames(true).build()).isNotEqualTo(options);
     assertThat(
             SenmlResolveOptions.builder()
                 .now(NOW)
-                .acceptExtension("a_")
-                .strictExtensions(true)
-                .build())
-        .isNotEqualTo(options);
-    assertThat(
-            SenmlResolveOptions.builder()
-                .now(NOW)
-                .acceptExtension("a_")
+                .strictNames(true)
                 .strictSingleValue(true)
                 .build())
         .isNotEqualTo(options);
     assertThat(
             SenmlResolveOptions.builder()
                 .now(NOW)
-                .acceptExtension("a_")
+                .strictNames(true)
                 .strictMissingValue(true)
                 .build())
         .isNotEqualTo(options);
-    assertThat(SenmlResolveOptions.builder().now(Instant.EPOCH).acceptExtension("a_").build())
+    assertThat(SenmlResolveOptions.builder().now(Instant.EPOCH).strictNames(true).build())
         .isNotEqualTo(options);
   }
 
   @Test
-  void givenBuilder_whenBuildingTwice_thenOptionsDoNotShareState() {
-    SenmlResolveOptions.Builder builder = SenmlResolveOptions.builder().acceptExtension("a_");
-    SenmlResolveOptions first = builder.build();
-
-    SenmlResolveOptions second = builder.acceptExtension("b_").build();
-
-    assertThat(first.getAcceptedExtensions()).containsExactly("a_");
-    assertThat(second.getAcceptedExtensions()).containsExactly("a_", "b_");
-  }
-
-  @Test
-  void givenOptions_whenToString_thenShowsInstantStrictFlagsAndExtensions() {
-    SenmlResolveOptions options =
-        SenmlResolveOptions.builder().now(NOW).acceptExtension("a_").build();
+  void givenOptions_whenToString_thenShowsInstantAndStrictFlags() {
+    SenmlResolveOptions options = SenmlResolveOptions.builder().now(NOW).build();
 
     assertThat(options)
         .hasToString(
             "SenmlResolveOptions[now=2026-01-01T00:00:00Z, strictNames=false,"
-                + " strictExtensions=false, strictSingleValue=false, strictMissingValue=false, acceptedExtensions=[a_]]");
+                + " strictSingleValue=false, strictMissingValue=false]");
     assertThat(options).isNotEqualTo("options");
-  }
-
-  @Test
-  void givenOptions_whenResolving_thenUsesTheirInstantAndAcceptedExtensions() {
-    SenmlPack pack =
-        SenmlPack.of(
-            SenmlRecord.builder().name("a").value(1).time(-60).extension("foo_", "x").build());
-
-    SenmlPack resolved =
-        pack.resolve(
-            SenmlResolveOptions.builder()
-                .now(NOW)
-                .strictExtensions(true)
-                .acceptExtension("foo_")
-                .build());
-
-    assertThat(resolved.getFirst().getTime()).isEqualTo(NOW.getEpochSecond() - 60.0);
-    assertThatThrownBy(() ->
-            pack.resolve(SenmlResolveOptions.builder().now(NOW).strictExtensions(true).build()))
-        .isInstanceOf(SenmlViolationException.class);
   }
 
   @SuppressWarnings("NullAway")

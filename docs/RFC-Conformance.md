@@ -18,13 +18,8 @@ The RFC can be read differently here, or leaves the behavior open.
   `resolve` gives a record with a Base Value in effect and no value field of its own that Base Value as `v`, also when
   the record only has a sum. A record with `vs`, `vb` or `vd` gets no `v`, as the RFC would give it two value fields.
   See [ADR 3][adr-3]. Base Sum follows the RFC literally.
-- **Base extensions are dropped by `resolve`** (Section 4.6). Their resolution is left to the specifications defining
-  them, so they are not carried over, including accepted mandatory ones. See [Resolution](./Resolution.md).
 - **Additions are done in decimal** (Section 4.1). `resolve` adds base fields in decimal and rounds once, so `0.1 + 0.2`
   is `0.3`. Another implementation adding `double` values may differ in the last digits.
-- **Mandatory extensions are checked by `resolve`** (Section 4.4). The model keeps them, as it cannot know which ones
-  the application understands. An application that never resolves never gets the required error. See
-  [Extensions](./Extensions.md).
 - **Validation is left to `resolve`** (Sections 4.2 and 4.5.1). Builders accept any combination of fields, so any
   received pack can be represented, e.g. one with an invalid name or two value fields.
 
@@ -40,7 +35,6 @@ The RFC can be read differently here, or leaves the behavior open.
 - **Empty packs** (Section 11). The informative CDDL requires at least one record, but empty packs can be built and
   resolved.
 - **Padded Data Value** (Section 5). Padding must be omitted, but `SenmlRecord.Builder.dataValue(String)` accepts it.
-- **Label `b`** (Section 11). The CDDL requires base labels to be longer, but it is a valid extension name.
 
 ## Not implemented
 

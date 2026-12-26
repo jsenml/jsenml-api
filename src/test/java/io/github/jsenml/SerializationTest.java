@@ -44,10 +44,6 @@ class SerializationTest {
           .updateTime(60)
           .value(120.1)
           .sum(3.5)
-          .extension("foo", "bar")
-          .extension("accuracy", 0.1)
-          .extension("ok", true)
-          .extension("raw", DataValue.wrap(new byte[] {1, 2, 3}))
           .build();
 
   private static final SenmlPack PACK =
@@ -88,23 +84,6 @@ class SerializationTest {
   }
 
   @Test
-  void givenExtensions_whenSerializingAndDeserializing_thenEqualsOriginalWithOwnBytes()
-      throws Exception {
-    SenmlExtensions deserialized = roundTrip(RECORD.getExtensions());
-
-    assertThat(deserialized).isEqualTo(RECORD.getExtensions());
-    assertThat(deserialized.names()).containsExactly("foo", "accuracy", "ok", "raw");
-  }
-
-  @Test
-  void givenDeserializedExtensions_whenModifyingNames_thenThrows() throws Exception {
-    SenmlExtensions deserialized = roundTrip(RECORD.getExtensions());
-
-    assertThatThrownBy(() -> deserialized.names().add("x"))
-        .isInstanceOf(UnsupportedOperationException.class);
-  }
-
-  @Test
   void givenDataValue_whenSerializingAndDeserializing_thenEqualsOriginal() throws Exception {
     DataValue value = DataValue.wrap(new byte[] {1, 2, 3});
 
@@ -113,21 +92,17 @@ class SerializationTest {
   }
 
   @Test
-  void givenEmptyPackAndExtensions_whenSerializingAndDeserializing_thenEqualsEmpty()
-      throws Exception {
+  void givenEmptyPack_whenSerializingAndDeserializing_thenEqualsEmpty() throws Exception {
     assertThat(roundTrip(SenmlPack.of())).isEqualTo(SenmlPack.of());
-    assertThat(roundTrip(SenmlExtensions.empty())).isEqualTo(SenmlExtensions.empty());
   }
 
   @Test
   void givenBuilders_whenSerializingAndDeserializing_thenBuildEqualObjects() throws Exception {
     SenmlRecord.Builder recordBuilder = RECORD.toBuilder();
     SenmlPack.Builder packBuilder = SenmlPack.builder().addAll(PACK);
-    SenmlExtensions.Builder extensionsBuilder = RECORD.getExtensions().toBuilder();
 
     assertThat(roundTrip(recordBuilder).build()).isEqualTo(RECORD);
     assertThat(roundTrip(packBuilder).build()).isEqualTo(PACK);
-    assertThat(roundTrip(extensionsBuilder).build()).isEqualTo(RECORD.getExtensions());
   }
 
   @Test
@@ -136,10 +111,8 @@ class SerializationTest {
         SenmlResolveOptions.builder()
             .now(NOW)
             .strictNames(true)
-            .strictExtensions(true)
             .strictSingleValue(true)
             .strictMissingValue(true)
-            .acceptExtension("foo_")
             .build();
 
     assertThat(roundTrip(options)).isEqualTo(options);
@@ -149,11 +122,9 @@ class SerializationTest {
                     SenmlResolveOptions.builder()
                         .now(NOW)
                         .strictNames(true)
-                        .strictExtensions(true)
                         .strictSingleValue(true)
                         .strictMissingValue(true)
-                        .strictMissingValue(true)
-                        .acceptExtension("foo_"))
+                        .strictMissingValue(true))
                 .build())
         .isEqualTo(options);
   }

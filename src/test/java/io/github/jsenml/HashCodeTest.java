@@ -36,8 +36,6 @@ class HashCodeTest {
         .name("voltage")
         .unit("V")
         .value(120.1)
-        .extension("accuracy", 0.1)
-        .extension("raw", DataValue.wrap(new byte[] {1, 2, 3}))
         .build();
   }
 

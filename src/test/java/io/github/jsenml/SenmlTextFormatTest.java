@@ -90,31 +90,4 @@ class SenmlTextFormatTest {
       String label) {
     assertThat(SenmlTextFormat.isMandatoryToUnderstand(label)).isFalse();
   }
-
-  @ParameterizedTest
-  @ValueSource(strings = {"a", "A", "0", "foo", "a-b", "a_b", "a:b", "a.b", "9x-_:.Z", "foo_"})
-  void givenLabelFollowingSyntax_whenCheckingValidLabel_thenReturnsTrue(String label) {
-    assertThat(SenmlTextFormat.isValidLabel(label)).isTrue();
-  }
-
-  @ParameterizedTest
-  @ValueSource(strings = {"", "-a", "_a", ":a", ".a", "a b", "a/b", "ż", "a\n", "a,b"})
-  void givenLabelBreakingSyntax_whenCheckingValidLabel_thenReturnsFalse(String label) {
-    assertThat(SenmlTextFormat.isValidLabel(label)).isFalse();
-  }
-
-  @ParameterizedTest
-  @ValueSource(
-      strings = {
-        "bn", "bt", "bu", "bv", "bs", "bver", "n", "u", "v", "vs", "vb", "vd", "s", "t", "ut"
-      })
-  void givenRegisteredLabel_whenCheckingExtensionLabel_thenReturnsFalse(String label) {
-    assertThat(SenmlTextFormat.isExtensionLabel(label)).isFalse();
-  }
-
-  @ParameterizedTest
-  @ValueSource(strings = {"foo", "x", "BN", "N", "bn_", "vv", "bfoo", "foo_", ""})
-  void givenUnregisteredLabel_whenCheckingExtensionLabel_thenReturnsTrue(String label) {
-    assertThat(SenmlTextFormat.isExtensionLabel(label)).isTrue();
-  }
 }

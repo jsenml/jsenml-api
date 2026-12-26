@@ -9,7 +9,6 @@ resolution and validation. It depends on JSpecify only and contains no serializa
 ## Contents
 
 - [Model](./Model.md) - packs, records, fields, builders and immutability.
-- [Extensions](./Extensions.md) - fields not defined by RFC 8428, including ones mandatory to understand.
 - [Resolution](./Resolution.md) - base fields, relative times, validation and violations.
 - [RFC Conformance](./RFC-Conformance.md) - where JSenML differs from RFC 8428.
 - [Development](./Development.md) - building, conventions, CI and these docs.
