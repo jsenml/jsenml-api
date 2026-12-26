@@ -40,8 +40,8 @@ public final class SenmlViolation implements Serializable {
 
   private SenmlViolation(int recordIndex, String code, String message) {
     this.recordIndex = recordIndex;
-    this.code = Objects.requireNonNull(code, "code");
-    this.message = Objects.requireNonNull(message, "message");
+    this.code = code;
+    this.message = message;
   }
 
   /**
@@ -53,6 +53,8 @@ public final class SenmlViolation implements Serializable {
    * @return new violation
    */
   public static SenmlViolation from(int recordIndex, String code, String message) {
+    Objects.requireNonNull(code, "'code' must not be null");
+    Objects.requireNonNull(message, "'message' must not be null");
     return new SenmlViolation(recordIndex, code, message);
   }
 

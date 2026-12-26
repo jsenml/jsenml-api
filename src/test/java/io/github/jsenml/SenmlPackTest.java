@@ -213,7 +213,7 @@ class SenmlPackTest {
 
     assertThatThrownBy(() -> builder.addAll(Arrays.asList(A, null, B)))
         .isInstanceOf(NullPointerException.class)
-        .hasMessage("record");
+        .hasMessage("'record' must not be null");
     assertThat(builder.build()).isEqualTo(SenmlPack.of(A));
   }
 
@@ -724,7 +724,7 @@ class SenmlPackTest {
     SenmlRecord resolved = pack.resolve(accepting(NOW, "accuracy_")).getFirst();
 
     assertThat(resolved.getExtensions().names()).containsExactly("foo", "accuracy_");
-    assertThat(resolved.getExtensions().getString("foo")).isEqualTo("bar");
+    assertThat(resolved.getExtensions().get("foo")).isEqualTo(SenmlExtension.from("foo", "bar"));
   }
 
   @Test
@@ -789,7 +789,8 @@ class SenmlPackTest {
     SenmlPack resolved =
         pack.resolve(SenmlResolveOptions.builder().now(NOW).acceptExtension("foo_").build());
 
-    assertThat(resolved.getFirst().getExtensions().getString("foo_")).isEqualTo("x");
+    assertThat(resolved.getFirst().getExtensions().get("foo_"))
+        .isEqualTo(SenmlExtension.from("foo_", "x"));
   }
 
   @Test

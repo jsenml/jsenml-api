@@ -39,7 +39,7 @@ final class Immutables {
    * @throws NullPointerException if the element is {@code null}
    */
   static <T> List<T> listOf(T e1) {
-    Objects.requireNonNull(e1, "e1");
+    Objects.requireNonNull(e1, "'e1' must not be null");
     List<T> copy = new ArrayList<>(1);
     copy.add(e1);
     return unmodifiableList(copy);
@@ -55,8 +55,8 @@ final class Immutables {
    * @throws NullPointerException if any element is {@code null}
    */
   static <T> List<T> listOf(T e1, T e2) {
-    Objects.requireNonNull(e1, "e1");
-    Objects.requireNonNull(e2, "e2");
+    Objects.requireNonNull(e1, "'e1' must not be null");
+    Objects.requireNonNull(e2, "'e2' must not be null");
     List<T> copy = new ArrayList<>(2);
     copy.add(e1);
     copy.add(e2);
@@ -74,9 +74,9 @@ final class Immutables {
    * @throws NullPointerException if any element is {@code null}
    */
   static <T> List<T> listOf(T e1, T e2, T e3) {
-    Objects.requireNonNull(e1, "e1");
-    Objects.requireNonNull(e2, "e2");
-    Objects.requireNonNull(e3, "e3");
+    Objects.requireNonNull(e1, "'e1' must not be null");
+    Objects.requireNonNull(e2, "'e2' must not be null");
+    Objects.requireNonNull(e3, "'e3' must not be null");
     List<T> copy = new ArrayList<>(3);
     copy.add(e1);
     copy.add(e2);
@@ -96,10 +96,10 @@ final class Immutables {
    * @throws NullPointerException if any element is {@code null}
    */
   static <T> List<T> listOf(T e1, T e2, T e3, T e4) {
-    Objects.requireNonNull(e1, "e1");
-    Objects.requireNonNull(e2, "e2");
-    Objects.requireNonNull(e3, "e3");
-    Objects.requireNonNull(e4, "e4");
+    Objects.requireNonNull(e1, "'e1' must not be null");
+    Objects.requireNonNull(e2, "'e2' must not be null");
+    Objects.requireNonNull(e3, "'e3' must not be null");
+    Objects.requireNonNull(e4, "'e4' must not be null");
     List<T> copy = new ArrayList<>(4);
     copy.add(e1);
     copy.add(e2);
@@ -121,11 +121,11 @@ final class Immutables {
    * @throws NullPointerException if any element is {@code null}
    */
   static <T> List<T> listOf(T e1, T e2, T e3, T e4, T e5) {
-    Objects.requireNonNull(e1, "e1");
-    Objects.requireNonNull(e2, "e2");
-    Objects.requireNonNull(e3, "e3");
-    Objects.requireNonNull(e4, "e4");
-    Objects.requireNonNull(e5, "e5");
+    Objects.requireNonNull(e1, "'e1' must not be null");
+    Objects.requireNonNull(e2, "'e2' must not be null");
+    Objects.requireNonNull(e3, "'e3' must not be null");
+    Objects.requireNonNull(e4, "'e4' must not be null");
+    Objects.requireNonNull(e5, "'e5' must not be null");
     List<T> copy = new ArrayList<>(5);
     copy.add(e1);
     copy.add(e2);
@@ -149,12 +149,12 @@ final class Immutables {
    * @throws NullPointerException if any element is {@code null}
    */
   static <T> List<T> listOf(T e1, T e2, T e3, T e4, T e5, T e6) {
-    Objects.requireNonNull(e1, "e1");
-    Objects.requireNonNull(e2, "e2");
-    Objects.requireNonNull(e3, "e3");
-    Objects.requireNonNull(e4, "e4");
-    Objects.requireNonNull(e5, "e5");
-    Objects.requireNonNull(e6, "e6");
+    Objects.requireNonNull(e1, "'e1' must not be null");
+    Objects.requireNonNull(e2, "'e2' must not be null");
+    Objects.requireNonNull(e3, "'e3' must not be null");
+    Objects.requireNonNull(e4, "'e4' must not be null");
+    Objects.requireNonNull(e5, "'e5' must not be null");
+    Objects.requireNonNull(e6, "'e6' must not be null");
     List<T> copy = new ArrayList<>(6);
     copy.add(e1);
     copy.add(e2);
@@ -180,13 +180,13 @@ final class Immutables {
    * @throws NullPointerException if any element is {@code null}
    */
   static <T> List<T> listOf(T e1, T e2, T e3, T e4, T e5, T e6, T e7) {
-    Objects.requireNonNull(e1, "e1");
-    Objects.requireNonNull(e2, "e2");
-    Objects.requireNonNull(e3, "e3");
-    Objects.requireNonNull(e4, "e4");
-    Objects.requireNonNull(e5, "e5");
-    Objects.requireNonNull(e6, "e6");
-    Objects.requireNonNull(e7, "e7");
+    Objects.requireNonNull(e1, "'e1' must not be null");
+    Objects.requireNonNull(e2, "'e2' must not be null");
+    Objects.requireNonNull(e3, "'e3' must not be null");
+    Objects.requireNonNull(e4, "'e4' must not be null");
+    Objects.requireNonNull(e5, "'e5' must not be null");
+    Objects.requireNonNull(e6, "'e6' must not be null");
+    Objects.requireNonNull(e7, "'e7' must not be null");
     List<T> copy = new ArrayList<>(7);
     copy.add(e1);
     copy.add(e2);
@@ -214,14 +214,14 @@ final class Immutables {
    * @throws NullPointerException if any element is {@code null}
    */
   static <T> List<T> listOf(T e1, T e2, T e3, T e4, T e5, T e6, T e7, T e8) {
-    Objects.requireNonNull(e1, "e1");
-    Objects.requireNonNull(e2, "e2");
-    Objects.requireNonNull(e3, "e3");
-    Objects.requireNonNull(e4, "e4");
-    Objects.requireNonNull(e5, "e5");
-    Objects.requireNonNull(e6, "e6");
-    Objects.requireNonNull(e7, "e7");
-    Objects.requireNonNull(e8, "e8");
+    Objects.requireNonNull(e1, "'e1' must not be null");
+    Objects.requireNonNull(e2, "'e2' must not be null");
+    Objects.requireNonNull(e3, "'e3' must not be null");
+    Objects.requireNonNull(e4, "'e4' must not be null");
+    Objects.requireNonNull(e5, "'e5' must not be null");
+    Objects.requireNonNull(e6, "'e6' must not be null");
+    Objects.requireNonNull(e7, "'e7' must not be null");
+    Objects.requireNonNull(e8, "'e8' must not be null");
     List<T> copy = new ArrayList<>(8);
     copy.add(e1);
     copy.add(e2);
@@ -251,15 +251,15 @@ final class Immutables {
    * @throws NullPointerException if any element is {@code null}
    */
   static <T> List<T> listOf(T e1, T e2, T e3, T e4, T e5, T e6, T e7, T e8, T e9) {
-    Objects.requireNonNull(e1, "e1");
-    Objects.requireNonNull(e2, "e2");
-    Objects.requireNonNull(e3, "e3");
-    Objects.requireNonNull(e4, "e4");
-    Objects.requireNonNull(e5, "e5");
-    Objects.requireNonNull(e6, "e6");
-    Objects.requireNonNull(e7, "e7");
-    Objects.requireNonNull(e8, "e8");
-    Objects.requireNonNull(e9, "e9");
+    Objects.requireNonNull(e1, "'e1' must not be null");
+    Objects.requireNonNull(e2, "'e2' must not be null");
+    Objects.requireNonNull(e3, "'e3' must not be null");
+    Objects.requireNonNull(e4, "'e4' must not be null");
+    Objects.requireNonNull(e5, "'e5' must not be null");
+    Objects.requireNonNull(e6, "'e6' must not be null");
+    Objects.requireNonNull(e7, "'e7' must not be null");
+    Objects.requireNonNull(e8, "'e8' must not be null");
+    Objects.requireNonNull(e9, "'e9' must not be null");
     List<T> copy = new ArrayList<>(9);
     copy.add(e1);
     copy.add(e2);
@@ -291,16 +291,16 @@ final class Immutables {
    * @throws NullPointerException if any element is {@code null}
    */
   static <T> List<T> listOf(T e1, T e2, T e3, T e4, T e5, T e6, T e7, T e8, T e9, T e10) {
-    Objects.requireNonNull(e1, "e1");
-    Objects.requireNonNull(e2, "e2");
-    Objects.requireNonNull(e3, "e3");
-    Objects.requireNonNull(e4, "e4");
-    Objects.requireNonNull(e5, "e5");
-    Objects.requireNonNull(e6, "e6");
-    Objects.requireNonNull(e7, "e7");
-    Objects.requireNonNull(e8, "e8");
-    Objects.requireNonNull(e9, "e9");
-    Objects.requireNonNull(e10, "e10");
+    Objects.requireNonNull(e1, "'e1' must not be null");
+    Objects.requireNonNull(e2, "'e2' must not be null");
+    Objects.requireNonNull(e3, "'e3' must not be null");
+    Objects.requireNonNull(e4, "'e4' must not be null");
+    Objects.requireNonNull(e5, "'e5' must not be null");
+    Objects.requireNonNull(e6, "'e6' must not be null");
+    Objects.requireNonNull(e7, "'e7' must not be null");
+    Objects.requireNonNull(e8, "'e8' must not be null");
+    Objects.requireNonNull(e9, "'e9' must not be null");
+    Objects.requireNonNull(e10, "'e10' must not be null");
     List<T> copy = new ArrayList<>(10);
     copy.add(e1);
     copy.add(e2);
@@ -330,7 +330,9 @@ final class Immutables {
     }
     List<T> copy = new ArrayList<>(elements.length);
     for (int i = 0; i < elements.length; i++) {
-      copy.add(requireElement(elements[i], i));
+      int pos = i;
+      copy.add(
+          Objects.requireNonNull(elements[i], () -> "'elements[" + pos + "]' must not be null"));
     }
     return unmodifiableList(copy);
   }
@@ -351,13 +353,10 @@ final class Immutables {
     List<T> copy = new ArrayList<>(elements.size());
     int index = 0;
     for (T element : elements) {
-      copy.add(requireElement(element, index++));
+      int pos = index++;
+      copy.add(Objects.requireNonNull(element, () -> "'elements[" + pos + "]' must not be null"));
     }
     return unmodifiableList(copy);
-  }
-
-  private static <T> T requireElement(T element, int index) {
-    return Objects.requireNonNull(element, () -> "elements[" + index + "]");
   }
 
   private Immutables() {}

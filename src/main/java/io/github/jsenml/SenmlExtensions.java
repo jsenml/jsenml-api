@@ -17,13 +17,20 @@
 package io.github.jsenml;
 
 import java.io.Serializable;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.Spliterator;
+import java.util.Spliterators;
 import java.util.StringJoiner;
 import java.util.function.Predicate;
+import java.util.stream.Stream;
+import java.util.stream.StreamSupport;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -33,14 +40,14 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>Values are scalars only: {@code String}, finite number ({@code Double}), {@code Boolean} or
  * octets ({@link DataValue}). Names follow the SenML label syntax and must not collide with
- * registered labels (see {@link #isValidName(String)}). Names ending with {@code _} denote
- * extensions that are mandatory to understand; names starting with {@code b} denote base
+ * registered labels (see {@link SenmlExtension#isValidName(String)}). Names ending with {@code _}
+ * denote extensions that are mandatory to understand; names starting with {@code b} denote base
  * extensions.
  *
  * <p>Use {@link SenmlRecord.Builder#extension(String, String)} and its overloads, or {@link
  * #builder()}, to create instances.
  */
-public final class SenmlExtensions implements Serializable {
+public final class SenmlExtensions implements Iterable<SenmlExtension>, Serializable {
 
   private static final long serialVersionUID = 1L;
 
@@ -48,12 +55,12 @@ public final class SenmlExtensions implements Serializable {
   private static final SenmlExtensions EMPTY = new SenmlExtensions(Collections.emptyMap());
 
   /**
-   * Extension values by name, in insertion order. Always unmodifiable, as {@link #names()} relies
-   * on.
+   * Extensions by name, in insertion order. Always unmodifiable, as {@link #names()} and {@link
+   * #iterator()} rely on.
    */
-  private final Map<String, Object> values;
+  private final Map<String, SenmlExtension> values;
 
-  private SenmlExtensions(Map<String, Object> values) {
+  private SenmlExtensions(Map<String, SenmlExtension> values) {
     this.values = values;
   }
 
@@ -73,17 +80,6 @@ public final class SenmlExtensions implements Serializable {
    */
   public static SenmlExtensions.Builder builder() {
     return new SenmlExtensions.Builder();
-  }
-
-  /**
-   * Returns whether given name can be used for an extension field: it must follow the SenML label
-   * syntax ({@code [A-Za-z0-9][-_:.A-Za-z0-9]*}) and must not be a label registered by RFC 8428.
-   *
-   * @param name name to check
-   * @return {@code true} if the name is a valid extension name
-   */
-  public static boolean isValidName(String name) {
-    return SenmlTextFormat.isValidLabel(name) && SenmlTextFormat.isExtensionLabel(name);
   }
 
   /**
@@ -133,75 +129,22 @@ public final class SenmlExtensions implements Serializable {
   }
 
   /**
-   * Returns value of given extension, as {@code String}, {@code Double}, {@code Boolean} or {@link
-   * DataValue}.
+   * Returns the extensions as a list.
+   *
+   * @return unmodifiable list of the extensions
+   */
+  public List<SenmlExtension> toList() {
+    return Collections.unmodifiableList(new ArrayList<>(values.values()));
+  }
+
+  /**
+   * Returns extension of given name.
    *
    * @param name extension name
-   * @return value or {@code null} if absent
+   * @return extension or {@code null} if absent
    */
-  public @Nullable Object get(String name) {
+  public @Nullable SenmlExtension get(String name) {
     return values.get(name);
-  }
-
-  /**
-   * Returns value of given string extension.
-   *
-   * @param name extension name
-   * @return value or {@code null} if absent
-   * @throws IllegalStateException if the extension is present but not a string
-   */
-  public @Nullable String getString(String name) {
-    return typed(name, String.class);
-  }
-
-  /**
-   * Returns value of given numeric extension.
-   *
-   * @param name extension name
-   * @return value or {@code null} if absent
-   * @throws IllegalStateException if the extension is present but not a number
-   */
-  public @Nullable Double getNumber(String name) {
-    return typed(name, Double.class);
-  }
-
-  /**
-   * Returns value of given boolean extension.
-   *
-   * @param name extension name
-   * @return value or {@code null} if absent
-   * @throws IllegalStateException if the extension is present but not a boolean
-   */
-  public @Nullable Boolean getBoolean(String name) {
-    return typed(name, Boolean.class);
-  }
-
-  /**
-   * Returns value of given octets extension.
-   *
-   * @param name extension name
-   * @return value or {@code null} if absent
-   * @throws IllegalStateException if the extension is present but not octets
-   */
-  public @Nullable DataValue getDataValue(String name) {
-    return typed(name, DataValue.class);
-  }
-
-  private <T> @Nullable T typed(String name, Class<T> type) {
-    Object value = values.get(name);
-    if (value == null) {
-      return null;
-    }
-    if (!type.isInstance(value)) {
-      throw new IllegalStateException(
-          "Extension '"
-              + name
-              + "' is "
-              + value.getClass().getSimpleName()
-              + ", not "
-              + type.getSimpleName());
-    }
-    return type.cast(value);
   }
 
   /**
@@ -220,15 +163,7 @@ public final class SenmlExtensions implements Serializable {
       return false;
     }
     SenmlExtensions other = (SenmlExtensions) obj;
-    if (values.size() != other.size()) {
-      return false;
-    }
-    for (Map.Entry<String, Object> entry : values.entrySet()) {
-      if (!entry.getValue().equals(other.values.get(entry.getKey()))) {
-        return false;
-      }
-    }
-    return true;
+    return values.equals(other.values);
   }
 
   /**
@@ -238,11 +173,7 @@ public final class SenmlExtensions implements Serializable {
    */
   @Override
   public int hashCode() {
-    int hash = 0;
-    for (Map.Entry<String, Object> entry : values.entrySet()) {
-      hash += entry.getKey().hashCode() ^ entry.getValue().hashCode();
-    }
-    return hash;
+    return values.hashCode();
   }
 
   /**
@@ -256,13 +187,44 @@ public final class SenmlExtensions implements Serializable {
   }
 
   /**
+   * Returns an iterator over the extensions. It does not support removal.
+   *
+   * @return iterator over the extensions
+   */
+  @Override
+  public Iterator<SenmlExtension> iterator() {
+    return values.values().iterator();
+  }
+
+  /**
+   * Returns a spliterator over the extensions.
+   *
+   * @return immutable spliterator over the extensions
+   */
+  @Override
+  public Spliterator<SenmlExtension> spliterator() {
+    return Spliterators.spliterator(
+        values.values(), Spliterator.DISTINCT | Spliterator.IMMUTABLE | Spliterator.NONNULL);
+  }
+
+  /**
+   * Returns a sequential stream of the extensions.
+   *
+   * @return stream of the extensions
+   */
+  public Stream<SenmlExtension> stream() {
+    return StreamSupport.stream(spliterator(), false);
+  }
+
+  /**
    * Returns extensions whose names match given predicate, in the same order.
    *
+   * @param extensions extensions to filter
    * @param filter predicate on extension names
    * @return matching extensions
    */
   static SenmlExtensions filter(SenmlExtensions extensions, Predicate<String> filter) {
-    Map<String, Object> matching = new LinkedHashMap<>();
+    Map<String, SenmlExtension> matching = new LinkedHashMap<>();
     extensions.values.forEach((name, value) -> {
       if (filter.test(name)) {
         matching.put(name, value);
@@ -273,7 +235,7 @@ public final class SenmlExtensions implements Serializable {
 
   private String toString(String label) {
     StringJoiner joiner = new StringJoiner(", ", label + "[", "]");
-    values.forEach((name, value) -> joiner.add(name + "=" + value));
+    values.forEach((name, extension) -> joiner.add(name + "=" + extension.getValue()));
     return joiner.toString();
   }
 
@@ -287,68 +249,76 @@ public final class SenmlExtensions implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
-    /** Extension values set so far, by name, in insertion order. */
-    private final Map<String, Object> values;
+    /** Extensions set so far, by name, in insertion order. */
+    private final Map<String, SenmlExtension> values;
 
     private Builder() {
       this.values = new LinkedHashMap<>();
     }
 
-    private Builder(Map<String, Object> values) {
+    private Builder(Map<String, SenmlExtension> values) {
       this.values = new LinkedHashMap<>(values);
     }
 
     /**
      * Sets a string extension, replacing any previous value of given name.
      *
-     * @param name extension name, see {@link SenmlExtensions#isValidName(String)}
+     * @param name extension name, see {@link SenmlExtension#isValidName(String)}
      * @param value value
      * @return this builder
      * @throws IllegalArgumentException if the name is not a valid extension name
      */
     public Builder put(String name, String value) {
-      return set(name, Objects.requireNonNull(value, "value"));
+      return set(SenmlExtension.from(name, value));
     }
 
     /**
      * Sets a numeric extension, replacing any previous value of given name.
      *
-     * @param name extension name, see {@link SenmlExtensions#isValidName(String)}
+     * @param name extension name, see {@link SenmlExtension#isValidName(String)}
      * @param value finite value
      * @return this builder
      * @throws IllegalArgumentException if the name is not a valid extension name or the value is
      *     not finite
      */
     public Builder put(String name, Number value) {
-      double number = Numbers.toDouble(Objects.requireNonNull(value, "value"));
-      if (!Double.isFinite(number)) {
-        throw new IllegalArgumentException("Extension '" + name + "' must be finite, got " + value);
-      }
-      return set(name, number);
+      return set(SenmlExtension.from(name, value));
     }
 
     /**
      * Sets a boolean extension, replacing any previous value of given name.
      *
-     * @param name extension name, see {@link SenmlExtensions#isValidName(String)}
+     * @param name extension name, see {@link SenmlExtension#isValidName(String)}
      * @param value value
      * @return this builder
      * @throws IllegalArgumentException if the name is not a valid extension name
      */
     public Builder put(String name, boolean value) {
-      return set(name, value);
+      return set(SenmlExtension.from(name, value));
     }
 
     /**
      * Sets an octets extension, replacing any previous value of given name.
      *
-     * @param name extension name, see {@link SenmlExtensions#isValidName(String)}
+     * @param name extension name, see {@link SenmlExtension#isValidName(String)}
      * @param value value
      * @return this builder
      * @throws IllegalArgumentException if the name is not a valid extension name
      */
     public Builder put(String name, DataValue value) {
-      return set(name, Objects.requireNonNull(value, "value"));
+      return set(SenmlExtension.from(name, value));
+    }
+
+    /**
+     * Sets an extension, replacing any previous value of its name.
+     *
+     * @param extension extension to set
+     * @return this builder
+     * @throws NullPointerException if the extension is {@code null}
+     */
+    public Builder put(SenmlExtension extension) {
+      Objects.requireNonNull(extension, "'extension' must not be null");
+      return set(extension);
     }
 
     /**
@@ -383,12 +353,8 @@ public final class SenmlExtensions implements Serializable {
       return build().toString("SenmlExtensions.Builder");
     }
 
-    private Builder set(String name, Object value) {
-      if (!SenmlExtensions.isValidName(name)) {
-        throw new IllegalArgumentException(
-            "Name '" + name + "' is not a valid SenML extension name");
-      }
-      values.put(name, value);
+    private Builder set(SenmlExtension extension) {
+      values.put(extension.getName(), extension);
       return this;
     }
   }

@@ -418,11 +418,8 @@ public final class SenmlRecord implements Serializable {
     append(joiner, SenmlTextFormat.BOOLEAN_VALUE, booleanValue);
     append(joiner, SenmlTextFormat.DATA_VALUE, dataValue);
     append(joiner, SenmlTextFormat.SUM, sum);
-    for (String extension : extensions.names()) {
-      Object extensionValue = extensions.get(extension);
-      if (extensionValue != null) {
-        append(joiner, extension, extensionValue);
-      }
+    for (SenmlExtension extension : extensions) {
+      append(joiner, extension.getName(), extension.getValue());
     }
     return joiner.toString();
   }
@@ -699,7 +696,7 @@ public final class SenmlRecord implements Serializable {
     /**
      * Sets a string extension field, replacing any previous extension of given name.
      *
-     * @param name extension name, see {@link SenmlExtensions#isValidName(String)}
+     * @param name extension name, see {@link SenmlExtension#isValidName(String)}
      * @param value value
      * @return this builder
      * @throws IllegalArgumentException if the name is not a valid extension name
@@ -712,7 +709,7 @@ public final class SenmlRecord implements Serializable {
     /**
      * Sets a numeric extension field, replacing any previous extension of given name.
      *
-     * @param name extension name, see {@link SenmlExtensions#isValidName(String)}
+     * @param name extension name, see {@link SenmlExtension#isValidName(String)}
      * @param value finite value
      * @return this builder
      * @throws IllegalArgumentException if the name is not a valid extension name or the value is
@@ -726,7 +723,7 @@ public final class SenmlRecord implements Serializable {
     /**
      * Sets a boolean extension field, replacing any previous extension of given name.
      *
-     * @param name extension name, see {@link SenmlExtensions#isValidName(String)}
+     * @param name extension name, see {@link SenmlExtension#isValidName(String)}
      * @param value value
      * @return this builder
      * @throws IllegalArgumentException if the name is not a valid extension name
@@ -739,7 +736,7 @@ public final class SenmlRecord implements Serializable {
     /**
      * Sets an octets extension field, replacing any previous extension of given name.
      *
-     * @param name extension name, see {@link SenmlExtensions#isValidName(String)}
+     * @param name extension name, see {@link SenmlExtension#isValidName(String)}
      * @param value value
      * @return this builder
      * @throws IllegalArgumentException if the name is not a valid extension name

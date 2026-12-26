@@ -484,7 +484,7 @@ public final class SenmlPack implements Iterable<SenmlRecord>, Serializable {
    */
   public <U extends Comparable<? super U>> SenmlPack sorted(
       Function<? super SenmlRecord, ? extends @Nullable U> keyExtractor) {
-    Objects.requireNonNull(keyExtractor, "keyExtractor");
+    Objects.requireNonNull(keyExtractor, "'keyExtractor' must not be null");
     if (!isResolved()) {
       throw new IllegalStateException("SenML pack must be in resolved form to be sorted");
     }
@@ -677,7 +677,8 @@ public final class SenmlPack implements Iterable<SenmlRecord>, Serializable {
      * @return this builder
      */
     public Builder add(SenmlRecord record) {
-      records.add(Objects.requireNonNull(record, "record"));
+      Objects.requireNonNull(record, "'record' must not be null");
+      records.add(record);
       return this;
     }
 

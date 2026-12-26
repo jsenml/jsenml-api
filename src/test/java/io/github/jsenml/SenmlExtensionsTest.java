@@ -19,6 +19,10 @@ package io.github.jsenml;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Spliterator;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -26,7 +30,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 class SenmlExtensionsTest {
 
   @Test
-  void givenValuesOfEachType_whenBuilding_thenExposesThemThroughTypedGetters() {
+  void givenValuesOfEachType_whenBuilding_thenExposesThem() {
     SenmlExtensions extensions =
         SenmlExtensions.builder()
             .put("foo", "bar")
@@ -35,11 +39,11 @@ class SenmlExtensionsTest {
             .put("raw", DataValue.wrap(new byte[] {1, 2, 3}))
             .build();
 
-    assertThat(extensions.getString("foo")).isEqualTo("bar");
-    assertThat(extensions.getNumber("accuracy")).isEqualTo(0.1);
-    assertThat(extensions.getBoolean("ok")).isTrue();
-    assertThat(extensions.getDataValue("raw")).isEqualTo(DataValue.wrap(new byte[] {1, 2, 3}));
-    assertThat(extensions.get("foo")).isEqualTo("bar");
+    assertThat(extensions.get("foo")).isEqualTo(SenmlExtension.from("foo", "bar"));
+    assertThat(extensions.get("accuracy")).isEqualTo(SenmlExtension.from("accuracy", 0.1));
+    assertThat(extensions.get("ok")).isEqualTo(SenmlExtension.from("ok", true));
+    assertThat(extensions.get("raw"))
+        .isEqualTo(SenmlExtension.from("raw", DataValue.wrap(new byte[] {1, 2, 3})));
     assertThat(extensions.names()).containsExactly("foo", "accuracy", "ok", "raw");
     assertThat(extensions.size()).isEqualTo(4);
     assertThat(extensions.contains("ok")).isTrue();
@@ -51,19 +55,6 @@ class SenmlExtensionsTest {
     SenmlExtensions extensions = SenmlExtensions.builder().put("foo", "bar").build();
 
     assertThat(extensions.get("missing")).isNull();
-    assertThat(extensions.getString("missing")).isNull();
-    assertThat(extensions.getNumber("missing")).isNull();
-    assertThat(extensions.getBoolean("missing")).isNull();
-    assertThat(extensions.getDataValue("missing")).isNull();
-  }
-
-  @Test
-  void givenExtensionOfOtherType_whenGettingWithTypedGetter_thenThrows() {
-    SenmlExtensions extensions = SenmlExtensions.builder().put("foo", "bar").build();
-
-    assertThatThrownBy(() -> extensions.getNumber("foo"))
-        .isInstanceOf(IllegalStateException.class)
-        .hasMessage("Extension 'foo' is String, not Double");
   }
 
   @Test
@@ -71,24 +62,14 @@ class SenmlExtensionsTest {
     DataValue input = DataValue.wrap(new byte[] {1, 2, 3});
     SenmlExtensions extensions = SenmlExtensions.builder().put("raw", input).build();
 
-    assertThat(extensions.getDataValue("raw")).isSameAs(input);
-    assertThat(extensions.get("raw")).isSameAs(input);
-  }
-
-  @Test
-  void givenStringExtension_whenReadingAsDataValue_thenThrows() {
-    SenmlExtensions extensions = SenmlExtensions.builder().put("foo", "bar").build();
-
-    assertThatThrownBy(() -> extensions.getDataValue("foo"))
-        .isInstanceOf(IllegalStateException.class)
-        .hasMessage("Extension 'foo' is String, not DataValue");
+    assertThat(extensions.get("raw")).extracting(SenmlExtension::getValue).isSameAs(input);
   }
 
   @ParameterizedTest
   @ValueSource(
       strings = {"n", "v", "bn", "bver", "vd", "ut", "", "-foo", "_foo", "a b", "a/b", "żółć"})
   void givenInvalidName_whenPutting_thenThrows(String name) {
-    assertThat(SenmlExtensions.isValidName(name)).isFalse();
+    assertThat(SenmlExtension.isValidName(name)).isFalse();
     assertThatThrownBy(() -> SenmlExtensions.builder().put(name, "x"))
         .isInstanceOf(IllegalArgumentException.class);
   }
@@ -96,7 +77,7 @@ class SenmlExtensionsTest {
   @ParameterizedTest
   @ValueSource(strings = {"foo", "foo_", "bfoo", "a-b_c:d.e", "0", "X1"})
   void givenValidName_whenPutting_thenAccepts(String name) {
-    assertThat(SenmlExtensions.isValidName(name)).isTrue();
+    assertThat(SenmlExtension.isValidName(name)).isTrue();
     assertThat(SenmlExtensions.builder().put(name, "x").build().contains(name)).isTrue();
   }
 
@@ -123,6 +104,8 @@ class SenmlExtensionsTest {
     assertThat(a).isEqualTo(b).hasSameHashCodeAs(b);
     assertThat(a).isNotEqualTo(a.toBuilder().put("raw", DataValue.wrap(new byte[] {1, 3})).build());
     assertThat(a).isNotEqualTo(a.toBuilder().remove("x").build());
+    assertThat(a).isNotEqualTo(null);
+    assertThat(a).isNotEqualTo("x");
   }
 
   @Test
@@ -131,8 +114,8 @@ class SenmlExtensionsTest {
 
     SenmlExtensions modified = original.toBuilder().put("foo", "baz").put("ok", false).build();
 
-    assertThat(original.getString("foo")).isEqualTo("bar");
-    assertThat(modified.getString("foo")).isEqualTo("baz");
+    assertThat(original.get("foo")).isEqualTo(SenmlExtension.from("foo", "bar"));
+    assertThat(modified.get("foo")).isEqualTo(SenmlExtension.from("foo", "baz"));
     assertThat(modified.names()).containsExactly("foo", "ok");
   }
 
@@ -209,9 +192,130 @@ class SenmlExtensionsTest {
             .put("xf", 0.1f)
             .build();
 
-    assertThat(extensions.getNumber("xs")).isEqualTo(1.0);
-    assertThat(extensions.getNumber("xi")).isEqualTo(2.0);
-    assertThat(extensions.getNumber("xl")).isEqualTo(3.0);
-    assertThat(extensions.getNumber("xf")).isEqualTo(0.1);
+    assertThat(extensions.get("xs")).isEqualTo(SenmlExtension.from("xs", 1.0));
+    assertThat(extensions.get("xi")).isEqualTo(SenmlExtension.from("xi", 2.0));
+    assertThat(extensions.get("xl")).isEqualTo(SenmlExtension.from("xl", 3.0));
+    assertThat(extensions.get("xf")).isEqualTo(SenmlExtension.from("xf", 0.1));
+  }
+
+  @Test
+  void givenExtension_whenPutting_thenReplacesPreviousValueOfSameName() {
+    SenmlExtensions extensions =
+        SenmlExtensions.builder()
+            .put("foo", "bar")
+            .put(SenmlExtension.from("foo", 1))
+            .put(SenmlExtension.from("baz", true))
+            .build();
+
+    assertThat(extensions.names()).containsExactly("foo", "baz");
+    assertThat(extensions.get("foo")).isEqualTo(SenmlExtension.from("foo", 1.0));
+    assertThat(extensions.get("baz")).isEqualTo(SenmlExtension.from("baz", true));
+  }
+
+  @Test
+  @SuppressWarnings("NullAway")
+  void givenNullExtension_whenPutting_thenThrows() {
+    assertThatThrownBy(() -> SenmlExtensions.builder().put((SenmlExtension) null))
+        .isInstanceOf(NullPointerException.class);
+  }
+
+  @Test
+  void givenExtensions_whenIterating_thenReturnsThemInInsertionOrder() {
+    SenmlExtensions extensions =
+        SenmlExtensions.builder().put("foo", "bar").put("accuracy", 0.1).put("ok", true).build();
+
+    List<SenmlExtension> iterated = new ArrayList<>();
+    for (SenmlExtension extension : extensions) {
+      iterated.add(extension);
+    }
+
+    assertThat(iterated)
+        .containsExactly(
+            SenmlExtension.from("foo", "bar"),
+            SenmlExtension.from("accuracy", 0.1),
+            SenmlExtension.from("ok", true));
+  }
+
+  @Test
+  void givenEmptyExtensions_whenIterating_thenHasNoElements() {
+    assertThat(SenmlExtensions.empty().iterator().hasNext()).isFalse();
+  }
+
+  @Test
+  void givenExtensions_whenRemovingThroughIterator_thenThrows() {
+    SenmlExtensions extensions = SenmlExtensions.builder().put("foo", "bar").build();
+    Iterator<SenmlExtension> iterator = extensions.iterator();
+    iterator.next();
+
+    assertThatThrownBy(iterator::remove).isInstanceOf(UnsupportedOperationException.class);
+    assertThat(extensions.contains("foo")).isTrue();
+  }
+
+  @Test
+  void givenExtensions_whenStreaming_thenReturnsThemInInsertionOrder() {
+    SenmlExtensions extensions =
+        SenmlExtensions.builder().put("foo", "bar").put("accuracy", 0.1).put("ok", true).build();
+
+    assertThat(extensions.stream().map(SenmlExtension::getName))
+        .containsExactly("foo", "accuracy", "ok");
+    assertThat(extensions.stream().map(SenmlExtension::getValue)).containsExactly("bar", 0.1, true);
+  }
+
+  @Test
+  void givenEmptyExtensions_whenStreaming_thenIsEmpty() {
+    assertThat(SenmlExtensions.empty().stream()).isEmpty();
+  }
+
+  @Test
+  void givenExtensions_whenConvertingToList_thenReturnsThemInInsertionOrder() {
+    SenmlExtensions extensions =
+        SenmlExtensions.builder().put("foo", "bar").put("accuracy", 0.1).put("ok", true).build();
+
+    assertThat(extensions.toList())
+        .containsExactly(
+            SenmlExtension.from("foo", "bar"),
+            SenmlExtension.from("accuracy", 0.1),
+            SenmlExtension.from("ok", true));
+  }
+
+  @Test
+  void givenEmptyExtensions_whenConvertingToList_thenIsEmpty() {
+    assertThat(SenmlExtensions.empty().toList()).isEmpty();
+  }
+
+  @Test
+  void givenExtensions_whenModifyingList_thenThrows() {
+    List<SenmlExtension> list = SenmlExtensions.builder().put("foo", "bar").build().toList();
+    SenmlExtension extension = SenmlExtension.from("baz", 1);
+
+    assertThatThrownBy(() -> list.add(extension)).isInstanceOf(UnsupportedOperationException.class);
+    assertThatThrownBy(() -> list.remove(0)).isInstanceOf(UnsupportedOperationException.class);
+  }
+
+  @Test
+  void givenExtensions_whenGettingSpliterator_thenReportsSizedDistinctImmutableNonNull() {
+    Spliterator<SenmlExtension> spliterator =
+        SenmlExtensions.builder().put("foo", "bar").put("ok", true).build().spliterator();
+
+    assertThat(spliterator.estimateSize()).isEqualTo(2);
+    assertThat(spliterator.getExactSizeIfKnown()).isEqualTo(2);
+    assertThat(
+            spliterator.hasCharacteristics(
+                Spliterator.DISTINCT
+                    | Spliterator.SIZED
+                    | Spliterator.SUBSIZED
+                    | Spliterator.IMMUTABLE
+                    | Spliterator.NONNULL))
+        .isTrue();
+  }
+
+  @Test
+  void givenEmptyExtensions_whenGettingSpliterator_thenHasNoElements() {
+    assertThat(SenmlExtensions.empty().spliterator().tryAdvance(extension -> {})).isFalse();
+  }
+
+  @Test
+  void givenExtensions_whenStreaming_thenStreamIsSequential() {
+    assertThat(SenmlExtensions.builder().put("foo", "bar").build().stream().isParallel()).isFalse();
   }
 }

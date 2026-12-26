@@ -79,7 +79,8 @@ public final class DataValue implements Serializable {
    * @throws NullPointerException if the array is {@code null}
    */
   public static DataValue wrap(byte[] dataValue) {
-    return of(Objects.requireNonNull(dataValue, "dataValue"));
+    Objects.requireNonNull(dataValue, "'dataValue' must not be null");
+    return of(dataValue);
   }
 
   /**
@@ -90,7 +91,8 @@ public final class DataValue implements Serializable {
    * @throws NullPointerException if the array is {@code null}
    */
   public static DataValue copyOf(byte[] dataValue) {
-    return of(Objects.requireNonNull(dataValue, "dataValue").clone());
+    Objects.requireNonNull(dataValue, "'dataValue' must not be null");
+    return of(dataValue.clone());
   }
 
   /**
@@ -102,8 +104,9 @@ public final class DataValue implements Serializable {
    * @throws IllegalArgumentException if the text is not valid base64url
    */
   public static DataValue fromBase64(String dataValue) {
+    Objects.requireNonNull(dataValue, "'dataValue' must not be null");
     try {
-      return of(Base64.getUrlDecoder().decode(Objects.requireNonNull(dataValue, "dataValue")));
+      return of(Base64.getUrlDecoder().decode(dataValue));
     } catch (IllegalArgumentException e) {
       throw new IllegalArgumentException(
           "SenML field '" + SenmlTextFormat.DATA_VALUE + "' must be base64url text", e);
@@ -124,7 +127,7 @@ public final class DataValue implements Serializable {
    * @throws IOException if reading fails
    */
   public static DataValue readFrom(InputStream in, int length) throws IOException {
-    Objects.requireNonNull(in, "in");
+    Objects.requireNonNull(in, "'in' must not be null");
     if (length < 0) {
       throw new IllegalArgumentException("Length must not be negative, got " + length);
     }
@@ -211,7 +214,7 @@ public final class DataValue implements Serializable {
    *     #size()}, or the octets do not fit in {@code target} at {@code offset}
    */
   public void copyTo(byte[] target, int offset, int length) {
-    Objects.requireNonNull(target, "target");
+    Objects.requireNonNull(target, "'target' must not be null");
     if (length < 0 || length > value.length) {
       throw new IndexOutOfBoundsException(
           "Length " + length + " is out of bounds for size " + value.length);
@@ -231,7 +234,8 @@ public final class DataValue implements Serializable {
    * @throws IOException if writing fails
    */
   public void writeTo(OutputStream out) throws IOException {
-    Objects.requireNonNull(out, "out").write(value);
+    Objects.requireNonNull(out, "'out' must not be null");
+    out.write(value);
   }
 
   /**

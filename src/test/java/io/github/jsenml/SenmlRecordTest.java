@@ -246,7 +246,8 @@ class SenmlRecordTest {
             .build();
 
     assertThat(record.getExtensions().names()).containsExactly("foo", "accuracy", "ok", "raw");
-    assertThat(record.getExtensions().getNumber("accuracy")).isEqualTo(0.1);
+    assertThat(record.getExtensions().get("accuracy"))
+        .isEqualTo(SenmlExtension.from("accuracy", 0.1));
     assertThat(record).isNotEqualTo(record.toBuilder().removeExtension("ok").build());
     assertThat(record)
         .isEqualTo(record.toBuilder().build())
@@ -310,9 +311,9 @@ class SenmlRecordTest {
     assertThat(record.getSum()).isEqualTo(5.0);
     assertThat(record.getTime()).isEqualTo(1.7e12);
     assertThat(record.getUpdateTime()).isEqualTo(7.0);
-    assertThat(record.getExtensions().getNumber("xs")).isEqualTo(8.0);
-    assertThat(record.getExtensions().getNumber("xi")).isEqualTo(9.0);
-    assertThat(record.getExtensions().getNumber("xl")).isEqualTo(10.0);
+    assertThat(record.getExtensions().get("xs")).isEqualTo(SenmlExtension.from("xs", 8.0));
+    assertThat(record.getExtensions().get("xi")).isEqualTo(SenmlExtension.from("xi", 9.0));
+    assertThat(record.getExtensions().get("xl")).isEqualTo(SenmlExtension.from("xl", 10.0));
   }
 
   @Test
@@ -336,7 +337,8 @@ class SenmlRecordTest {
     assertThat(record.getSum()).isEqualTo(5.5);
     assertThat(record.getTime()).isEqualTo(6.6);
     assertThat(record.getUpdateTime()).isEqualTo(7.7);
-    assertThat(record.getExtensions().getNumber("accuracy")).isEqualTo(0.1);
+    assertThat(record.getExtensions().get("accuracy"))
+        .isEqualTo(SenmlExtension.from("accuracy", 0.1));
   }
 
   @ParameterizedTest
@@ -368,7 +370,7 @@ class SenmlRecordTest {
 
     assertThat(record.getValue()).isEqualTo(12.5);
     assertThat(record.getSum()).isEqualTo(3.0);
-    assertThat(record.getExtensions().getNumber("xb")).isEqualTo(42.0);
+    assertThat(record.getExtensions().get("xb")).isEqualTo(SenmlExtension.from("xb", 42.0));
   }
 
   @Test

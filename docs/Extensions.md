@@ -13,7 +13,7 @@ Values are scalars only:
 - octets (`DataValue`, see [Model](./Model.md#octets)).
 
 Names follow the SenML label syntax `[A-Za-z0-9][-_:.A-Za-z0-9]*` and must not be a label registered by RFC 8428
-(`n`, `v`, `bn`, ...). `SenmlExtensions.isValidName(name)` checks both; invalid names are rejected with
+(`n`, `v`, `bn`, ...). `SenmlExtension.isValidName(name)` checks both; invalid names are rejected with
 `IllegalArgumentException`.
 
 Two naming conventions carry meaning:
@@ -43,13 +43,13 @@ SenmlExtensions extensions =
         .build();
 ```
 
-Read them by name and type:
+Read them by name, or iterate over them (`SenmlExtensions` is `Iterable<SenmlExtension>` and has `stream()`):
 
-- `getString(name)`, `getNumber(name)`, `getBoolean(name)`, `getDataValue(name)` - the value, or `null` if absent; an
-  extension of another type throws `IllegalStateException`;
-- `get(name)` - the value as `Object` (`String`, `Double`, `Boolean` or `DataValue`), when the type is not
-  known up front;
-- `names()`, `contains(name)`, `size()`, `isEmpty()`.
+- `get(name)` - the `SenmlExtension`, or `null` if absent. Its `getStringValue()`, `getNumberValue()`,
+  `getBooleanValue()` and `getDataValue()` return the value; an extension of another type throws
+  `IllegalStateException`. `getValue()` returns the value as `Object` (`String`, `Double`, `Boolean` or `DataValue`),
+  when the type is not known up front;
+- `names()`, `contains(name)`, `size()`, `isEmpty()`, `toList()`.
 
 `SenmlExtensions.empty()` is the shared empty set, `toBuilder()` derives a modified copy.
 

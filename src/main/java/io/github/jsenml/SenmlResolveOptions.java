@@ -238,7 +238,8 @@ public final class SenmlResolveOptions implements Serializable {
      * @return this builder
      */
     public Builder now(Instant now) {
-      this.now = Objects.requireNonNull(now, "now");
+      Objects.requireNonNull(now, "'now' must not be null");
+      this.now = now;
       return this;
     }
 
@@ -299,7 +300,8 @@ public final class SenmlResolveOptions implements Serializable {
      * @throws IllegalArgumentException if the name is not a mandatory extension name
      */
     public Builder acceptExtension(String name) {
-      if (!SenmlTextFormat.isMandatoryToUnderstand(name) || !SenmlExtensions.isValidName(name)) {
+      Objects.requireNonNull(name, "'name' must not be null");
+      if (!SenmlTextFormat.isMandatoryToUnderstand(name) || !SenmlExtension.isValidName(name)) {
         throw new IllegalArgumentException(
             "Name '" + name + "' is not a mandatory-to-understand SenML extension name");
       }

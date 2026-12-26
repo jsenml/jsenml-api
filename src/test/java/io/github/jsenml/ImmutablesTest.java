@@ -92,14 +92,14 @@ class ImmutablesTest {
   void givenNullElementInArray_whenListingThem_thenMessageNamesTheIndex() {
     assertThatThrownBy(() -> listOf(new String[] {"a", "b", null}))
         .isInstanceOf(NullPointerException.class)
-        .hasMessage("elements[2]");
+        .hasMessage("'elements[2]' must not be null");
   }
 
   @Test
   void givenNullElementInCollection_whenCopyingIt_thenMessageNamesTheIndex() {
     assertThatThrownBy(() -> copyOf(Arrays.asList("a", null, "c")))
         .isInstanceOf(NullPointerException.class)
-        .hasMessage("elements[1]");
+        .hasMessage("'elements[1]' must not be null");
   }
 
   @Test
