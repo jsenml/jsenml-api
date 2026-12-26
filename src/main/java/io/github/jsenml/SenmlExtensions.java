@@ -16,9 +16,12 @@
 
 package io.github.jsenml;
 
+import static java.util.Collections.emptyMap;
+import static java.util.Collections.unmodifiableList;
+import static java.util.Collections.unmodifiableMap;
+
 import java.io.Serializable;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -52,7 +55,7 @@ public final class SenmlExtensions implements Iterable<SenmlExtension>, Serializ
   private static final long serialVersionUID = 1L;
 
   /** Shared instance without extensions. */
-  private static final SenmlExtensions EMPTY = new SenmlExtensions(Collections.emptyMap());
+  private static final SenmlExtensions EMPTY = new SenmlExtensions(emptyMap());
 
   /**
    * Extensions by name, in insertion order. Always unmodifiable, as {@link #names()} and {@link
@@ -134,7 +137,7 @@ public final class SenmlExtensions implements Iterable<SenmlExtension>, Serializ
    * @return unmodifiable list of the extensions
    */
   public List<SenmlExtension> toList() {
-    return Collections.unmodifiableList(new ArrayList<>(values.values()));
+    return unmodifiableList(new ArrayList<>(values.values()));
   }
 
   /**
@@ -230,7 +233,7 @@ public final class SenmlExtensions implements Iterable<SenmlExtension>, Serializ
         matching.put(name, value);
       }
     });
-    return matching.isEmpty() ? EMPTY : new SenmlExtensions(Collections.unmodifiableMap(matching));
+    return matching.isEmpty() ? EMPTY : new SenmlExtensions(unmodifiableMap(matching));
   }
 
   private String toString(String label) {
@@ -340,7 +343,7 @@ public final class SenmlExtensions implements Iterable<SenmlExtension>, Serializ
     public SenmlExtensions build() {
       return values.isEmpty()
           ? SenmlExtensions.empty()
-          : new SenmlExtensions(Collections.unmodifiableMap(new LinkedHashMap<>(values)));
+          : new SenmlExtensions(unmodifiableMap(new LinkedHashMap<>(values)));
     }
 
     /**
