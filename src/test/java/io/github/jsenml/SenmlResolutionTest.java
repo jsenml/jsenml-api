@@ -26,13 +26,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class SenmlResolutionTest {
+
+  private static final Clock EPOCH = Clock.fixed(Instant.EPOCH, ZoneOffset.UTC);
 
   private static final SenmlRecord VALID = SenmlRecord.builder().name("a").value(1.0).build();
 
@@ -101,7 +105,7 @@ class SenmlResolutionTest {
 
   @Test
   void givenEmptyBaseName_whenResolving_thenKeepsNameOfRecordWithoutConcatenating() {
-    SenmlResolution resolution = new SenmlResolution(Instant.EPOCH, true, true, true);
+    SenmlResolution resolution = new SenmlResolution(EPOCH, true, true, true);
     String name = new String("temp");
     SenmlRecord record = SenmlRecord.builder().name(name).value(1.0).time(1.5e9).build();
 
@@ -110,7 +114,7 @@ class SenmlResolutionTest {
 
   @Test
   void givenBaseName_whenResolving_thenPrependsItToNameOfRecordAndKeepsItWithoutName() {
-    SenmlResolution resolution = new SenmlResolution(Instant.EPOCH, true, true, true);
+    SenmlResolution resolution = new SenmlResolution(EPOCH, true, true, true);
     SenmlRecord base =
         SenmlRecord.builder().baseName("dev:").name("temp").value(1.0).time(1.5e9).build();
     SenmlRecord unnamed = SenmlRecord.builder().value(2.0).time(1.5e9).build();
@@ -121,7 +125,7 @@ class SenmlResolutionTest {
 
   @Test
   void givenNoBaseNameAndNoName_whenResolving_thenNameIsEmptyAndReportedAsViolation() {
-    SenmlResolution resolution = new SenmlResolution(Instant.EPOCH, true, true, true);
+    SenmlResolution resolution = new SenmlResolution(EPOCH, true, true, true);
 
     assertThat(resolution.resolve(SenmlRecord.builder().value(1.0).time(1.5e9).build()).getName())
         .isEmpty();
@@ -135,7 +139,7 @@ class SenmlResolutionTest {
 
   @Test
   void givenNoNow_whenResolvingRelativeTimes_thenUsesCurrentInstantOnceForAllRecords() {
-    SenmlResolution resolution = new SenmlResolution(null, true, true, true);
+    SenmlResolution resolution = new SenmlResolution(Clock.systemUTC(), true, true, true);
     SenmlRecord record = SenmlRecord.builder().name("a").value(1.0).time(-10.0).build();
     double before = Instant.now().getEpochSecond() - 10.0;
 
@@ -148,7 +152,7 @@ class SenmlResolutionTest {
 
   @Test
   void givenNoNow_whenResolvingAbsoluteTimes_thenKeepsThem() {
-    SenmlResolution resolution = new SenmlResolution(null, true, true, true);
+    SenmlResolution resolution = new SenmlResolution(Clock.systemUTC(), true, true, true);
     SenmlRecord record = SenmlRecord.builder().name("a").value(1.0).time(1_700_000_000.0).build();
 
     assertThat(resolution.resolve(record).getTime()).isEqualTo(1_700_000_000.0);
@@ -158,7 +162,7 @@ class SenmlResolutionTest {
   @ParameterizedTest
   @ValueSource(strings = {"-a", "/a", "a b", "a\u00e9"})
   void givenNotStrictNames_whenValidatingResolved_thenAcceptsAnyNonEmptyName(String name) {
-    SenmlResolution resolution = new SenmlResolution(Instant.EPOCH, false, true, true);
+    SenmlResolution resolution = new SenmlResolution(EPOCH, false, true, true);
 
     resolution.validate(SenmlRecord.builder().name(name).value(1.0).build());
 
@@ -167,7 +171,7 @@ class SenmlResolutionTest {
 
   @Test
   void givenNotStrictNames_whenValidatingResolvedWithoutName_thenReportsInvalidName() {
-    SenmlResolution resolution = new SenmlResolution(Instant.EPOCH, false, true, true);
+    SenmlResolution resolution = new SenmlResolution(EPOCH, false, true, true);
 
     resolution.validate(SenmlRecord.builder().value(1.0).build());
     resolution.validate(SenmlRecord.builder().name("").value(1.0).build());
@@ -184,7 +188,7 @@ class SenmlResolutionTest {
 
   @Test
   void givenNotStrictSingleValue_whenValidatingResolved_thenAcceptsSeveralValueFields() {
-    SenmlResolution resolution = new SenmlResolution(Instant.EPOCH, true, false, true);
+    SenmlResolution resolution = new SenmlResolution(EPOCH, true, false, true);
 
     resolution.validate(
         SenmlRecord.builder().name("a").value(1.0).stringValue("x").dataValue("AQID").build());
@@ -194,7 +198,7 @@ class SenmlResolutionTest {
 
   @Test
   void givenNotStrictMissingValue_whenValidatingResolvedWithoutValue_thenAcceptsIt() {
-    SenmlResolution resolution = new SenmlResolution(Instant.EPOCH, true, true, false);
+    SenmlResolution resolution = new SenmlResolution(EPOCH, true, true, false);
 
     resolution.validate(SenmlRecord.builder().name("a").build());
 
@@ -203,7 +207,7 @@ class SenmlResolutionTest {
 
   @Test
   void givenNotStrictSingleValue_whenValidatingResolvedWithoutValue_thenReportsMissingValue() {
-    SenmlResolution resolution = new SenmlResolution(Instant.EPOCH, true, false, true);
+    SenmlResolution resolution = new SenmlResolution(EPOCH, true, false, true);
 
     resolution.validate(SenmlRecord.builder().name("a").build());
 
@@ -217,7 +221,7 @@ class SenmlResolutionTest {
   }
 
   private static List<SenmlViolation> violationsAt(int index, SenmlRecord record) {
-    SenmlResolution resolution = new SenmlResolution(Instant.EPOCH, true, true, true);
+    SenmlResolution resolution = new SenmlResolution(EPOCH, true, true, true);
     for (int i = 0; i < index; i++) {
       resolution.validate(VALID);
     }

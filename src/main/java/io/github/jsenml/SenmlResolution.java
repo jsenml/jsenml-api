@@ -17,6 +17,7 @@
 package io.github.jsenml;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -85,7 +86,7 @@ public final class SenmlResolution {
   /** Times below 2^28 are relative to "now", see RFC 8428, Section 4.5.3. */
   private static final double RELATIVE_TIME_THRESHOLD = 268_435_456;
 
-  private final @Nullable Instant now;
+  private final Clock clock;
 
   /** {@code NaN} until the first relative time needs it, see {@link #nowSeconds()}. */
   private double nowSeconds = Double.NaN;
@@ -111,18 +112,15 @@ public final class SenmlResolution {
   /**
    * Starts a pass.
    *
-   * @param now instant that relative times are relative to, or {@code null} for the instant at
-   *     which the first relative time is resolved
+   * @param clock clock that relative times are relative to, read when the first relative time is
+   *     resolved
    * @param strictNames whether resolved names that RFC 8428 does not allow are reported
    * @param strictSingleValue whether records with more than one value field are reported
    * @param strictMissingValue whether records without a value field and a sum are reported
    */
   SenmlResolution(
-      @Nullable Instant now,
-      boolean strictNames,
-      boolean strictSingleValue,
-      boolean strictMissingValue) {
-    this.now = now;
+      Clock clock, boolean strictNames, boolean strictSingleValue, boolean strictMissingValue) {
+    this.clock = clock;
     this.strictNames = strictNames;
     this.strictSingleValue = strictSingleValue;
     this.strictMissingValue = strictMissingValue;
@@ -246,7 +244,7 @@ public final class SenmlResolution {
 
   private double nowSeconds() {
     if (Double.isNaN(nowSeconds)) {
-      Instant instant = now != null ? now : Instant.now();
+      Instant instant = clock.instant();
       nowSeconds =
           BigDecimal.valueOf(instant.getEpochSecond())
               .add(BigDecimal.valueOf(instant.getNano(), 9))

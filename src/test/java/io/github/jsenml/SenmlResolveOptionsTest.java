@@ -19,7 +19,11 @@ package io.github.jsenml;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 
 class SenmlResolveOptionsTest {
@@ -27,10 +31,10 @@ class SenmlResolveOptionsTest {
   private static final Instant NOW = Instant.parse("2026-01-01T00:00:00Z");
 
   @Test
-  void givenDefaults_whenReading_thenHasNoInstantAndAcceptsAnything() {
+  void givenDefaults_whenReading_thenUsesSystemClockAndAcceptsAnything() {
     SenmlResolveOptions options = SenmlResolveOptions.defaults();
 
-    assertThat(options.getNow()).isNull();
+    assertThat(options.getClock()).isEqualTo(Clock.systemUTC());
     assertThat(options.isStrictNames()).isFalse();
     assertThat(options.isStrictSingleValue()).isFalse();
     assertThat(options.isStrictMissingValue()).isFalse();
@@ -38,10 +42,28 @@ class SenmlResolveOptionsTest {
   }
 
   @Test
-  void givenNow_whenBuilding_thenKeepsIt() {
+  void givenNow_whenBuilding_thenUsesFixedClockOfIt() {
     SenmlResolveOptions options = SenmlResolveOptions.builder().now(NOW).build();
 
-    assertThat(options.getNow()).isEqualTo(NOW);
+    assertThat(options.getClock()).isEqualTo(Clock.fixed(NOW, ZoneOffset.UTC));
+    assertThat(options.getClock().instant()).isEqualTo(NOW);
+  }
+
+  @Test
+  void givenClock_whenBuilding_thenKeepsIt() {
+    Clock clock = Clock.fixed(NOW, ZoneId.of("Europe/Warsaw"));
+
+    assertThat(SenmlResolveOptions.builder().clock(clock).build().getClock()).isSameAs(clock);
+  }
+
+  @Test
+  void givenNowAndClock_whenBuilding_thenTheLastOneWins() {
+    Clock clock = Clock.fixed(Instant.EPOCH, ZoneOffset.UTC);
+
+    assertThat(SenmlResolveOptions.builder().now(NOW).clock(clock).build().getClock())
+        .isSameAs(clock);
+    assertThat(SenmlResolveOptions.builder().clock(clock).now(NOW).build().getClock().instant())
+        .isEqualTo(NOW);
   }
 
   @Test
@@ -91,6 +113,46 @@ class SenmlResolveOptionsTest {
   }
 
   @Test
+  void givenNull_whenSettingClock_thenThrows() {
+    SenmlResolveOptions.Builder builder = SenmlResolveOptions.builder();
+
+    assertThatThrownBy(() -> builder.clock(nullClock())).isInstanceOf(NullPointerException.class);
+  }
+
+  @Test
+  void givenClock_whenResolving_thenReadsItOncePerResolving() {
+    AtomicInteger reads = new AtomicInteger();
+    Clock clock =
+        new Clock() {
+          @Override
+          public ZoneId getZone() {
+            return ZoneOffset.UTC;
+          }
+
+          @Override
+          public Clock withZone(ZoneId zone) {
+            return this;
+          }
+
+          @Override
+          public Instant instant() {
+            reads.incrementAndGet();
+            return NOW;
+          }
+        };
+    SenmlPack pack =
+        SenmlPack.of(
+            SenmlRecord.builder().name("a").value(1).time(-60).build(),
+            SenmlRecord.builder().name("b").value(2).time(-30).build());
+
+    SenmlPack resolved = pack.resolve(SenmlResolveOptions.builder().clock(clock).build());
+
+    assertThat(resolved.getFirst().getTime()).isEqualTo(NOW.getEpochSecond() - 60.0);
+    assertThat(resolved.getLast().getTime()).isEqualTo(NOW.getEpochSecond() - 30.0);
+    assertThat(reads).hasValue(1);
+  }
+
+  @Test
   void givenSameSettings_whenComparing_thenAreEqual() {
     SenmlResolveOptions options = SenmlResolveOptions.builder().now(NOW).strictNames(true).build();
     SenmlResolveOptions same = SenmlResolveOptions.builder().strictNames(true).now(NOW).build();
@@ -122,13 +184,18 @@ class SenmlResolveOptionsTest {
 
     assertThat(options)
         .hasToString(
-            "SenmlResolveOptions[now=2026-01-01T00:00:00Z, strictNames=false,"
+            "SenmlResolveOptions[clock=FixedClock[2026-01-01T00:00:00Z,Z], strictNames=false,"
                 + " strictSingleValue=false, strictMissingValue=false]");
     assertThat(options).isNotEqualTo("options");
   }
 
   @SuppressWarnings("NullAway")
   private static Instant nullInstant() {
+    return null;
+  }
+
+  @SuppressWarnings("NullAway")
+  private static Clock nullClock() {
     return null;
   }
 }

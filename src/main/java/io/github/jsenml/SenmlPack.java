@@ -415,7 +415,7 @@ public final class SenmlPack implements Iterable<SenmlRecord>, Serializable {
   public SenmlPack resolve(SenmlResolveOptions options) {
     SenmlResolution resolution =
         new SenmlResolution(
-            options.getNow(),
+            options.getClock(),
             options.isStrictNames(),
             options.isStrictSingleValue(),
             options.isStrictMissingValue());

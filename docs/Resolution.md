@@ -58,14 +58,15 @@ any non-empty name and any number of value fields, including none, are accepted:
 SenmlPack resolved =
     pack.resolve(
         SenmlResolveOptions.builder()
-            .now(receivedAt)                  // default: the moment of resolving
+            .now(receivedAt)                  // or .clock(clock); default: the moment of resolving
             .strictNames(true)                // default: any non-empty name is accepted
             .strictSingleValue(true)               // default: any number of value fields is accepted
             .strictMissingValue(true)         // default: a record may have neither a value nor a sum
             .build());
 ```
 
-`resolve(Instant now)` is a shortcut for the common case of setting only "now", e.g. `pack.resolve(receivedAt)`.
+`now(Instant)` and `clock(Clock)` set the same thing, the last one called wins; a clock is read once per resolving.
+A clock has to be serializable for the options to be. `resolve(Instant now)` is a shortcut for the common case of setting only "now", e.g. `pack.resolve(receivedAt)`.
 New settings are added to the options, not as more overloads of `resolve`.
 
 With `strictNames(true)`, every resolved name must match `[A-Za-z0-9][A-Za-z0-9-:./_]*` ([RFC 8428, Section 4.5.1][rfc-4-5-1]),

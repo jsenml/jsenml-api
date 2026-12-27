@@ -17,23 +17,25 @@
 package io.github.jsenml;
 
 import java.io.Serializable;
+import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Immutable settings of {@link SenmlPack#resolve(SenmlResolveOptions)}: the instant that relative
+ * Immutable settings of {@link SenmlPack#resolve(SenmlResolveOptions)}: the clock that relative
  * times refer to, whether names and value fields are validated strictly.
  *
- * <p>By default, relative times refer to the moment of resolving, any non-empty name and any number
- * of value fields, including none, are accepted, see {@link #defaults()}. Use {@link #builder()} to
- * change that, e.g.:
+ * <p>By default, relative times refer to the moment of resolving (the system clock), any non-empty
+ * name and any number of value fields, including none, are accepted, see {@link #defaults()}. Use
+ * {@link #builder()} to change that, e.g.:
  *
  * <pre>{@code
  * SenmlPack resolved =
  *     pack.resolve(
  *         SenmlResolveOptions.builder()
- *             .now(receivedAt)
+ *             .clock(clock)
  *             .strictNames(true)
  *             .strictSingleValue(true)
  *             .strictMissingValue(true)
@@ -49,13 +51,13 @@ public final class SenmlResolveOptions implements Serializable {
   /** Shared instance with default settings. */
   private static final SenmlResolveOptions DEFAULTS = builder().build();
 
-  private final @Nullable Instant now;
+  private final Clock clock;
   private final boolean strictNames;
   private final boolean strictSingleValue;
   private final boolean strictMissingValue;
 
   private SenmlResolveOptions(Builder builder) {
-    this.now = builder.now;
+    this.clock = builder.clock != null ? builder.clock : Clock.systemUTC();
     this.strictNames = builder.strictNames;
     this.strictSingleValue = builder.strictSingleValue;
     this.strictMissingValue = builder.strictMissingValue;
@@ -81,12 +83,14 @@ public final class SenmlResolveOptions implements Serializable {
   }
 
   /**
-   * Returns the instant that relative times refer to.
+   * Returns the clock that relative times refer to. It is read once per resolving, when the first
+   * relative time is resolved. An instant set with {@link Builder#now(Instant)} is returned as a
+   * fixed clock.
    *
-   * @return the instant, or {@code null} if relative times refer to the moment of resolving
+   * @return the clock, the system UTC clock by default
    */
-  public @Nullable Instant getNow() {
-    return now;
+  public Clock getClock() {
+    return clock;
   }
 
   /**
@@ -138,7 +142,7 @@ public final class SenmlResolveOptions implements Serializable {
       return false;
     }
     SenmlResolveOptions other = (SenmlResolveOptions) obj;
-    return Objects.equals(now, other.now)
+    return clock.equals(other.clock)
         && strictNames == other.strictNames
         && strictSingleValue == other.strictSingleValue
         && strictMissingValue == other.strictMissingValue;
@@ -151,7 +155,7 @@ public final class SenmlResolveOptions implements Serializable {
    */
   @Override
   public int hashCode() {
-    int result = 31 + Objects.hashCode(now);
+    int result = 31 + clock.hashCode();
     result = 31 * result + Boolean.hashCode(strictNames);
     result = 31 * result + Boolean.hashCode(strictSingleValue);
     return 31 * result + Boolean.hashCode(strictMissingValue);
@@ -164,8 +168,8 @@ public final class SenmlResolveOptions implements Serializable {
    */
   @Override
   public String toString() {
-    return "SenmlResolveOptions[now="
-        + now
+    return "SenmlResolveOptions[clock="
+        + clock
         + ", strictNames="
         + strictNames
         + ", strictSingleValue="
@@ -180,7 +184,7 @@ public final class SenmlResolveOptions implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
-    private @Nullable Instant now;
+    private @Nullable Clock clock;
     private boolean strictNames;
     private boolean strictSingleValue;
     private boolean strictMissingValue;
@@ -188,15 +192,29 @@ public final class SenmlResolveOptions implements Serializable {
     private Builder() {}
 
     /**
-     * Sets the instant that relative times refer to, e.g. the time the pack was received. If not
-     * set, they refer to the moment of resolving.
+     * Sets the instant that relative times refer to, e.g. the time the pack was received. It
+     * replaces any clock set before. If neither is set, they refer to the moment of resolving.
      *
      * @param now instant of "now"
      * @return this builder
      */
     public Builder now(Instant now) {
       Objects.requireNonNull(now, "'now' must not be null");
-      this.now = now;
+      this.clock = Clock.fixed(now, ZoneOffset.UTC);
+      return this;
+    }
+
+    /**
+     * Sets the clock that relative times refer to. It is read once per resolving. It replaces any
+     * instant set before. If neither is set, they refer to the moment of resolving. A clock must be
+     * serializable for the options to be.
+     *
+     * @param clock clock giving "now"
+     * @return this builder
+     */
+    public Builder clock(Clock clock) {
+      Objects.requireNonNull(clock, "'clock' must not be null");
+      this.clock = clock;
       return this;
     }
 
