@@ -9,6 +9,9 @@ All notable changes to this project will be documented in this file. The format 
 - Add SenML ([RFC 8428](https://www.rfc-editor.org/rfc/rfc8428)) model - `SenmlPack` and `SenmlRecord` with their builders.
 - Add resolution of packs (`SenmlPack.resolve`) with validation of records (`SenmlViolationException`) identified by 
   string codes (`SenmlViolation.getCode`, `SenmlResolution`), configured with `SenmlResolveOptions`.
+- Add extension fields (`SenmlExtension`, `SenmlExtensions`, `SenmlRecord.getExtensions`). `resolve` reports mandatory
+  extensions that are not declared with `SenmlResolveOptions.Builder.mandatoryExtension`, and resolves base extensions
+  with `SenmlExtensionHandler` providers found by `ServiceLoader`.
 - Support Java 8 - main sources are compiled with `--release 8`, the module descriptor is added as a multi-release JAR
   entry for Java 9+.
 

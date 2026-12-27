@@ -7,6 +7,10 @@ Where JSenML differs from [RFC 8428][rfc8428]. Each item names the section of th
 - **Base Version is not checked** (Section 4.4). `resolve` accepts a version it does not know, a change of version
   within a pack, and zero or negative versions, so that applications can build their own models on SenML. Checking it is
   up to the application. See [ADR 1][adr-1].
+- **Mandatory extensions are checked by `resolve`** (Section 4.4). Formats decode a field ending with `_` like any other;
+  `resolve` rejects the pack unless the field is declared with `SenmlResolveOptions.Builder.mandatoryExtension`.
+- **Unknown base extensions are dropped** (Sections 4.4 and 4.6). A base extension that no `SenmlExtensionHandler`
+  supports is not applied and does not stay on resolved records. See [ADR 4][adr-4].
 - **`resolve` keeps the record order** (Section 4.6). Resolved form needs chronological order, but `resolve` does not
   sort and `isResolved` does not check it. Use `pack.resolve().sortedByTime()`. See [ADR 2][adr-2].
 
@@ -59,3 +63,4 @@ plain notation does not count the sign, so a negative number may have a mantissa
 [adr-1]: https://github.com/jsenml/jsenml-api/blob/main/docs/adr/0001-accept-any-base-version.md
 [adr-2]: https://github.com/jsenml/jsenml-api/blob/main/docs/adr/0002-keep-record-order-in-resolve.md
 [adr-3]: https://github.com/jsenml/jsenml-api/blob/main/docs/adr/0003-base-value-without-value-field.md
+[adr-4]: https://github.com/jsenml/jsenml-api/blob/main/docs/adr/0004-resolve-base-extensions-with-handlers.md

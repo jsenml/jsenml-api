@@ -40,12 +40,45 @@ and regular fields, which apply to this record only. Every field is optional. Ge
   - value fields: `getValue()` (`v`, number), `getStringValue()` (`vs`), `getBooleanValue()` (`vb`), `getDataValue()`
     (`vd`, octets as a `DataValue`);
   - `getSum()` (`s`), `getTime()` (`t`), `getUpdateTime()` (`ut`).
+- **Extensions:** `getExtensions()`, see [Extensions](#extensions).
 
-`hasBaseFields()` tells whether any of `bn`, `bt`, `bu`, `bv`, `bs` or `bver` is present.
+`hasBaseFields()` tells whether any of `bn`, `bt`, `bu`, `bv`, `bs`,
+`bver` or a base extension is present.
 
 Numeric fields are `Double` and must be finite. Records are not checked against cross-field rules (a single value
 field, a name present) when built, so any pack received on the wire can be represented as-is; [resolving](./Resolution.md)
 validates them.
+
+## Extensions
+
+Fields other than those of [RFC 8428][rfc-8428] are extensions ([Section 4.4][rfc-4-4]). `SenmlExtension` is a label with
+a value, which is a string, a number (`Double`, finite), a boolean or a `DataValue`:
+
+```java
+SenmlExtension extension = SenmlExtension.of("x", 1.5);
+extension.getLabel();        // "x"
+extension.getNumberValue();  // 1.5; the other typed getters return null
+extension.getValue();        // the value as an Object
+```
+
+A label starting with `b` makes a base extension (`isBase()`), a label ending with `_` a mandatory one
+(`isMandatory()`); `bfoo_` is both. The labels of RFC 8428 fields (`bn`, `v`, ...) are rejected.
+
+`SenmlExtensions` is an immutable set of extensions with one per label, in the order they were added:
+`get(label)`, `contains(label)`, `labels()`, `asMap()`, `size()`, `isEmpty()` and iteration. It is created with
+`SenmlExtensions.builder()`; adding an extension with a label already present replaces it in place.
+
+```java
+SenmlRecord record =
+    SenmlRecord.builder()
+        .name("temp")
+        .value(21.5)
+        .extension(SenmlExtension.of("x", "note"))
+        .build();
+```
+
+`SenmlRecord.Builder` has `extension(extension)` and `extensions(extensions)`; `null` clears them. How extensions are
+resolved and validated is described in [Resolution](./Resolution.md#extensions).
 
 ## Builders
 
@@ -106,3 +139,5 @@ All exceptions extend `SenmlException` (a `RuntimeException`):
 Invalid builder arguments throw `IllegalArgumentException`.
 
 [rfc-4]: https://www.rfc-editor.org/rfc/rfc8428#section-4
+[rfc-4-4]: https://www.rfc-editor.org/rfc/rfc8428#section-4.4
+[rfc-8428]: https://www.rfc-editor.org/rfc/rfc8428

@@ -62,6 +62,7 @@ SenmlPack resolved =
             .namesRuleStrict(true)            // default: any non-empty name is accepted
             .singleValueRuleStrict(true)      // default: any number of value fields is accepted
             .missingValueRuleStrict(true)     // default: a record may have neither a value nor a sum
+            .mandatoryExtension("x_")         // default: no mandatory extension is understood
             .build());
 ```
 
@@ -80,7 +81,8 @@ Every resolved record must have:
 - a name that is not empty (see `namesRuleStrict` below for a stricter check);
 - with `singleValueRuleStrict(true)`, at most one value field (`v`, `vs`, `vb`, `vd`);
 - with `missingValueRuleStrict(true)`, a value field, unless it has a sum ([RFC 8428, Section 4.2][rfc-4-2]);
-- finite resolved numbers (adding base fields must not overflow).
+- finite resolved numbers (adding base fields must not overflow);
+- only mandatory extensions the application understands, see [Extensions](#extensions).
 
 A record made only of base fields (e.g. `{"bn":"urn:dev:ow:10e2073a01080063:","bt":1.320067464e+09}`) has neither a
 value nor a sum (and no Base Value to become one), so with `missingValueRuleStrict(true)` `resolve` rejects it with
@@ -105,14 +107,15 @@ try {
 Codes are string constants of `SenmlResolution`, not an enum, in lower case with underscores (`<violation_name>`). New ones
 can be added without breaking callers; treat a code you do not know as an unspecific violation:
 
-| Constant                | Code                    | Rule broken                                                          |
-|-------------------------|-------------------------|----------------------------------------------------------------------|
-| `INVALID_NAME`          | `invalid_name`          | resolved name is empty, or invalid with `namesRuleStrict(true)`      |
-| `MULTIPLE_VALUE_FIELDS` | `multiple_value_fields` | more than one value field (only with `singleValueRuleStrict(true)`)  |
-| `MISSING_VALUE`         | `missing_value`         | neither a value nor a sum (only with `missingValueRuleStrict(true)`) |
-| `VALUE_NOT_FINITE`      | `value_not_finite`      | resolved value is not finite                                         |
-| `SUM_NOT_FINITE`        | `sum_not_finite`        | resolved sum is not finite                                           |
-| `TIME_NOT_FINITE`       | `time_not_finite`       | resolved time is not finite                                          |
+| Constant                      | Code                          | Rule broken                                                          |
+|-------------------------------|-------------------------------|----------------------------------------------------------------------|
+| `INVALID_NAME`                | `invalid_name`                | resolved name is empty, or invalid with `namesRuleStrict(true)`      |
+| `MULTIPLE_VALUE_FIELDS`       | `multiple_value_fields`       | more than one value field (only with `singleValueRuleStrict(true)`)  |
+| `MISSING_VALUE`               | `missing_value`               | neither a value nor a sum (only with `missingValueRuleStrict(true)`) |
+| `UNKNOWN_MANDATORY_EXTENSION` | `unknown_mandatory_extension` | mandatory extension not declared in the options                      |
+| `VALUE_NOT_FINITE`            | `value_not_finite`            | resolved value is not finite                                         |
+| `SUM_NOT_FINITE`              | `sum_not_finite`              | resolved sum is not finite                                           |
+| `TIME_NOT_FINITE`             | `time_not_finite`             | resolved time is not finite                                          |
 
 ```java
 boolean missingValue = e.getViolations().stream()
@@ -120,6 +123,56 @@ boolean missingValue = e.getViolations().stream()
 ```
 
 The message text may change and the exception message is derived from it, so neither is meant to be parsed.
+
+## Extensions
+
+A label ending with `_` is mandatory to understand, and a pack with one the recipient does not understand has to be
+rejected ([RFC 8428, Section 4.4][rfc-4-4]). Formats decode such fields like any other, and `resolve` does the rejecting:
+a record with a mandatory extension that is not declared with `mandatoryExtension(label)` is reported as
+`unknown_mandatory_extension`, one violation per label. The check covers base and regular extensions and also a pack
+that is already in resolved form. Other extensions are not validated.
+
+Base extensions (a label starting with `b`) apply to the records following them, but the library cannot know how, so
+resolved records have none. A base extension is resolved by a `SenmlExtensionHandler`, found with `ServiceLoader`
+(the context class loader, falling back to the class loader of the library) and declared with
+`provides io.github.jsenml.SenmlExtensionHandler with ...` or in `META-INF/services`:
+
+```java
+public final class UnitScaleHandler implements SenmlExtensionHandler {
+
+    @Override
+    public boolean supports(String label) {
+        return label.equals("bscale");
+    }
+
+    @Override
+    public Resolver newResolver() {
+        return new Resolver() {
+            private Double scale;
+
+            @Override
+            public SenmlExtensions resolve(SenmlRecord record, SenmlExtensions baseExtensions) {
+                SenmlExtension base = baseExtensions.get("bscale");
+                if (base != null) {
+                    scale = base.getNumberValue();
+                }
+                return scale == null
+                    ? SenmlExtensions.empty()
+                    : SenmlExtensions.builder().add(SenmlExtension.of("scale", scale)).build();
+            }
+        };
+    }
+}
+```
+
+`newResolver()` is called for every resolving, so the handler itself holds no state. The resolver gets each record from
+the first one with a base extension it supports, together with the base extensions of that record that it supports, and
+returns the extensions to add to the resolved record. They replace the extensions of the record with the same label and
+cannot be base ones, otherwise `resolve` throws `IllegalStateException`. Exceptions of a handler are not caught.
+
+Handlers are looked up only when a record has a base extension. A base extension no handler supports is dropped from
+resolved records. A handler does not make a mandatory extension understood: `btag_` still has to be declared with
+`mandatoryExtension("btag_")`.
 
 ## Chronological order
 
@@ -143,6 +196,7 @@ as is. Resolved form does not imply validity - only `resolve` validates records 
 [Chronological order](#chronological-order).
 
 [rfc-4-2]: https://www.rfc-editor.org/rfc/rfc8428#section-4.2
+[rfc-4-4]: https://www.rfc-editor.org/rfc/rfc8428#section-4.4
 [rfc-4-5-1]: https://www.rfc-editor.org/rfc/rfc8428#section-4.5.1
 [rfc-4-5-3]: https://www.rfc-editor.org/rfc/rfc8428#section-4.5.3
 [rfc-4-6]: https://www.rfc-editor.org/rfc/rfc8428#section-4.6
