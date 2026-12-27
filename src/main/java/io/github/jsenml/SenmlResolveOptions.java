@@ -20,7 +20,10 @@ import java.io.Serializable;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.Objects;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -55,12 +58,15 @@ public final class SenmlResolveOptions implements Serializable {
   private final boolean namesRuleStrict;
   private final boolean singleValueRuleStrict;
   private final boolean missingValueRuleStrict;
+  private final Set<String> mandatoryExtensions;
 
   private SenmlResolveOptions(Builder builder) {
     this.clock = builder.clock != null ? builder.clock : Clock.systemUTC();
     this.namesRuleStrict = builder.namesRuleStrict;
     this.singleValueRuleStrict = builder.singleValueRuleStrict;
     this.missingValueRuleStrict = builder.missingValueRuleStrict;
+    this.mandatoryExtensions =
+        Collections.unmodifiableSet(new LinkedHashSet<>(builder.mandatoryExtensions));
   }
 
   /**
@@ -127,6 +133,17 @@ public final class SenmlResolveOptions implements Serializable {
   }
 
   /**
+   * Returns the labels of mandatory extensions that the application understands. A record with a
+   * mandatory extension (a label ending with {@code _}) that is not among them is reported, as RFC
+   * 8428, Section 4.4 requires.
+   *
+   * @return unmodifiable set of labels, empty by default
+   */
+  public Set<String> getMandatoryExtensions() {
+    return mandatoryExtensions;
+  }
+
+  /**
    * Indicates whether some other object is "equal to" this one.
    *
    * @param obj the reference object with which to compare
@@ -145,7 +162,8 @@ public final class SenmlResolveOptions implements Serializable {
     return clock.equals(other.clock)
         && namesRuleStrict == other.namesRuleStrict
         && singleValueRuleStrict == other.singleValueRuleStrict
-        && missingValueRuleStrict == other.missingValueRuleStrict;
+        && missingValueRuleStrict == other.missingValueRuleStrict
+        && mandatoryExtensions.equals(other.mandatoryExtensions);
   }
 
   /**
@@ -158,7 +176,8 @@ public final class SenmlResolveOptions implements Serializable {
     int result = 31 + clock.hashCode();
     result = 31 * result + Boolean.hashCode(namesRuleStrict);
     result = 31 * result + Boolean.hashCode(singleValueRuleStrict);
-    return 31 * result + Boolean.hashCode(missingValueRuleStrict);
+    result = 31 * result + Boolean.hashCode(missingValueRuleStrict);
+    return 31 * result + mandatoryExtensions.hashCode();
   }
 
   /**
@@ -176,6 +195,8 @@ public final class SenmlResolveOptions implements Serializable {
         + singleValueRuleStrict
         + ", missingValueRuleStrict="
         + missingValueRuleStrict
+        + ", mandatoryExtensions="
+        + mandatoryExtensions
         + "]";
   }
 
@@ -188,6 +209,7 @@ public final class SenmlResolveOptions implements Serializable {
     private boolean namesRuleStrict;
     private boolean singleValueRuleStrict;
     private boolean missingValueRuleStrict;
+    private final Set<String> mandatoryExtensions = new LinkedHashSet<>();
 
     private Builder() {}
 
@@ -251,6 +273,25 @@ public final class SenmlResolveOptions implements Serializable {
      */
     public Builder missingValueRuleStrict(boolean missingValueRuleStrict) {
       this.missingValueRuleStrict = missingValueRuleStrict;
+      return this;
+    }
+
+    /**
+     * Adds the label of a mandatory extension that the application understands, see {@link
+     * SenmlResolveOptions#getMandatoryExtensions()}. If none is added, any record with a mandatory
+     * extension is reported.
+     *
+     * @param label label ending with {@code _}
+     * @return this builder
+     * @throws IllegalArgumentException if the label does not end with {@code _}
+     */
+    public Builder mandatoryExtension(String label) {
+      Objects.requireNonNull(label, "'label' must not be null");
+      if (!SenmlTextFormat.isMandatoryToUnderstand(label)) {
+        throw new IllegalArgumentException(
+            "SenML mandatory extension label must end with '_', got '" + label + "'");
+      }
+      this.mandatoryExtensions.add(label);
       return this;
     }
 

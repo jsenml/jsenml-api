@@ -189,7 +189,8 @@ class SenmlResolveOptionsTest {
     assertThat(options)
         .hasToString(
             "SenmlResolveOptions[clock=FixedClock[2026-01-01T00:00:00Z,Z], namesRuleStrict=false,"
-                + " singleValueRuleStrict=false, missingValueRuleStrict=false]");
+                + " singleValueRuleStrict=false, missingValueRuleStrict=false,"
+                + " mandatoryExtensions=[]]");
     assertThat(options).isNotEqualTo("options");
   }
 
@@ -222,5 +223,55 @@ class SenmlResolveOptionsTest {
   @SuppressWarnings("NullAway")
   private static Clock nullClock() {
     return null;
+  }
+
+  @Test
+  void givenMandatoryExtensions_whenBuilding_thenKeepsThemInOrder() {
+    SenmlResolveOptions options =
+        SenmlResolveOptions.builder().mandatoryExtension("b_").mandatoryExtension("a_").build();
+
+    assertThat(options.getMandatoryExtensions()).containsExactly("b_", "a_");
+    assertThat(SenmlResolveOptions.defaults().getMandatoryExtensions()).isEmpty();
+  }
+
+  @Test
+  void givenMandatoryExtensions_whenBuilding_thenOptionsAreImmutable() {
+    SenmlResolveOptions.Builder builder = SenmlResolveOptions.builder().mandatoryExtension("a_");
+    SenmlResolveOptions options = builder.build();
+
+    builder.mandatoryExtension("b_");
+
+    assertThat(options.getMandatoryExtensions()).containsExactly("a_");
+    assertThatThrownBy(() -> options.getMandatoryExtensions().add("c_"))
+        .isInstanceOf(UnsupportedOperationException.class);
+  }
+
+  @Test
+  void givenLabelNotEndingWithUnderscore_whenAddingMandatoryExtension_thenThrows() {
+    SenmlResolveOptions.Builder builder = SenmlResolveOptions.builder();
+
+    assertThatThrownBy(() -> builder.mandatoryExtension("a"))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("'a'");
+  }
+
+  @Test
+  @SuppressWarnings("NullAway")
+  void givenNullLabel_whenAddingMandatoryExtension_thenThrows() {
+    SenmlResolveOptions.Builder builder = SenmlResolveOptions.builder();
+
+    assertThatThrownBy(() -> builder.mandatoryExtension(null))
+        .isInstanceOf(NullPointerException.class);
+  }
+
+  @Test
+  void givenDifferentMandatoryExtensions_whenComparing_thenOptionsDiffer() {
+    SenmlResolveOptions a = SenmlResolveOptions.builder().mandatoryExtension("a_").build();
+    SenmlResolveOptions sameA = SenmlResolveOptions.builder().mandatoryExtension("a_").build();
+
+    assertThat(a).isEqualTo(sameA).hasSameHashCodeAs(sameA);
+    assertThat(a).isNotEqualTo(SenmlResolveOptions.builder().mandatoryExtension("b_").build());
+    assertThat(a).isNotEqualTo(SenmlResolveOptions.defaults());
+    assertThat(a.toString()).contains("mandatoryExtensions=[a_]");
   }
 }

@@ -1025,4 +1025,96 @@ class SenmlPackTest {
     assertThat(pack.isResolved()).isFalse();
     assertThat(pack.resolve(Instant.EPOCH).isResolved()).isTrue();
   }
+
+  @Test
+  void givenUnknownMandatoryExtension_whenResolving_thenReportsItWithRecordIndex() {
+    SenmlPack pack =
+        SenmlPack.of(
+            SenmlRecord.builder().name("a").value(1).build(),
+            SenmlRecord.builder().name("b").value(2).extension(SenmlExtension.of("x_", 1)).build());
+
+    assertThatThrownBy(() -> pack.resolve(Instant.EPOCH))
+        .isInstanceOfSatisfying(
+            SenmlViolationException.class,
+            e ->
+                assertThat(e.getViolations())
+                    .containsExactly(
+                        SenmlViolation.from(
+                            1,
+                            SenmlResolution.UNKNOWN_MANDATORY_EXTENSION,
+                            SenmlResolution.UNKNOWN_MANDATORY_EXTENSION_TEMPLATE + "x_")));
+  }
+
+  @Test
+  void givenUnknownMandatoryBaseExtension_whenResolving_thenReportsIt() {
+    SenmlPack pack =
+        SenmlPack.of(
+            SenmlRecord.builder()
+                .name("a")
+                .value(1)
+                .extension(SenmlExtension.of("bx_", 1))
+                .build());
+
+    assertThatThrownBy(() -> pack.resolve(Instant.EPOCH))
+        .isInstanceOfSatisfying(
+            SenmlViolationException.class,
+            e ->
+                assertThat(e.getViolations())
+                    .extracting(SenmlViolation::getCode)
+                    .containsExactly(SenmlResolution.UNKNOWN_MANDATORY_EXTENSION));
+  }
+
+  @Test
+  void givenKnownMandatoryExtension_whenResolving_thenAcceptsAndKeepsIt() {
+    SenmlExtension extension = SenmlExtension.of("x_", 1);
+    SenmlPack pack =
+        SenmlPack.of(SenmlRecord.builder().name("a").value(1).extension(extension).build());
+    SenmlResolveOptions options =
+        SenmlResolveOptions.builder().now(Instant.EPOCH).mandatoryExtension("x_").build();
+
+    SenmlPack resolved = pack.resolve(options);
+
+    assertThat(resolved.getFirst().getExtensions()).containsExactly(extension);
+    assertThat(resolved.resolve(options)).isSameAs(resolved);
+  }
+
+  @Test
+  void givenUnknownMandatoryExtension_whenResolvingResolvedPack_thenReportsIt() {
+    SenmlExtension extension = SenmlExtension.of("x_", 1);
+    SenmlPack resolved =
+        SenmlPack.of(
+            SenmlRecord.builder().name("a").value(1).time(1.7e9).extension(extension).build());
+    assertThat(resolved.isResolved()).isTrue();
+
+    assertThatThrownBy(resolved::resolve)
+        .isInstanceOfSatisfying(
+            SenmlViolationException.class,
+            e ->
+                assertThat(e.getViolations())
+                    .extracting(SenmlViolation::getCode)
+                    .containsExactly(SenmlResolution.UNKNOWN_MANDATORY_EXTENSION));
+  }
+
+  @Test
+  void givenSeveralUnknownMandatoryExtensions_whenResolving_thenReportsEachOnce() {
+    SenmlPack pack =
+        SenmlPack.of(
+            SenmlRecord.builder()
+                .name("a")
+                .value(1)
+                .extension(SenmlExtension.of("x_", 1))
+                .extension(SenmlExtension.of("y_", 1))
+                .extension(SenmlExtension.of("z", 1))
+                .build());
+
+    assertThatThrownBy(() -> pack.resolve(Instant.EPOCH))
+        .isInstanceOfSatisfying(
+            SenmlViolationException.class,
+            e ->
+                assertThat(e.getViolations())
+                    .extracting(SenmlViolation::getMessage)
+                    .containsExactly(
+                        SenmlResolution.UNKNOWN_MANDATORY_EXTENSION_TEMPLATE + "x_",
+                        SenmlResolution.UNKNOWN_MANDATORY_EXTENSION_TEMPLATE + "y_"));
+  }
 }

@@ -406,6 +406,11 @@ public final class SenmlPack implements Iterable<SenmlRecord>, Serializable {
    * more than one of them, or {@link SenmlResolveOptions.Builder#isMissingValueRuleStrict()}, which
    * reports records with neither a value field nor a sum (RFC 8428, Section 4.2).
    *
+   * <p>A record with a mandatory extension (RFC 8428, Section 4.4) that is not among {@link
+   * SenmlResolveOptions#getMandatoryExtensions()} is reported, whether the extension is a base one
+   * or not. Other extensions are not validated. Base extensions are not applied, so they are
+   * dropped from resolved records.
+   *
    * @param options instant for relative times and validation
    * @return pack in resolved form
    * @throws SenmlViolationException if any resolved record is not valid SenML, listing violations

@@ -61,6 +61,12 @@ public final class SenmlResolution {
   /** Code of a resolved time that is not finite. */
   public static final String TIME_NOT_FINITE = "time_not_finite";
 
+  /**
+   * Code of a mandatory extension that is not among {@link
+   * SenmlResolveOptions#getMandatoryExtensions()}.
+   */
+  public static final String UNKNOWN_MANDATORY_EXTENSION = "unknown_mandatory_extension";
+
   /** Template of the message of {@link #INVALID_NAME}. */
   static final String INVALID_NAME_TEMPLATE = "resolved name empty or contains invalid characters";
 
@@ -78,6 +84,9 @@ public final class SenmlResolution {
 
   /** Template of the message of {@link #TIME_NOT_FINITE}. */
   static final String TIME_NOT_FINITE_TEMPLATE = "resolved time not finite";
+
+  /** Template of the message of {@link #UNKNOWN_MANDATORY_EXTENSION}, followed by the label. */
+  static final String UNKNOWN_MANDATORY_EXTENSION_TEMPLATE = "mandatory extension not understood: ";
 
   /** SenML version defined by RFC 8428, omitted from resolved records. */
   static final long VERSION = 10;
@@ -179,6 +188,8 @@ public final class SenmlResolution {
       baseVersion = record.getBaseVersion();
     }
 
+    checkExtensions(record.getExtensions());
+
     String recordName = record.getName();
     String name =
         recordName == null ? baseName : baseName.isEmpty() ? recordName : baseName + recordName;
@@ -217,6 +228,7 @@ public final class SenmlResolution {
    * @param resolvedRecord next record of a pack in resolved form
    */
   void validate(SenmlRecord resolvedRecord) {
+    checkExtensions(resolvedRecord.getExtensions());
     check(resolvedRecord);
     index++;
   }
@@ -236,6 +248,20 @@ public final class SenmlResolution {
     return BigDecimal.valueOf(instant.getEpochSecond())
         .add(BigDecimal.valueOf(instant.getNano(), 9))
         .doubleValue();
+  }
+
+  /** Checks that every mandatory extension is understood, see RFC 8428, Section 4.4. */
+  private void checkExtensions(SenmlExtensions extensions) {
+    for (SenmlExtension extension : extensions) {
+      if (extension.isMandatory()
+          && !options.getMandatoryExtensions().contains(extension.getLabel())) {
+        violations.add(
+            SenmlViolation.from(
+                index,
+                UNKNOWN_MANDATORY_EXTENSION,
+                UNKNOWN_MANDATORY_EXTENSION_TEMPLATE + extension.getLabel()));
+      }
+    }
   }
 
   /** Checks the resolved record against RFC 8428, Sections 4.2 and 4.5.1. */
