@@ -14,17 +14,18 @@ model without them and the rule in several places.
 
 - Formats decode every extension into the record. `resolve` rejects a mandatory extension that is not declared with
   `SenmlResolveOptions.Builder.mandatoryExtension`, reporting `unknown_mandatory_extension` with the other violations.
-- Base extensions are resolved by `SenmlExtensionHandler`s found with `ServiceLoader`. A handler creates a resolver per
-  resolving, which carries the base extensions along the records and returns regular extensions for the resolved record.
+- Base extensions are resolved by `SenmlExtensionHandler`s. A `SenmlExtensionHandlerProvider`, found with `ServiceLoader`,
+  creates a handler per resolving, which carries the base extensions along the records and returns regular extensions
+  for the resolved record.
 - Resolved records have no base extensions, so `isResolved` stays a check of the record alone. A base extension that no
-  handler supports is dropped, as the RFC lets a recipient ignore fields it does not know.
-- A handler does not make a mandatory extension understood. What the application understands is stated in its options,
+  provider supports is dropped, as the RFC lets a recipient ignore fields it does not know.
+- A provider does not make a mandatory extension understood. What the application understands is stated in its options,
   so adding a library to the class path cannot change whether a pack is accepted.
 
 ## Consequences
 
-- The options stay serializable, as handlers are not kept in them.
-- A pack without base extensions never looks handlers up.
+- The options stay serializable, as providers are not kept in them.
+- A pack without base extensions never looks providers up.
 - Data of a dropped base extension is lost in resolved form; an application that needs it can read it from the received
   pack or supply a handler.
 

@@ -22,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
 
-class SenmlExtensionHandlerTest {
+class SenmlExtensionHandlerProviderTest {
 
   private static final SenmlResolveOptions AT_EPOCH =
       SenmlResolveOptions.builder().now(Instant.EPOCH).build();
@@ -92,21 +92,21 @@ class SenmlExtensionHandlerTest {
   @Test
   void givenPackWithoutBaseExtensions_whenResolving_thenDoesNotLoadHandlers() {
     SenmlPack pack = SenmlPack.of(record("a", SenmlExtension.of("x", 1)), record("b"));
-    int before = TagExtensionHandler.INSTANCES.get();
+    int before = TagExtensionHandlerProvider.INSTANCES.get();
 
     pack.resolve(AT_EPOCH);
 
-    assertThat(TagExtensionHandler.INSTANCES.get()).isEqualTo(before);
+    assertThat(TagExtensionHandlerProvider.INSTANCES.get()).isEqualTo(before);
   }
 
   @Test
   void givenPackWithBaseExtension_whenResolving_thenLoadsHandlers() {
     SenmlPack pack = SenmlPack.of(record("a", SenmlExtension.of("btag", "x")));
-    int before = TagExtensionHandler.INSTANCES.get();
+    int before = TagExtensionHandlerProvider.INSTANCES.get();
 
     pack.resolve(AT_EPOCH);
 
-    assertThat(TagExtensionHandler.INSTANCES.get()).isGreaterThan(before);
+    assertThat(TagExtensionHandlerProvider.INSTANCES.get()).isGreaterThan(before);
   }
 
   @Test
@@ -115,7 +115,7 @@ class SenmlExtensionHandlerTest {
 
     assertThatThrownBy(() -> pack.resolve(AT_EPOCH))
         .isInstanceOf(IllegalStateException.class)
-        .hasMessageContaining("ReturningBaseExtensionHandler")
+        .hasMessageContaining("ReturningBaseExtensionHandlerProvider")
         .hasMessageContaining("'bout'");
   }
 

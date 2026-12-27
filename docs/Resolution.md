@@ -133,12 +133,14 @@ a record with a mandatory extension that is not declared with `mandatoryExtensio
 that is already in resolved form. Other extensions are not validated.
 
 Base extensions (a label starting with `b`) apply to the records following them, but the library cannot know how, so
-resolved records have none. A base extension is resolved by a `SenmlExtensionHandler`, found with `ServiceLoader`
-(the context class loader, falling back to the class loader of the library) and declared with
-`provides io.github.jsenml.SenmlExtensionHandler with ...` or in `META-INF/services`:
+resolved records have none. A base extension is resolved by a `SenmlExtensionHandler`, which a
+`SenmlExtensionHandlerProvider` (package `io.github.jsenml.spi`) creates for every resolving. Providers are found with
+`ServiceLoader` (the context class loader, falling back to the class loader of the library), declared with
+`provides io.github.jsenml.spi.SenmlExtensionHandlerProvider with ...` or in
+`META-INF/services/io.github.jsenml.spi.SenmlExtensionHandlerProvider`:
 
 ```java
-public final class UnitScaleHandler implements SenmlExtensionHandler {
+public final class UnitScaleHandlerProvider implements SenmlExtensionHandlerProvider {
 
     @Override
     public boolean supports(String label) {
@@ -146,8 +148,8 @@ public final class UnitScaleHandler implements SenmlExtensionHandler {
     }
 
     @Override
-    public Resolver newResolver() {
-        return new Resolver() {
+    public SenmlExtensionHandler create() {
+        return new SenmlExtensionHandler() {
             private Double scale;
 
             @Override
@@ -165,13 +167,14 @@ public final class UnitScaleHandler implements SenmlExtensionHandler {
 }
 ```
 
-`newResolver()` is called for every resolving, so the handler itself holds no state. The resolver gets each record from
-the first one with a base extension it supports, together with the base extensions of that record that it supports, and
+The provider holds no state, as it may be used by several threads; `create()` is called for every resolving, and the
+handler it returns holds the state of that resolving. The handler gets each record from the first one with a base
+extension the provider supports, together with the base extensions of that record that the provider supports, and
 returns the extensions to add to the resolved record. They replace the extensions of the record with the same label and
 cannot be base ones, otherwise `resolve` throws `IllegalStateException`. Exceptions of a handler are not caught.
 
-Handlers are looked up only when a record has a base extension. A base extension no handler supports is dropped from
-resolved records. A handler does not make a mandatory extension understood: `btag_` still has to be declared with
+Providers are looked up only when a record has a base extension. A base extension no provider supports is dropped from
+resolved records. A provider does not make a mandatory extension understood: `btag_` still has to be declared with
 `mandatoryExtension("btag_")`.
 
 ## Chronological order

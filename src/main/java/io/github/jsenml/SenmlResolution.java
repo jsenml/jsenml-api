@@ -16,6 +16,7 @@
 
 package io.github.jsenml;
 
+import io.github.jsenml.spi.SenmlExtensionHandlerProvider;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -101,11 +102,11 @@ public final class SenmlResolution {
   private final SenmlResolveOptions options;
   private final List<SenmlViolation> violations = new ArrayList<>();
 
-  /** Handlers of base extensions, looked up when the first base extension is met. */
-  private @Nullable List<SenmlExtensionHandler> handlers;
+  /** Providers of handlers, looked up when the first base extension is met. */
+  private @Nullable List<SenmlExtensionHandlerProvider> providers;
 
-  /** Resolvers of the handlers that supported a base extension so far, in order. */
-  private final List<ActiveResolver> resolvers = new ArrayList<>();
+  /** Handlers of the providers that supported a base extension so far, in order. */
+  private final List<ActiveHandler> handlers = new ArrayList<>();
 
   /**
    * Position of the record being processed, advanced only by {@link #resolve} and {@link
@@ -305,26 +306,26 @@ public final class SenmlResolution {
   }
 
   /**
-   * Drops base extensions and adds what the handlers make of them. Handlers are looked up only when
-   * a base extension is met.
+   * Drops base extensions and adds what the handlers make of them. Providers are looked up only
+   * when a base extension is met.
    */
   private SenmlExtensions resolveExtensions(SenmlRecord record) {
     SenmlExtensions extensions = record.getExtensions();
-    if (resolvers.isEmpty() && !extensions.hasBaseExtensions()) {
+    if (handlers.isEmpty() && !extensions.hasBaseExtensions()) {
       return extensions;
     }
-    startResolvers(extensions);
-    if (resolvers.isEmpty()) {
+    startHandlers(extensions);
+    if (handlers.isEmpty()) {
       return extensions.withoutBase();
     }
     SenmlExtensions.Builder resolved = extensions.withoutBase().toBuilder();
-    for (ActiveResolver active : resolvers) {
-      SenmlExtensions produced = active.resolver.resolve(record, active.supportedBy(extensions));
+    for (ActiveHandler active : handlers) {
+      SenmlExtensions produced = active.handler.resolve(record, active.supportedBy(extensions));
       for (SenmlExtension extension : produced) {
         if (extension.isBase()) {
           throw new IllegalStateException(
-              "Handler "
-                  + active.handler.getClass().getName()
+              "Handler of "
+                  + active.provider.getClass().getName()
                   + " returned base extension '"
                   + extension.getLabel()
                   + "' for a resolved record");
@@ -335,40 +336,41 @@ public final class SenmlResolution {
     return resolved.build();
   }
 
-  private void startResolvers(SenmlExtensions extensions) {
+  private void startHandlers(SenmlExtensions extensions) {
     for (SenmlExtension extension : extensions) {
       if (!extension.isBase()) {
         continue;
       }
-      for (SenmlExtensionHandler handler : handlers()) {
-        if (handler.supports(extension.getLabel()) && !isStarted(handler)) {
-          resolvers.add(new ActiveResolver(handler, handler.newResolver()));
+      for (SenmlExtensionHandlerProvider provider : providers()) {
+        if (provider.supports(extension.getLabel()) && !isStarted(provider)) {
+          handlers.add(new ActiveHandler(provider, provider.create()));
         }
       }
     }
   }
 
-  private boolean isStarted(SenmlExtensionHandler handler) {
-    for (ActiveResolver active : resolvers) {
-      if (active.handler == handler) {
+  @SuppressWarnings("ReferenceEquality")
+  private boolean isStarted(SenmlExtensionHandlerProvider provider) {
+    for (ActiveHandler active : handlers) {
+      if (active.provider == provider) {
         return true;
       }
     }
     return false;
   }
 
-  private List<SenmlExtensionHandler> handlers() {
-    List<SenmlExtensionHandler> loaded = handlers;
+  private List<SenmlExtensionHandlerProvider> providers() {
+    List<SenmlExtensionHandlerProvider> loaded = providers;
     if (loaded == null) {
       ClassLoader loader = Thread.currentThread().getContextClassLoader();
       loaded = new ArrayList<>();
-      for (SenmlExtensionHandler handler :
+      for (SenmlExtensionHandlerProvider provider :
           ServiceLoader.load(
-              SenmlExtensionHandler.class,
-              loader != null ? loader : SenmlExtensionHandler.class.getClassLoader())) {
-        loaded.add(handler);
+              SenmlExtensionHandlerProvider.class,
+              loader != null ? loader : SenmlExtensionHandlerProvider.class.getClassLoader())) {
+        loaded.add(provider);
       }
-      handlers = loaded;
+      providers = loaded;
     }
     return loaded;
   }
@@ -436,22 +438,22 @@ public final class SenmlResolution {
     return BigDecimal.valueOf(a).add(BigDecimal.valueOf(b)).doubleValue();
   }
 
-  /** Resolver of a handler and the handler it came from. */
-  private static final class ActiveResolver {
+  /** Handler and the provider it came from. */
+  private static final class ActiveHandler {
 
+    private final SenmlExtensionHandlerProvider provider;
     private final SenmlExtensionHandler handler;
-    private final SenmlExtensionHandler.Resolver resolver;
 
-    private ActiveResolver(SenmlExtensionHandler handler, SenmlExtensionHandler.Resolver resolver) {
+    private ActiveHandler(SenmlExtensionHandlerProvider provider, SenmlExtensionHandler handler) {
+      this.provider = provider;
       this.handler = handler;
-      this.resolver = resolver;
     }
 
-    /** Base extensions among given ones that the handler supports. */
+    /** Base extensions among given ones that the provider supports. */
     private SenmlExtensions supportedBy(SenmlExtensions extensions) {
       SenmlExtensions.Builder supported = SenmlExtensions.builder();
       for (SenmlExtension extension : extensions) {
-        if (extension.isBase() && handler.supports(extension.getLabel())) {
+        if (extension.isBase() && provider.supports(extension.getLabel())) {
           supported.add(extension);
         }
       }

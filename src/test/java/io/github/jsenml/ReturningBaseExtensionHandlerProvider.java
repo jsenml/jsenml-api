@@ -16,8 +16,10 @@
 
 package io.github.jsenml;
 
-/** Test handler of {@code bbad}, which wrongly returns a base extension. */
-public final class ReturningBaseExtensionHandler implements SenmlExtensionHandler {
+import io.github.jsenml.spi.SenmlExtensionHandlerProvider;
+
+/** Test provider of handlers of {@code bbad}, which wrongly return a base extension. */
+public final class ReturningBaseExtensionHandlerProvider implements SenmlExtensionHandlerProvider {
 
   @Override
   public boolean supports(String label) {
@@ -25,7 +27,7 @@ public final class ReturningBaseExtensionHandler implements SenmlExtensionHandle
   }
 
   @Override
-  public Resolver newResolver() {
+  public SenmlExtensionHandler create() {
     return (record, baseExtensions) ->
         SenmlExtensions.builder().add(SenmlExtension.of("bout", 1)).build();
   }
