@@ -131,8 +131,21 @@ class SenmlExtensionHandlerProviderTest {
                     .extracting(SenmlViolation::getCode)
                     .containsExactly(SenmlResolution.UNKNOWN_MANDATORY_EXTENSION));
     SenmlResolveOptions declared =
-        SenmlResolveOptions.builder().now(Instant.EPOCH).mandatoryExtension("btag_").build();
+        SenmlResolveOptions.builder().now(Instant.EPOCH).mandatoryExtension("tag_").build();
     assertThat(pack.resolve(declared).getFirst().getExtensions().get("tag_"))
         .isEqualTo(SenmlExtension.of("tag_", "x"));
+  }
+
+  @Test
+  void givenResolvedPackWithMandatoryHandlerOutput_whenResolvingAgain_thenAcceptsIt() {
+    SenmlPack pack = SenmlPack.of(record("a", SenmlExtension.of("btag_", "x")), record("b"));
+    SenmlResolveOptions options =
+        SenmlResolveOptions.builder().now(Instant.EPOCH).mandatoryExtension("tag_").build();
+
+    SenmlPack resolved = pack.resolve(options);
+
+    assertThat(resolved.getLast().getExtensions().get("tag_"))
+        .isEqualTo(SenmlExtension.of("tag_", "x"));
+    assertThat(resolved.resolve(options)).isSameAs(resolved);
   }
 }

@@ -71,7 +71,7 @@ class SenmlExtensionTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"bfoo", "b", "bfoo_"})
+  @ValueSource(strings = {"bfoo", "b-", "bfoo_", "b_"})
   void givenLabelStartingWithB_whenCreating_thenIsBase(String label) {
     assertThat(SenmlExtension.of(label, 1).isBase()).isTrue();
   }
@@ -83,13 +83,13 @@ class SenmlExtensionTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"foo_", "bfoo_", "_"})
+  @ValueSource(strings = {"foo_", "bfoo_", "b_"})
   void givenLabelEndingWithUnderscore_whenCreating_thenIsMandatory(String label) {
     assertThat(SenmlExtension.of(label, 1).isMandatory()).isTrue();
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"foo", "_foo", "bfoo"})
+  @ValueSource(strings = {"foo", "foo_x", "bfoo"})
   void givenLabelNotEndingWithUnderscore_whenCreating_thenIsNotMandatory(String label) {
     assertThat(SenmlExtension.of(label, 1).isMandatory()).isFalse();
   }
@@ -106,7 +106,22 @@ class SenmlExtensionTest {
   void givenEmptyLabel_whenCreating_thenThrows() {
     assertThatThrownBy(() -> SenmlExtension.of("", 1))
         .isInstanceOf(IllegalArgumentException.class)
-        .hasMessageContaining("empty");
+        .hasMessageContaining("not valid");
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"a", "A1", "x-y_z:w.v", "Bfoo", "9", "bx", "b-", "b_", "b.1", "foo_"})
+  void givenLabelAllowedByRfc_whenCreating_thenAccepts(String label) {
+    assertThat(SenmlExtension.of(label, 1).getLabel()).isEqualTo(label);
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {"b", "_x", "-x", ".x", ":x", "x y", "x/y", "x#", "żółć", "xż", "b ", "b/"})
+  void givenLabelNotAllowedByRfc_whenCreating_thenThrows(String label) {
+    assertThatThrownBy(() -> SenmlExtension.of(label, 1))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("'" + label + "' is not valid");
   }
 
   @ParameterizedTest

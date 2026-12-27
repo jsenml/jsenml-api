@@ -228,9 +228,9 @@ class SenmlResolveOptionsTest {
   @Test
   void givenMandatoryExtensions_whenBuilding_thenKeepsThemInOrder() {
     SenmlResolveOptions options =
-        SenmlResolveOptions.builder().mandatoryExtension("b_").mandatoryExtension("a_").build();
+        SenmlResolveOptions.builder().mandatoryExtension("z_").mandatoryExtension("a_").build();
 
-    assertThat(options.getMandatoryExtensions()).containsExactly("b_", "a_");
+    assertThat(options.getMandatoryExtensions()).containsExactly("z_", "a_");
     assertThat(SenmlResolveOptions.defaults().getMandatoryExtensions()).isEmpty();
   }
 
@@ -239,7 +239,7 @@ class SenmlResolveOptionsTest {
     SenmlResolveOptions.Builder builder = SenmlResolveOptions.builder().mandatoryExtension("a_");
     SenmlResolveOptions options = builder.build();
 
-    builder.mandatoryExtension("b_");
+    builder.mandatoryExtension("z_");
 
     assertThat(options.getMandatoryExtensions()).containsExactly("a_");
     assertThatThrownBy(() -> options.getMandatoryExtensions().add("c_"))
@@ -270,8 +270,51 @@ class SenmlResolveOptionsTest {
     SenmlResolveOptions sameA = SenmlResolveOptions.builder().mandatoryExtension("a_").build();
 
     assertThat(a).isEqualTo(sameA).hasSameHashCodeAs(sameA);
-    assertThat(a).isNotEqualTo(SenmlResolveOptions.builder().mandatoryExtension("b_").build());
+    assertThat(a).isNotEqualTo(SenmlResolveOptions.builder().mandatoryExtension("z_").build());
     assertThat(a).isNotEqualTo(SenmlResolveOptions.defaults());
     assertThat(a.toString()).contains("mandatoryExtensions=[a_]");
+  }
+
+  @Test
+  void givenLabelStartingWithB_whenAddingMandatoryExtension_thenThrows() {
+    SenmlResolveOptions.Builder builder = SenmlResolveOptions.builder();
+
+    assertThatThrownBy(() -> builder.mandatoryExtension("bfoo_"))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("must not start with 'b'")
+        .hasMessageContaining("'bfoo_'");
+  }
+
+  @Test
+  void givenInvalidLabel_whenAddingMandatoryExtension_thenThrows() {
+    SenmlResolveOptions.Builder builder = SenmlResolveOptions.builder();
+
+    assertThatThrownBy(() -> builder.mandatoryExtension("_"))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("not valid");
+    assertThatThrownBy(() -> builder.mandatoryExtension("x y_"))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("not valid");
+  }
+
+  @Test
+  void givenMandatoryExtension_whenAskingIfUnderstood_thenCoversItsBaseExtension() {
+    SenmlResolveOptions options = SenmlResolveOptions.builder().mandatoryExtension("foo_").build();
+
+    assertThat(options.isUnderstood("foo_")).isTrue();
+    assertThat(options.isUnderstood("bfoo_")).isTrue();
+    assertThat(options.isUnderstood("qux_")).isFalse();
+    assertThat(options.isUnderstood("bqux_")).isFalse();
+    assertThat(options.isUnderstood("bbfoo_")).isFalse();
+  }
+
+  @Test
+  void givenBaseLabelOfUnderstoodRegularLabel_whenAskingIfUnderstood_thenTheReverseDoesNotHold() {
+    SenmlResolveOptions options = SenmlResolveOptions.builder().mandatoryExtension("foo_").build();
+    SenmlResolveOptions other = SenmlResolveOptions.builder().mandatoryExtension("qux_").build();
+
+    assertThat(other.isUnderstood("foo_")).isFalse();
+    assertThat(other.isUnderstood("bfoo_")).isFalse();
+    assertThat(options.getMandatoryExtensions()).containsExactly("foo_");
   }
 }

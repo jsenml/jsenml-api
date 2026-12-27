@@ -8,7 +8,8 @@ Where JSenML differs from [RFC 8428][rfc8428]. Each item names the section of th
   within a pack, and zero or negative versions, so that applications can build their own models on SenML. Checking it is
   up to the application. See [ADR 1][adr-1].
 - **Mandatory extensions are checked by `resolve`** (Section 4.4). Formats decode a field ending with `_` like any other;
-  `resolve` rejects the pack unless the field is declared with `SenmlResolveOptions.Builder.mandatoryExtension`.
+  `resolve` rejects the pack unless the field is declared with `SenmlResolveOptions.Builder.mandatoryExtension`, which also
+  covers the base field made of the same label.
 - **Unknown base extensions are dropped** (Sections 4.4 and 4.6). A base extension that no `SenmlExtensionHandlerProvider`
   supports is not applied and does not stay on resolved records. See [ADR 4][adr-4].
 - **`resolve` keeps the record order** (Section 4.6). Resolved form needs chronological order, but `resolve` does not

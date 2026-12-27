@@ -134,13 +134,22 @@ public final class SenmlResolveOptions implements Serializable {
 
   /**
    * Returns the labels of mandatory extensions that the application understands. A record with a
-   * mandatory extension (a label ending with {@code _}) that is not among them is reported, as RFC
-   * 8428, Section 4.4 requires.
+   * mandatory extension (a label ending with {@code _}) that is not understood is reported, as RFC
+   * 8428, Section 4.4 requires. Understanding a label means understanding the base extension made
+   * of it by prepending {@code b} too, so {@code foo_} covers {@code bfoo_}.
    *
-   * @return unmodifiable set of labels, empty by default
+   * @return unmodifiable set of labels that do not start with {@code b}, empty by default
    */
   public Set<String> getMandatoryExtensions() {
     return mandatoryExtensions;
+  }
+
+  /**
+   * Returns whether a mandatory extension with given label is understood: the label is among {@link
+   * #getMandatoryExtensions()}, or it is the base extension of one of them.
+   */
+  boolean isUnderstood(String label) {
+    return mandatoryExtensions.contains(label.charAt(0) == 'b' ? label.substring(1) : label);
   }
 
   /**
@@ -278,18 +287,32 @@ public final class SenmlResolveOptions implements Serializable {
 
     /**
      * Adds the label of a mandatory extension that the application understands, see {@link
-     * SenmlResolveOptions#getMandatoryExtensions()}. If none is added, any record with a mandatory
-     * extension is reported.
+     * SenmlResolveOptions#getMandatoryExtensions()}. Its base extension, the label with {@code b}
+     * prepended, is understood too. If none is added, any record with a mandatory extension is
+     * reported.
      *
-     * @param label label ending with {@code _}
+     * @param label valid label ending with {@code _} and not starting with {@code b}, as base
+     *     labels are understood with the label they are made of
      * @return this builder
-     * @throws IllegalArgumentException if the label does not end with {@code _}
+     * @throws IllegalArgumentException if the label does not end with {@code _}, starts with {@code
+     *     b} or is not a valid label
      */
     public Builder mandatoryExtension(String label) {
       Objects.requireNonNull(label, "'label' must not be null");
       if (!SenmlTextFormat.isMandatoryToUnderstand(label)) {
         throw new IllegalArgumentException(
             "SenML mandatory extension label must end with '_', got '" + label + "'");
+      }
+      if (label.charAt(0) == 'b') {
+        throw new IllegalArgumentException(
+            "SenML mandatory extension label must not start with 'b', as the base extension is"
+                + " understood with the label it is made of, got '"
+                + label
+                + "'");
+      }
+      if (!SenmlExtension.isValidLabel(label)) {
+        throw new IllegalArgumentException(
+            "SenML mandatory extension label is not valid, got '" + label + "'");
       }
       this.mandatoryExtensions.add(label);
       return this;

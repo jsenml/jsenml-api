@@ -27,7 +27,7 @@ import org.junit.jupiter.api.Test;
 class SenmlExtensionsTest {
 
   private static final SenmlExtension A = SenmlExtension.of("a", 1);
-  private static final SenmlExtension B = SenmlExtension.of("b", "two");
+  private static final SenmlExtension B = SenmlExtension.of("d", "two");
   private static final SenmlExtension C = SenmlExtension.of("c", true);
 
   @Test
@@ -46,11 +46,11 @@ class SenmlExtensionsTest {
     SenmlExtensions extensions = SenmlExtensions.builder().add(B).add(A).add(C).build();
 
     assertThat(extensions.size()).isEqualTo(3);
-    assertThat(extensions.labels()).containsExactly("b", "a", "c");
+    assertThat(extensions.labels()).containsExactly("d", "a", "c");
     assertThat(extensions).containsExactly(B, A, C);
     assertThat(extensions.get("a")).isEqualTo(A);
     assertThat(extensions.contains("c")).isTrue();
-    assertThat(extensions.asMap()).containsEntry("b", B).hasSize(3);
+    assertThat(extensions.asMap()).containsEntry("d", B).hasSize(3);
   }
 
   @Test
@@ -159,7 +159,7 @@ class SenmlExtensionsTest {
   @Test
   void givenExtensions_whenToString_thenListsThem() {
     assertThat(SenmlExtensions.builder().add(A).add(B).build())
-        .hasToString("SenmlExtensions[SenmlExtension[a=1.0], SenmlExtension[b=two]]");
+        .hasToString("SenmlExtensions[SenmlExtension[a=1.0], SenmlExtension[d=two]]");
     assertThat(SenmlExtensions.builder().add(A))
         .hasToString("SenmlExtensions.Builder[SenmlExtension[a=1.0]]");
     assertThat(SenmlExtensions.empty()).hasToString("SenmlExtensions[]");

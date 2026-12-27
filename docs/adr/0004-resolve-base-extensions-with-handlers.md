@@ -20,7 +20,8 @@ model without them and the rule in several places.
 - Resolved records have no base extensions, so `isResolved` stays a check of the record alone. A base extension that no
   provider supports is dropped, as the RFC lets a recipient ignore fields it does not know.
 - A provider does not make a mandatory extension understood. What the application understands is stated in its options,
-  so adding a library to the class path cannot change whether a pack is accepted.
+  so adding a library to the class path cannot change whether a pack is accepted. A declared label is a regular one
+  (`foo_`) and also covers its base extension (`bfoo_`), so a handler's output (`foo_`) needs no second declaration.
 
 ## Consequences
 

@@ -74,7 +74,7 @@ public final class SenmlExtension implements Serializable {
    * @param value string value
    * @return new extension
    * @throws NullPointerException if any argument is {@code null}
-   * @throws IllegalArgumentException if the label is empty or is a label defined by RFC 8428
+   * @throws IllegalArgumentException if the label is not valid or is a label defined by RFC 8428
    */
   public static SenmlExtension of(String label, String value) {
     return new SenmlExtension(requireLabel(label), requireValue(value));
@@ -88,8 +88,8 @@ public final class SenmlExtension implements Serializable {
    * @param value finite value
    * @return new extension
    * @throws NullPointerException if any argument is {@code null}
-   * @throws IllegalArgumentException if the label is empty or is a label defined by RFC 8428, or
-   *     the value is not finite
+   * @throws IllegalArgumentException if the label is not valid or is a label defined by RFC 8428,
+   *     or the value is not finite
    */
   public static SenmlExtension of(String label, Number value) {
     requireLabel(label);
@@ -103,7 +103,7 @@ public final class SenmlExtension implements Serializable {
    * @param value boolean value
    * @return new extension
    * @throws NullPointerException if the label is {@code null}
-   * @throws IllegalArgumentException if the label is empty or is a label defined by RFC 8428
+   * @throws IllegalArgumentException if the label is not valid or is a label defined by RFC 8428
    */
   public static SenmlExtension of(String label, boolean value) {
     return new SenmlExtension(requireLabel(label), value);
@@ -116,7 +116,7 @@ public final class SenmlExtension implements Serializable {
    * @param value data value
    * @return new extension
    * @throws NullPointerException if any argument is {@code null}
-   * @throws IllegalArgumentException if the label is empty or is a label defined by RFC 8428
+   * @throws IllegalArgumentException if the label is not valid or is a label defined by RFC 8428
    */
   public static SenmlExtension of(String label, DataValue value) {
     return new SenmlExtension(requireLabel(label), requireValue(value));
@@ -235,10 +235,36 @@ public final class SenmlExtension implements Serializable {
     return "SenmlExtension[" + label + "=" + value + "]";
   }
 
+  /**
+   * Returns whether given label is allowed by the CDDL of RFC 8428, Section 11: a base label is
+   * {@code b} followed by one or more of {@code [-_:.A-Za-z0-9]}, any other label starts with a
+   * letter other than {@code b} or a digit and continues with the same characters.
+   */
+  static boolean isValidLabel(String label) {
+    if (label.isEmpty()) {
+      return false;
+    }
+    char first = label.charAt(0);
+    if (first == 'b' ? label.length() < 2 : SenmlTextFormat.isNonAlphanumeric(first)) {
+      return false;
+    }
+    for (int i = 1; i < label.length(); i++) {
+      char c = label.charAt(i);
+      if (SenmlTextFormat.isNonAlphanumeric(c) && c != '-' && c != '_' && c != ':' && c != '.') {
+        return false;
+      }
+    }
+    return true;
+  }
+
   private static String requireLabel(String label) {
     Objects.requireNonNull(label, "'label' must not be null");
-    if (label.isEmpty()) {
-      throw new IllegalArgumentException("SenML extension label must not be empty");
+    if (!isValidLabel(label)) {
+      throw new IllegalArgumentException(
+          "SenML extension label '"
+              + label
+              + "' is not valid: it consists of letters, digits and - _ : . only, starts with a"
+              + " letter or a digit, and a label starting with 'b' has more characters");
     }
     if (RESERVED_LABELS.contains(label)) {
       throw new IllegalArgumentException(

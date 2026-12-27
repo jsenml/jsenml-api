@@ -1117,4 +1117,44 @@ class SenmlPackTest {
                         SenmlResolution.UNKNOWN_MANDATORY_EXTENSION_TEMPLATE + "x_",
                         SenmlResolution.UNKNOWN_MANDATORY_EXTENSION_TEMPLATE + "y_"));
   }
+
+  @Test
+  void givenMandatoryExtensionDeclared_whenResolvingItsBaseExtension_thenAccepts() {
+    SenmlPack pack =
+        SenmlPack.of(
+            SenmlRecord.builder()
+                .name("a")
+                .value(1)
+                .extension(SenmlExtension.of("bfoo_", 1))
+                .extension(SenmlExtension.of("foo_", 2))
+                .build());
+    SenmlResolveOptions options =
+        SenmlResolveOptions.builder().now(Instant.EPOCH).mandatoryExtension("foo_").build();
+
+    SenmlPack resolved = pack.resolve(options);
+
+    assertThat(resolved.getFirst().getExtensions().labels()).containsExactly("foo_");
+  }
+
+  @Test
+  void givenOtherMandatoryExtensionDeclared_whenResolvingBaseExtension_thenReportsIt() {
+    SenmlPack pack =
+        SenmlPack.of(
+            SenmlRecord.builder()
+                .name("a")
+                .value(1)
+                .extension(SenmlExtension.of("bfoo_", 1))
+                .build());
+    SenmlResolveOptions options =
+        SenmlResolveOptions.builder().now(Instant.EPOCH).mandatoryExtension("qux_").build();
+
+    assertThatThrownBy(() -> pack.resolve(options))
+        .isInstanceOfSatisfying(
+            SenmlViolationException.class,
+            e ->
+                assertThat(e.getViolations())
+                    .extracting(SenmlViolation::getMessage)
+                    .containsExactly(
+                        SenmlResolution.UNKNOWN_MANDATORY_EXTENSION_TEMPLATE + "bfoo_"));
+  }
 }

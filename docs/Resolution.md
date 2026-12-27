@@ -129,7 +129,9 @@ The message text may change and the exception message is derived from it, so nei
 A label ending with `_` is mandatory to understand, and a pack with one the recipient does not understand has to be
 rejected ([RFC 8428, Section 4.4][rfc-4-4]). Formats decode such fields like any other, and `resolve` does the rejecting:
 a record with a mandatory extension that is not declared with `mandatoryExtension(label)` is reported as
-`unknown_mandatory_extension`, one violation per label. The check covers base and regular extensions and also a pack
+`unknown_mandatory_extension`, one violation per label. A declared label also covers its base extension, as base labels
+are the regular ones with a `b`: `mandatoryExtension("foo_")` understands `foo_` and `bfoo_`. The label has to be a
+regular one, so `mandatoryExtension("bfoo_")` is rejected. The check covers base and regular extensions and also a pack
 that is already in resolved form. Other extensions are not validated.
 
 Base extensions (a label starting with `b`) apply to the records following them, but the library cannot know how, so
@@ -174,8 +176,8 @@ returns the extensions to add to the resolved record. They replace the extension
 cannot be base ones, otherwise `resolve` throws `IllegalStateException`. Exceptions of a handler are not caught.
 
 Providers are looked up only when a record has a base extension. A base extension no provider supports is dropped from
-resolved records. A provider does not make a mandatory extension understood: `btag_` still has to be declared with
-`mandatoryExtension("btag_")`.
+resolved records. A provider does not make a mandatory extension understood: `btag_` still has to be declared, with
+`mandatoryExtension("tag_")`.
 
 ## Chronological order
 

@@ -64,7 +64,7 @@ public final class SenmlResolution {
   public static final String TIME_NOT_FINITE = "time_not_finite";
 
   /**
-   * Code of a mandatory extension that is not among {@link
+   * Code of a mandatory extension that is not understood, see {@link
    * SenmlResolveOptions#getMandatoryExtensions()}.
    */
   public static final String UNKNOWN_MANDATORY_EXTENSION = "unknown_mandatory_extension";
@@ -261,8 +261,7 @@ public final class SenmlResolution {
   /** Checks that every mandatory extension is understood, see RFC 8428, Section 4.4. */
   private void checkExtensions(SenmlExtensions extensions) {
     for (SenmlExtension extension : extensions) {
-      if (extension.isMandatory()
-          && !options.getMandatoryExtensions().contains(extension.getLabel())) {
+      if (extension.isMandatory() && !options.isUnderstood(extension.getLabel())) {
         violations.add(
             SenmlViolation.from(
                 index,

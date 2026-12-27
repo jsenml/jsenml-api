@@ -62,7 +62,9 @@ extension.getValue();        // the value as an Object
 ```
 
 A label starting with `b` makes a base extension (`isBase()`), a label ending with `_` a mandatory one
-(`isMandatory()`); `bfoo_` is both. The labels of RFC 8428 fields (`bn`, `v`, ...) are rejected.
+(`isMandatory()`); `bfoo_` is both. Labels follow the CDDL of [RFC 8428, Section 11][rfc-11]: letters, digits and
+`- _ : .`, starting with a letter or a digit, and a label starting with `b` needs at least one more character. The labels
+of RFC 8428 fields (`bn`, `v`, ...) and any other label are rejected with `IllegalArgumentException`.
 
 `SenmlExtensions` is an immutable set of extensions with one per label, in the order they were added:
 `get(label)`, `contains(label)`, `labels()`, `asMap()`, `size()`, `isEmpty()` and iteration. It is created with
@@ -140,4 +142,5 @@ Invalid builder arguments throw `IllegalArgumentException`.
 
 [rfc-4]: https://www.rfc-editor.org/rfc/rfc8428#section-4
 [rfc-4-4]: https://www.rfc-editor.org/rfc/rfc8428#section-4.4
+[rfc-11]: https://www.rfc-editor.org/rfc/rfc8428#section-11
 [rfc-8428]: https://www.rfc-editor.org/rfc/rfc8428
