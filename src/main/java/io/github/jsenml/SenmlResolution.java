@@ -20,9 +20,13 @@ import io.github.jsenml.spi.SenmlExtensionHandlerProvider;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.ServiceLoader;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -115,8 +119,9 @@ public final class SenmlResolution {
   /** Providers of handlers, looked up when the first base extension is met. */
   private @Nullable List<SenmlExtensionHandlerProvider> providers;
 
-  /** Handlers of the providers that supported a base extension so far, in order. */
-  private final List<ActiveHandler> handlers = new ArrayList<>();
+  /** Handlers of the providers that supported a base extension so far. */
+  private final Map<SenmlExtensionHandlerProvider, SenmlExtensionHandler> handlers =
+      new HashMap<>();
 
   /**
    * Position of the record being processed, advanced only by {@link #resolve} and {@link
@@ -323,75 +328,51 @@ public final class SenmlResolution {
     if (handlers.isEmpty() && !extensions.hasBaseExtensions()) {
       return extensions;
     }
-    startHandlers(extensions);
-    checkSupported(extensions);
-    if (handlers.isEmpty()) {
-      return extensions.withoutBase();
-    }
-    SenmlExtensions.Builder resolved = extensions.withoutBase().toBuilder();
-    for (ActiveHandler active : handlers) {
-      SenmlExtensions produced = active.handler.resolve(record, active.supportedBy(extensions));
-      for (SenmlExtension extension : produced) {
-        if (extension.isBase()) {
-          throw new IllegalStateException(
-              "Handler of "
-                  + active.provider.getClass().getName()
-                  + " returned base extension '"
-                  + extension.getLabel()
-                  + "' for a resolved record");
-        }
-        resolved.add(extension);
+    SenmlExtensions base = extensions.filter(SenmlExtension::isBase);
+    SenmlExtensions.Builder resolved = extensions.filter(e -> !e.isBase()).toBuilder();
+    Set<String> unsupported = new LinkedHashSet<>(base.labels());
+    for (SenmlExtensionHandlerProvider provider : providers()) {
+      SenmlExtensions supported = base.filter(e -> provider.supports(e.getLabel()));
+      unsupported.removeAll(supported.labels());
+      SenmlExtensionHandler handler = handlers.get(provider);
+      if (handler == null && !supported.isEmpty()) {
+        handler = provider.create();
+        handlers.put(provider, handler);
+      }
+      if (handler != null) {
+        resolved.addAll(withoutBase(provider, handler.resolve(record, supported)));
       }
     }
+    reportUnsupported(unsupported);
     return resolved.build();
   }
 
+  private static SenmlExtensions withoutBase(
+      SenmlExtensionHandlerProvider provider, SenmlExtensions produced) {
+    for (SenmlExtension extension : produced) {
+      if (extension.isBase()) {
+        throw new IllegalStateException(
+            "Handler of "
+                + provider.getClass().getName()
+                + " returned base extension '"
+                + extension.getLabel()
+                + "' for a resolved record");
+      }
+    }
+    return produced;
+  }
+
   /** Reports mandatory base extensions that are understood but that no provider supports. */
-  private void checkSupported(SenmlExtensions extensions) {
-    for (SenmlExtension extension : extensions) {
-      if (extension.isBase()
-          && extension.isMandatory()
-          && options.isUnderstood(extension.getLabel())
-          && !isSupported(extension.getLabel())) {
+  private void reportUnsupported(Set<String> labels) {
+    for (String label : labels) {
+      if (SenmlTextFormat.isMandatoryToUnderstand(label) && options.isUnderstood(label)) {
         violations.add(
             SenmlViolation.from(
                 index,
                 UNSUPPORTED_MANDATORY_EXTENSION,
-                UNSUPPORTED_MANDATORY_EXTENSION_TEMPLATE + extension.getLabel()));
+                UNSUPPORTED_MANDATORY_EXTENSION_TEMPLATE + label));
       }
     }
-  }
-
-  private boolean isSupported(String label) {
-    for (SenmlExtensionHandlerProvider provider : providers()) {
-      if (provider.supports(label)) {
-        return true;
-      }
-    }
-    return false;
-  }
-
-  private void startHandlers(SenmlExtensions extensions) {
-    for (SenmlExtension extension : extensions) {
-      if (!extension.isBase()) {
-        continue;
-      }
-      for (SenmlExtensionHandlerProvider provider : providers()) {
-        if (provider.supports(extension.getLabel()) && !isStarted(provider)) {
-          handlers.add(new ActiveHandler(provider, provider.create()));
-        }
-      }
-    }
-  }
-
-  @SuppressWarnings("ReferenceEquality")
-  private boolean isStarted(SenmlExtensionHandlerProvider provider) {
-    for (ActiveHandler active : handlers) {
-      if (active.provider == provider) {
-        return true;
-      }
-    }
-    return false;
   }
 
   private List<SenmlExtensionHandlerProvider> providers() {
@@ -471,28 +452,5 @@ public final class SenmlResolution {
       return a + b;
     }
     return BigDecimal.valueOf(a).add(BigDecimal.valueOf(b)).doubleValue();
-  }
-
-  /** Handler and the provider it came from. */
-  private static final class ActiveHandler {
-
-    private final SenmlExtensionHandlerProvider provider;
-    private final SenmlExtensionHandler handler;
-
-    private ActiveHandler(SenmlExtensionHandlerProvider provider, SenmlExtensionHandler handler) {
-      this.provider = provider;
-      this.handler = handler;
-    }
-
-    /** Base extensions among given ones that the provider supports. */
-    private SenmlExtensions supportedBy(SenmlExtensions extensions) {
-      SenmlExtensions.Builder supported = SenmlExtensions.builder();
-      for (SenmlExtension extension : extensions) {
-        if (extension.isBase() && provider.supports(extension.getLabel())) {
-          supported.add(extension);
-        }
-      }
-      return supported.build();
-    }
   }
 }

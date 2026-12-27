@@ -23,6 +23,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Predicate;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -107,21 +108,20 @@ public final class SenmlExtensions implements Iterable<SenmlExtension>, Serializ
   }
 
   /**
-   * Returns these extensions without the base ones.
+   * Returns the extensions that match the filter, in order.
    *
-   * @return this set if it has no base extension, otherwise a new set without them
+   * @param filter condition the extensions have to meet
+   * @return this set if all match, otherwise a new set of those that do
    */
-  SenmlExtensions withoutBase() {
-    if (!hasBaseExtensions()) {
-      return this;
-    }
+  SenmlExtensions filter(Predicate<SenmlExtension> filter) {
     Builder builder = builder();
     for (SenmlExtension extension : extensions.values()) {
-      if (!extension.isBase()) {
+      if (filter.test(extension)) {
         builder.add(extension);
       }
     }
-    return builder.build();
+    SenmlExtensions filtered = builder.build();
+    return filtered.size() == size() ? this : filtered;
   }
 
   /**
