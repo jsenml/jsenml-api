@@ -1,0 +1,138 @@
+/*
+ * Copyright 2026-present the original author or authors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package io.github.jsenml;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.time.Instant;
+import org.junit.jupiter.api.Test;
+
+class SenmlExtensionHandlerTest {
+
+  private static final SenmlResolveOptions AT_EPOCH =
+      SenmlResolveOptions.builder().now(Instant.EPOCH).build();
+
+  private static SenmlRecord record(String name, SenmlExtension... extensions) {
+    SenmlRecord.Builder builder = SenmlRecord.builder().name(name).value(1);
+    for (SenmlExtension extension : extensions) {
+      builder.extension(extension);
+    }
+    return builder.build();
+  }
+
+  @Test
+  void givenBaseExtension_whenResolving_thenAppliesToFollowingRecordsUntilOverridden() {
+    SenmlPack pack =
+        SenmlPack.of(
+            record("a"),
+            record("b", SenmlExtension.of("btag", "one")),
+            record("c"),
+            record("d", SenmlExtension.of("btag", "two")),
+            record("e"));
+
+    SenmlPack resolved = pack.resolve(AT_EPOCH);
+
+    assertThat(resolved.getRecords())
+        .extracting(r -> r.getExtensions().get("tag"))
+        .containsExactly(
+            null,
+            SenmlExtension.of("tag", "one"),
+            SenmlExtension.of("tag", "one"),
+            SenmlExtension.of("tag", "two"),
+            SenmlExtension.of("tag", "two"));
+    assertThat(resolved.isResolved()).isTrue();
+  }
+
+  @Test
+  void givenBaseExtension_whenResolvingTwice_thenStartsFromScratch() {
+    SenmlPack pack = SenmlPack.of(record("a", SenmlExtension.of("btag", "one")), record("b"));
+    SenmlPack other = SenmlPack.of(record("c"), record("d"));
+
+    pack.resolve(AT_EPOCH);
+
+    assertThat(other.resolve(AT_EPOCH).getFirst().getExtensions()).isEmpty();
+    assertThat(pack.resolve(AT_EPOCH)).isEqualTo(pack.resolve(AT_EPOCH));
+  }
+
+  @Test
+  void givenBaseExtensionNoHandlerSupports_whenResolving_thenDropsIt() {
+    SenmlPack pack = SenmlPack.of(record("a", SenmlExtension.of("bother", "x")), record("b"));
+
+    SenmlPack resolved = pack.resolve(AT_EPOCH);
+
+    assertThat(resolved.get(0).getExtensions()).isEmpty();
+    assertThat(resolved.get(1).getExtensions()).isEmpty();
+  }
+
+  @Test
+  void givenRegularExtensionWithLabelOfHandlerOutput_whenResolving_thenHandlerOutputWins() {
+    SenmlPack pack =
+        SenmlPack.of(
+            record("a", SenmlExtension.of("tag", "own"), SenmlExtension.of("btag", "base")));
+
+    assertThat(pack.resolve(AT_EPOCH).getFirst().getExtensions().get("tag"))
+        .isEqualTo(SenmlExtension.of("tag", "base"));
+  }
+
+  @Test
+  void givenPackWithoutBaseExtensions_whenResolving_thenDoesNotLoadHandlers() {
+    SenmlPack pack = SenmlPack.of(record("a", SenmlExtension.of("x", 1)), record("b"));
+    int before = TagExtensionHandler.INSTANCES.get();
+
+    pack.resolve(AT_EPOCH);
+
+    assertThat(TagExtensionHandler.INSTANCES.get()).isEqualTo(before);
+  }
+
+  @Test
+  void givenPackWithBaseExtension_whenResolving_thenLoadsHandlers() {
+    SenmlPack pack = SenmlPack.of(record("a", SenmlExtension.of("btag", "x")));
+    int before = TagExtensionHandler.INSTANCES.get();
+
+    pack.resolve(AT_EPOCH);
+
+    assertThat(TagExtensionHandler.INSTANCES.get()).isGreaterThan(before);
+  }
+
+  @Test
+  void givenHandlerReturningBaseExtension_whenResolving_thenThrows() {
+    SenmlPack pack = SenmlPack.of(record("a", SenmlExtension.of("bbad", 1)));
+
+    assertThatThrownBy(() -> pack.resolve(AT_EPOCH))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessageContaining("ReturningBaseExtensionHandler")
+        .hasMessageContaining("'bout'");
+  }
+
+  @Test
+  void givenMandatoryBaseExtensionOfHandler_whenResolving_thenStillNeedsToBeDeclared() {
+    SenmlPack pack = SenmlPack.of(record("a", SenmlExtension.of("btag_", "x")));
+
+    assertThatThrownBy(() -> pack.resolve(AT_EPOCH))
+        .isInstanceOfSatisfying(
+            SenmlViolationException.class,
+            e ->
+                assertThat(e.getViolations())
+                    .extracting(SenmlViolation::getCode)
+                    .containsExactly(SenmlResolution.UNKNOWN_MANDATORY_EXTENSION));
+    SenmlResolveOptions declared =
+        SenmlResolveOptions.builder().now(Instant.EPOCH).mandatoryExtension("btag_").build();
+    assertThat(pack.resolve(declared).getFirst().getExtensions().get("tag_"))
+        .isEqualTo(SenmlExtension.of("tag_", "x"));
+  }
+}

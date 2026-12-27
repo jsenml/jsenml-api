@@ -29,4 +29,6 @@ module io.github.jsenml {
   requires static transitive org.jspecify;
 
   exports io.github.jsenml;
+
+  uses io.github.jsenml.SenmlExtensionHandler;
 }

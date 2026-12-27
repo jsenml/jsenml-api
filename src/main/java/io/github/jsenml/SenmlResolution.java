@@ -21,6 +21,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.ServiceLoader;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -99,6 +100,12 @@ public final class SenmlResolution {
 
   private final SenmlResolveOptions options;
   private final List<SenmlViolation> violations = new ArrayList<>();
+
+  /** Handlers of base extensions, looked up when the first base extension is met. */
+  private @Nullable List<SenmlExtensionHandler> handlers;
+
+  /** Resolvers of the handlers that supported a base extension so far, in order. */
+  private final List<ActiveResolver> resolvers = new ArrayList<>();
 
   /**
    * Position of the record being processed, advanced only by {@link #resolve} and {@link
@@ -214,7 +221,7 @@ public final class SenmlResolution {
             .sum(requireFinite(sum, SUM_NOT_FINITE, SUM_NOT_FINITE_TEMPLATE))
             .time(requireFinite(time, TIME_NOT_FINITE, TIME_NOT_FINITE_TEMPLATE))
             .updateTime(record.getUpdateTime())
-            .extensions(record.getExtensions().withoutBase())
+            .extensions(resolveExtensions(record))
             .build();
 
     check(resolvedRecord);
@@ -297,6 +304,75 @@ public final class SenmlResolution {
     return hasOtherValue ? null : baseValue;
   }
 
+  /**
+   * Drops base extensions and adds what the handlers make of them. Handlers are looked up only when
+   * a base extension is met.
+   */
+  private SenmlExtensions resolveExtensions(SenmlRecord record) {
+    SenmlExtensions extensions = record.getExtensions();
+    if (resolvers.isEmpty() && !extensions.hasBaseExtensions()) {
+      return extensions;
+    }
+    startResolvers(extensions);
+    if (resolvers.isEmpty()) {
+      return extensions.withoutBase();
+    }
+    SenmlExtensions.Builder resolved = extensions.withoutBase().toBuilder();
+    for (ActiveResolver active : resolvers) {
+      SenmlExtensions produced = active.resolver.resolve(record, active.supportedBy(extensions));
+      for (SenmlExtension extension : produced) {
+        if (extension.isBase()) {
+          throw new IllegalStateException(
+              "Handler "
+                  + active.handler.getClass().getName()
+                  + " returned base extension '"
+                  + extension.getLabel()
+                  + "' for a resolved record");
+        }
+        resolved.add(extension);
+      }
+    }
+    return resolved.build();
+  }
+
+  private void startResolvers(SenmlExtensions extensions) {
+    for (SenmlExtension extension : extensions) {
+      if (!extension.isBase()) {
+        continue;
+      }
+      for (SenmlExtensionHandler handler : handlers()) {
+        if (handler.supports(extension.getLabel()) && !isStarted(handler)) {
+          resolvers.add(new ActiveResolver(handler, handler.newResolver()));
+        }
+      }
+    }
+  }
+
+  private boolean isStarted(SenmlExtensionHandler handler) {
+    for (ActiveResolver active : resolvers) {
+      if (active.handler == handler) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private List<SenmlExtensionHandler> handlers() {
+    List<SenmlExtensionHandler> loaded = handlers;
+    if (loaded == null) {
+      ClassLoader loader = Thread.currentThread().getContextClassLoader();
+      loaded = new ArrayList<>();
+      for (SenmlExtensionHandler handler :
+          ServiceLoader.load(
+              SenmlExtensionHandler.class,
+              loader != null ? loader : SenmlExtensionHandler.class.getClassLoader())) {
+        loaded.add(handler);
+      }
+      handlers = loaded;
+    }
+    return loaded;
+  }
+
   private @Nullable Double resolveSum(@Nullable Double sum) {
     if (baseSum == null && sum == null) {
       return null;
@@ -358,5 +434,28 @@ public final class SenmlResolution {
       return a + b;
     }
     return BigDecimal.valueOf(a).add(BigDecimal.valueOf(b)).doubleValue();
+  }
+
+  /** Resolver of a handler and the handler it came from. */
+  private static final class ActiveResolver {
+
+    private final SenmlExtensionHandler handler;
+    private final SenmlExtensionHandler.Resolver resolver;
+
+    private ActiveResolver(SenmlExtensionHandler handler, SenmlExtensionHandler.Resolver resolver) {
+      this.handler = handler;
+      this.resolver = resolver;
+    }
+
+    /** Base extensions among given ones that the handler supports. */
+    private SenmlExtensions supportedBy(SenmlExtensions extensions) {
+      SenmlExtensions.Builder supported = SenmlExtensions.builder();
+      for (SenmlExtension extension : extensions) {
+        if (extension.isBase() && handler.supports(extension.getLabel())) {
+          supported.add(extension);
+        }
+      }
+      return supported.build();
+    }
   }
 }
