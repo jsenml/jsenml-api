@@ -977,4 +977,52 @@ class SenmlPackTest {
         .missingValueRuleStrict(true)
         .build();
   }
+
+  @Test
+  void givenRegularExtension_whenResolving_thenKeepsItOnResolvedRecord() {
+    SenmlExtension extension = SenmlExtension.of("x", "text");
+    SenmlPack pack =
+        SenmlPack.of(
+            SenmlRecord.builder().baseName("dev:").build(),
+            SenmlRecord.builder().name("a").value(1).extension(extension).build());
+
+    SenmlPack resolved = pack.resolve(Instant.EPOCH);
+
+    assertThat(resolved.getLast().getExtensions()).containsExactly(extension);
+  }
+
+  @Test
+  void givenBaseExtension_whenResolving_thenDropsItFromResolvedRecords() {
+    SenmlExtension regular = SenmlExtension.of("x", 1);
+    SenmlPack pack =
+        SenmlPack.of(
+            SenmlRecord.builder()
+                .name("a")
+                .value(1)
+                .extension(SenmlExtension.of("bx", 1))
+                .extension(regular)
+                .build(),
+            SenmlRecord.builder().name("b").value(2).build());
+
+    SenmlPack resolved = pack.resolve(Instant.EPOCH);
+
+    assertThat(resolved.get(0).getExtensions()).containsExactly(regular);
+    assertThat(resolved.get(1).getExtensions()).isEmpty();
+    assertThat(resolved.isResolved()).isTrue();
+  }
+
+  @Test
+  void givenBaseExtension_whenCheckingResolved_thenIsNotResolved() {
+    SenmlPack pack =
+        SenmlPack.of(
+            SenmlRecord.builder()
+                .name("a")
+                .time(1.7e9)
+                .value(1)
+                .extension(SenmlExtension.of("bx", 1))
+                .build());
+
+    assertThat(pack.isResolved()).isFalse();
+    assertThat(pack.resolve(Instant.EPOCH).isResolved()).isTrue();
+  }
 }

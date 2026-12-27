@@ -232,4 +232,28 @@ class SerializationTest {
       return input.readObject();
     }
   }
+
+  @Test
+  void givenRecordWithExtensions_whenSerializingAndDeserializing_thenEqualsOriginal()
+      throws Exception {
+    SenmlRecord record =
+        SenmlRecord.builder()
+            .name("n")
+            .value(1)
+            .extension(SenmlExtension.of("a", "text"))
+            .extension(SenmlExtension.of("b_", 2.5))
+            .extension(SenmlExtension.of("c", true))
+            .extension(SenmlExtension.of("d", DataValue.wrap(new byte[] {1, 2})))
+            .build();
+
+    SenmlRecord deserialized = roundTrip(record);
+
+    assertThat(deserialized).isEqualTo(record);
+    assertThat(deserialized.getExtensions().labels()).containsExactly("a", "b_", "c", "d");
+  }
+
+  @Test
+  void givenEmptyExtensions_whenSerializingAndDeserializing_thenEqualsEmpty() throws Exception {
+    assertThat(roundTrip(SenmlExtensions.empty())).isEqualTo(SenmlExtensions.empty());
+  }
 }

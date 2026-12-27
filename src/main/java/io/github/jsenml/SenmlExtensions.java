@@ -93,6 +93,38 @@ public final class SenmlExtensions implements Iterable<SenmlExtension>, Serializ
   }
 
   /**
+   * Returns whether any extension is a base extension, see {@link SenmlExtension#isBase()}.
+   *
+   * @return {@code true} if any label starts with {@code b}
+   */
+  public boolean hasBaseExtensions() {
+    for (SenmlExtension extension : extensions.values()) {
+      if (extension.isBase()) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * Returns these extensions without the base ones.
+   *
+   * @return this set if it has no base extension, otherwise a new set without them
+   */
+  SenmlExtensions withoutBase() {
+    if (!hasBaseExtensions()) {
+      return this;
+    }
+    Builder builder = builder();
+    for (SenmlExtension extension : extensions.values()) {
+      if (!extension.isBase()) {
+        builder.add(extension);
+      }
+    }
+    return builder.build();
+  }
+
+  /**
    * Returns the labels of the extensions, in order.
    *
    * @return unmodifiable set of labels
@@ -224,6 +256,16 @@ public final class SenmlExtensions implements Iterable<SenmlExtension>, Serializ
      */
     public Builder remove(String label) {
       extensions.remove(label);
+      return this;
+    }
+
+    /**
+     * Removes all extensions.
+     *
+     * @return this builder
+     */
+    public Builder clear() {
+      extensions.clear();
       return this;
     }
 

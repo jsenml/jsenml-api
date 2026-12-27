@@ -366,4 +366,87 @@ class SenmlRecordTest {
     assertThatThrownBy(() -> SenmlRecord.builder().value(huge))
         .isInstanceOf(IllegalArgumentException.class);
   }
+
+  @Test
+  void givenNoExtensions_whenBuilding_thenExtensionsAreEmpty() {
+    assertThat(SenmlRecord.builder().build().getExtensions()).isSameAs(SenmlExtensions.empty());
+  }
+
+  @Test
+  void givenExtensions_whenBuilding_thenExposesThem() {
+    SenmlExtension x = SenmlExtension.of("x", 1);
+    SenmlExtension y = SenmlExtension.of("y_", "text");
+
+    SenmlRecord record = SenmlRecord.builder().extension(x).extension(y).build();
+
+    assertThat(record.getExtensions()).containsExactly(x, y);
+    assertThat(record.hasBaseFields()).isFalse();
+  }
+
+  @Test
+  void givenExtensionsSetTwice_whenBuilding_thenLastSetWins() {
+    SenmlExtension x = SenmlExtension.of("x", 1);
+    SenmlExtension y = SenmlExtension.of("y", 2);
+
+    SenmlRecord record =
+        SenmlRecord.builder()
+            .extension(x)
+            .extensions(SenmlExtensions.builder().add(y).build())
+            .build();
+
+    assertThat(record.getExtensions()).containsExactly(y);
+  }
+
+  @Test
+  void givenNullExtensions_whenSetting_thenClearsThem() {
+    SenmlRecord record =
+        SenmlRecord.builder().extension(SenmlExtension.of("x", 1)).extensions(null).build();
+
+    assertThat(record.getExtensions()).isEmpty();
+  }
+
+  @Test
+  void givenBaseExtension_whenBuilding_thenHasBaseFields() {
+    assertThat(SenmlRecord.builder().extension(SenmlExtension.of("bx", 1)).build().hasBaseFields())
+        .isTrue();
+  }
+
+  @Test
+  void givenRecordWithExtensions_whenDerivingBuilder_thenKeepsThem() {
+    SenmlExtension x = SenmlExtension.of("x", 1);
+    SenmlRecord record = SenmlRecord.builder().name("n").extension(x).build();
+
+    SenmlRecord derived = record.toBuilder().value(2).build();
+
+    assertThat(derived.getExtensions()).containsExactly(x);
+    assertThat(record.getExtensions()).containsExactly(x);
+    assertThat(record.toBuilder().build()).isEqualTo(record);
+  }
+
+  @Test
+  void givenDifferentExtensions_whenComparing_thenRecordsDiffer() {
+    SenmlRecord withX =
+        SenmlRecord.builder().name("n").extension(SenmlExtension.of("x", 1)).build();
+    SenmlRecord sameX =
+        SenmlRecord.builder().name("n").extension(SenmlExtension.of("x", 1)).build();
+    SenmlRecord withY =
+        SenmlRecord.builder().name("n").extension(SenmlExtension.of("y", 1)).build();
+
+    assertThat(withX).isEqualTo(sameX).hasSameHashCodeAs(sameX);
+    assertThat(withX).isNotEqualTo(withY);
+    assertThat(withX).isNotEqualTo(SenmlRecord.builder().name("n").build());
+  }
+
+  @Test
+  void givenExtensions_whenToString_thenListsThemAfterFields() {
+    SenmlRecord record =
+        SenmlRecord.builder()
+            .name("n")
+            .extension(SenmlExtension.of("x", "a"))
+            .extension(SenmlExtension.of("y_", 2))
+            .build();
+
+    assertThat(record).hasToString("SenmlRecord[n=n, x=a, y_=2.0]");
+    assertThat(record.toBuilder()).hasToString("SenmlRecord.Builder[n=n, x=a, y_=2.0]");
+  }
 }

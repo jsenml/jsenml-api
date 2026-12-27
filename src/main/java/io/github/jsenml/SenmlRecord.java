@@ -34,7 +34,7 @@ import org.jspecify.annotations.Nullable;
  * pack and the regular field is the part of this record alone; {@link SenmlPack#resolve()} combines
  * them, concatenating names, adding times, values and sums, and letting a unit override the base
  * unit. The remaining fields are the alternative value fields (String, Boolean and Data Value),
- * Update Time and Base Version.
+ * Update Time and Base Version. Any other field is an {@linkplain #getExtensions() extension}.
  *
  * <p>Records are not validated against cross-field SenML rules (e.g. a single value field per
  * record) on construction, so that any wire-level pack can be represented as-is. Use {@link
@@ -91,6 +91,9 @@ public final class SenmlRecord implements Serializable {
   /** Update Time, in seconds. */
   private final @Nullable Double updateTime;
 
+  /** Extension fields. */
+  private final SenmlExtensions extensions;
+
   private SenmlRecord(SenmlRecord.Builder builder) {
     this.baseName = builder.baseName;
     this.baseTime = builder.baseTime;
@@ -107,6 +110,7 @@ public final class SenmlRecord implements Serializable {
     this.sum = builder.sum;
     this.time = builder.time;
     this.updateTime = builder.updateTime;
+    this.extensions = builder.extensions.build();
   }
 
   /**
@@ -303,10 +307,20 @@ public final class SenmlRecord implements Serializable {
   }
 
   /**
+   * Returns the extension fields of this record: fields other than those defined by RFC 8428, see
+   * {@link SenmlExtension}.
+   *
+   * @return extensions, empty if absent
+   */
+  public SenmlExtensions getExtensions() {
+    return extensions;
+  }
+
+  /**
    * Returns whether this record carries any base field.
    *
-   * @return {@code true} if any of {@code bn}, {@code bt}, {@code bu}, {@code bv}, {@code bs} or
-   *     {@code bver} is present
+   * @return {@code true} if any of {@code bn}, {@code bt}, {@code bu}, {@code bv}, {@code bs},
+   *     {@code bver} or a base extension is present
    */
   public boolean hasBaseFields() {
     return baseName != null
@@ -314,7 +328,8 @@ public final class SenmlRecord implements Serializable {
         || baseUnit != null
         || baseValue != null
         || baseSum != null
-        || baseVersion != null;
+        || baseVersion != null
+        || extensions.hasBaseExtensions();
   }
 
   /**
@@ -347,7 +362,8 @@ public final class SenmlRecord implements Serializable {
         && Objects.equals(dataValue, other.dataValue)
         && Objects.equals(sum, other.sum)
         && Objects.equals(time, other.time)
-        && Objects.equals(updateTime, other.updateTime);
+        && Objects.equals(updateTime, other.updateTime)
+        && extensions.equals(other.extensions);
   }
 
   /**
@@ -373,6 +389,7 @@ public final class SenmlRecord implements Serializable {
     hash = 31 * hash + Objects.hashCode(sum);
     hash = 31 * hash + Objects.hashCode(time);
     hash = 31 * hash + Objects.hashCode(updateTime);
+    hash = 31 * hash + extensions.hashCode();
     return hash;
   }
 
@@ -403,6 +420,9 @@ public final class SenmlRecord implements Serializable {
     append(joiner, SenmlTextFormat.BOOLEAN_VALUE, booleanValue);
     append(joiner, SenmlTextFormat.DATA_VALUE, dataValue);
     append(joiner, SenmlTextFormat.SUM, sum);
+    for (SenmlExtension extension : extensions) {
+      append(joiner, extension.getLabel(), extension.getValue());
+    }
     return joiner.toString();
   }
 
@@ -469,6 +489,9 @@ public final class SenmlRecord implements Serializable {
     /** Update Time, in seconds. */
     private @Nullable Double updateTime;
 
+    /** Extension fields. */
+    private final SenmlExtensions.Builder extensions = SenmlExtensions.builder();
+
     private Builder() {}
 
     private Builder(SenmlRecord record) {
@@ -487,6 +510,7 @@ public final class SenmlRecord implements Serializable {
       this.sum = record.getSum();
       this.time = record.getTime();
       this.updateTime = record.getUpdateTime();
+      this.extensions.addAll(record.getExtensions());
     }
 
     /**
@@ -668,6 +692,33 @@ public final class SenmlRecord implements Serializable {
      */
     public Builder updateTime(@Nullable Number updateTime) {
       this.updateTime = Numbers.toFiniteDouble(SenmlTextFormat.UPDATE_TIME, updateTime);
+      return this;
+    }
+
+    /**
+     * Sets the extension fields, replacing any set before. See {@link SenmlRecord#getExtensions()}
+     * for the meaning.
+     *
+     * @param extensions extensions or {@code null} to clear
+     * @return this builder
+     */
+    public Builder extensions(@Nullable SenmlExtensions extensions) {
+      this.extensions.clear();
+      if (extensions != null) {
+        this.extensions.addAll(extensions);
+      }
+      return this;
+    }
+
+    /**
+     * Adds an extension field, replacing the one with the same label, if any. See {@link
+     * SenmlRecord#getExtensions()} for the meaning.
+     *
+     * @param extension extension to add
+     * @return this builder
+     */
+    public Builder extension(SenmlExtension extension) {
+      this.extensions.add(extension);
       return this;
     }
 

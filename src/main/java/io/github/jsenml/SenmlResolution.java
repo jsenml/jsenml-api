@@ -146,6 +146,7 @@ public final class SenmlResolution {
         && record.getBaseUnit() == null
         && record.getBaseValue() == null
         && record.getBaseSum() == null
+        && !record.getExtensions().hasBaseExtensions()
         && (version == null || version != VERSION)
         && time != null
         && time >= RELATIVE_TIME_THRESHOLD;
@@ -202,6 +203,7 @@ public final class SenmlResolution {
             .sum(requireFinite(sum, SUM_NOT_FINITE, SUM_NOT_FINITE_TEMPLATE))
             .time(requireFinite(time, TIME_NOT_FINITE, TIME_NOT_FINITE_TEMPLATE))
             .updateTime(record.getUpdateTime())
+            .extensions(record.getExtensions().withoutBase())
             .build();
 
     check(resolvedRecord);
