@@ -1,4 +1,4 @@
-# 4. Base extensions are resolved by handlers, mandatory ones are declared
+# 4. Base extensions are applied by configured modes, mandatory ones are declared
 
 - Status: accepted
 - Date: 2026-12-27
@@ -14,20 +14,25 @@ model without them and the rule in several places.
 
 - Formats decode every extension into the record. `resolve` rejects a mandatory extension that is not declared with
   `SenmlResolveOptions.Builder.mandatoryExtension`, reporting `unknown_mandatory_extension` with the other violations.
-- Base extensions are resolved by `SenmlExtensionHandler`s. A `SenmlExtensionHandlerProvider`, found with `ServiceLoader`,
-  creates a handler per resolving, which carries the base extensions along the records and returns regular extensions
-  for the resolved record.
-- Resolved records have no base extensions, so `isResolved` stays a check of the record alone. A base extension that no
-  provider supports is dropped, as the RFC lets a recipient ignore fields it does not know. A mandatory base extension
-  that is understood but has no provider is reported as `unsupported_mandatory_extension`, as nothing applies it.
+- The options set how a base extension is applied, per label, with `SenmlBaseExtensionMode`: `PREPEND` and `ADD` combine
+  its value with the one of the record like `bn` and `bv`, `DEFAULT` fills in a missing one like `bu`. They cover the
+  usual cases without code.
+- The mode `PROVIDER` leaves the rest to `SenmlExtensionHandler`s. A `SenmlExtensionHandlerProvider`, found with
+  `ServiceLoader`, creates a handler per resolving, which carries the base extensions along the records and returns
+  regular extensions for the resolved record. A provider is asked only for labels set to `PROVIDER`, so its presence
+  on the class path cannot change how a pack resolves.
+- Resolved records have no base extensions, so `isResolved` stays a check of the record alone. A base extension without
+  a mode, or set to `PROVIDER` with no provider supporting it, is dropped, as the RFC lets a recipient ignore fields it
+  does not know. A mandatory one that is understood is reported as `unsupported_mandatory_extension`, as nothing applies
+  it. A value of a type its mode cannot use is reported as `invalid_base_extension_type`.
 - A provider does not make a mandatory extension understood. What the application understands is stated in its options,
   so adding a library to the class path cannot change whether a pack is accepted. A declared label is a regular one
   (`foo_`) and also covers its base extension (`bfoo_`), so a handler's output (`foo_`) needs no second declaration.
 
 ## Consequences
 
-- The options stay serializable, as providers are not kept in them.
-- A pack without base extensions never looks providers up.
+- The options stay serializable, as they hold labels and modes, not providers.
+- A pack without base extensions set to `PROVIDER` never looks providers up.
 - Data of a dropped base extension is lost in resolved form; an application that needs it can read it from the received
   pack or supply a handler.
 

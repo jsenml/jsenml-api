@@ -63,6 +63,7 @@ SenmlPack resolved =
             .singleValueRuleStrict(true)      // default: any number of value fields is accepted
             .missingValueRuleStrict(true)     // default: a record may have neither a value nor a sum
             .mandatoryExtension("x_")         // default: no mandatory extension is understood
+            .baseExtension("bscale", SenmlBaseExtensionMode.ADD) // default: base extensions are dropped
             .build());
 ```
 
@@ -113,7 +114,9 @@ can be added without breaking callers; treat a code you do not know as an unspec
 | `MULTIPLE_VALUE_FIELDS`       | `multiple_value_fields`       | more than one value field (only with `singleValueRuleStrict(true)`)  |
 | `MISSING_VALUE`               | `missing_value`               | neither a value nor a sum (only with `missingValueRuleStrict(true)`) |
 | `UNKNOWN_MANDATORY_EXTENSION` | `unknown_mandatory_extension` | mandatory extension not declared in the options                      |
-| `UNSUPPORTED_MANDATORY_EXTENSION` | `unsupported_mandatory_extension` | understood mandatory base extension no provider supports |
+| `UNSUPPORTED_MANDATORY_EXTENSION` | `unsupported_mandatory_extension` | understood mandatory base extension that nothing applies |
+| `INVALID_BASE_EXTENSION_TYPE` | `invalid_base_extension_type` | value of a base extension or of its extension does not fit the mode |
+| `EXTENSION_NOT_FINITE`        | `extension_not_finite`        | extension is not finite after adding its base extension              |
 | `VALUE_NOT_FINITE`            | `value_not_finite`            | resolved value is not finite                                         |
 | `SUM_NOT_FINITE`              | `sum_not_finite`              | resolved sum is not finite                                           |
 | `TIME_NOT_FINITE`             | `time_not_finite`             | resolved time is not finite                                          |
@@ -135,10 +138,32 @@ are the regular ones with a `b`: `mandatoryExtension("foo_")` understands `foo_`
 regular one, so `mandatoryExtension("bfoo_")` is rejected. The check covers base and regular extensions and also a pack
 that is already in resolved form. Other extensions are not validated.
 
-Base extensions (a label starting with `b`) apply to the records following them, but the library cannot know how, so
-resolved records have none. A base extension is resolved by a `SenmlExtensionHandler`, which a
-`SenmlExtensionHandlerProvider` (package `io.github.jsenml.spi`) creates for every resolving. Providers are found with
-`ServiceLoader` (the context class loader, falling back to the class loader of the library), declared with
+Base extensions (a label starting with `b`) apply to the records following them, until a later record sets them again,
+but the library cannot know how, so it applies only those whose label is set in the options with
+`baseExtension(baseLabel, mode)`. The mode acts on the extension with the label without the `b`, so `bscale` acts on
+`scale`:
+
+| Mode       | Resolved extension                                                                       | Values        |
+|------------|------------------------------------------------------------------------------------------|---------------|
+| `PREPEND`  | base string before the string of the record, like `bn`; alone if the record has none     | strings       |
+| `ADD`      | base number added to the number of the record in decimal, like `bv`; alone if none       | numbers       |
+| `DEFAULT`  | base value, if the record has no extension of its own, like `bu`                         | any           |
+| `PROVIDER` | what a `SenmlExtensionHandler` of a provider returns, see below                          | any           |
+
+```json
+[{"bscale": 10, "n": "a", "v": 1}, {"n": "b", "v": 2, "scale": 5}, {"n": "c", "v": 3}]
+```
+
+With `baseExtension("bscale", ADD)` the records resolve to `scale` 10, 15 and 10. A value of a type the mode does not
+accept is reported as `invalid_base_extension_type`, and a sum that overflows as `extension_not_finite`. Resolved records
+have no base extensions. A base extension without a mode is dropped, as the RFC lets a recipient ignore fields it does not
+know, unless it is mandatory and understood (`mandatoryExtension("foo_")` also covers `bfoo_`), which is reported as
+`unsupported_mandatory_extension`, since nothing applies it. The mode does not make a mandatory extension understood:
+`bloc_` still needs `mandatoryExtension("loc_")`.
+
+The mode `PROVIDER` leaves the resolving to a `SenmlExtensionHandler`, which a `SenmlExtensionHandlerProvider` (package
+`io.github.jsenml.spi`) creates for every resolving. Providers are found with `ServiceLoader` (the context class loader,
+falling back to the class loader of the library), declared with
 `provides io.github.jsenml.spi.SenmlExtensionHandlerProvider with ...` or in
 `META-INF/services/io.github.jsenml.spi.SenmlExtensionHandlerProvider`:
 
@@ -170,16 +195,17 @@ public final class UnitScaleHandlerProvider implements SenmlExtensionHandlerProv
 }
 ```
 
+It is used with `baseExtension("bscale", SenmlBaseExtensionMode.PROVIDER)`. Without that, a provider is not asked.
+
 The provider holds no state, as it may be used by several threads; `create()` is called for every resolving, and the
 handler it returns holds the state of that resolving. The handler gets each record from the first one with a base
 extension the provider supports, together with the base extensions of that record that the provider supports, and
 returns the extensions to add to the resolved record. They replace the extensions of the record with the same label and
 cannot be base ones, otherwise `resolve` throws `IllegalStateException`. Exceptions of a handler are not caught.
 
-Providers are looked up only when a record has a base extension. A base extension no provider supports is dropped from
-resolved records, unless it is mandatory: with `mandatoryExtension("foo_")` declared, a `bfoo_` that no provider supports
-is reported as `unsupported_mandatory_extension`, since nothing could apply it. A provider does not make a mandatory extension understood: `btag_` still has to be declared, with
-`mandatoryExtension("tag_")`.
+Providers are looked up only when a record has a base extension set to `PROVIDER`. One that no provider supports is
+dropped from resolved records, unless it is mandatory and understood, which is reported as
+`unsupported_mandatory_extension`.
 
 ## Chronological order
 

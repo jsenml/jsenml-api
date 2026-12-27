@@ -22,14 +22,17 @@ import io.github.jsenml.SenmlResolveOptions;
 
 /**
  * Service provider of {@link SenmlExtensionHandler}s. The library cannot know how a base extension
- * applies to the records that follow it, so {@link SenmlPack#resolve(SenmlResolveOptions)} asks the
- * providers found with {@link java.util.ServiceLoader}, using the context class loader.
+ * applies to the records that follow it, so for the labels set to {@link
+ * io.github.jsenml.SenmlBaseExtensionMode#PROVIDER} with {@link
+ * SenmlResolveOptions.Builder#baseExtension(String, io.github.jsenml.SenmlBaseExtensionMode)},
+ * {@link SenmlPack#resolve(SenmlResolveOptions)} asks the providers found with {@link
+ * java.util.ServiceLoader}, using the context class loader.
  *
- * <p>Providers are looked up only when a record has a base extension, so packs without them do not
- * pay for it. A base extension that no provider supports is dropped from resolved records, unless
- * it is mandatory, which is reported. A provider does not make a mandatory extension understood,
- * which is still declared with {@link SenmlResolveOptions.Builder#mandatoryExtension(String)}, by
- * the label of the regular extension.
+ * <p>Providers are looked up only when a record has such a base extension, so packs without them do
+ * not pay for it. A base extension that no provider supports is dropped from resolved records,
+ * unless it is mandatory, which is reported. A provider does not make a mandatory extension
+ * understood, which is still declared with {@link
+ * SenmlResolveOptions.Builder#mandatoryExtension(String)}, by the label of the regular extension.
  *
  * <p>Implementations need a public constructor without arguments. A provider holds no state of a
  * single resolving, as it may be used by several threads at once; the state is held by the {@link
@@ -38,7 +41,8 @@ import io.github.jsenml.SenmlResolveOptions;
 public interface SenmlExtensionHandlerProvider {
 
   /**
-   * Returns whether handlers of this provider resolve base extensions with given label.
+   * Returns whether handlers of this provider resolve base extensions with given label. It is asked
+   * only for the labels set to {@link io.github.jsenml.SenmlBaseExtensionMode#PROVIDER}.
    *
    * @param label label of a base extension
    * @return {@code true} if they resolve it
