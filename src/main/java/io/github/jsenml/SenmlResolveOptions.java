@@ -21,7 +21,9 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;
@@ -59,6 +61,7 @@ public final class SenmlResolveOptions implements Serializable {
   private final boolean singleValueRuleStrict;
   private final boolean missingValueRuleStrict;
   private final Set<String> mandatoryExtensions;
+  private final Map<String, SenmlBaseExtensionMode> baseExtensions;
 
   private SenmlResolveOptions(Builder builder) {
     this.clock = builder.clock != null ? builder.clock : Clock.systemUTC();
@@ -67,6 +70,7 @@ public final class SenmlResolveOptions implements Serializable {
     this.missingValueRuleStrict = builder.missingValueRuleStrict;
     this.mandatoryExtensions =
         Collections.unmodifiableSet(new LinkedHashSet<>(builder.mandatoryExtensions));
+    this.baseExtensions = Collections.unmodifiableMap(new LinkedHashMap<>(builder.baseExtensions));
   }
 
   /**
@@ -145,6 +149,16 @@ public final class SenmlResolveOptions implements Serializable {
   }
 
   /**
+   * Returns how base extensions are applied, by their labels. A base extension with another label
+   * is dropped when resolving, as the library cannot know how to apply it.
+   *
+   * @return unmodifiable map of labels starting with {@code b}, empty by default
+   */
+  public Map<String, SenmlBaseExtensionMode> getBaseExtensions() {
+    return baseExtensions;
+  }
+
+  /**
    * Returns whether a mandatory extension with given label is understood: the label is among {@link
    * #getMandatoryExtensions()}, or it is the base extension of one of them.
    */
@@ -172,7 +186,8 @@ public final class SenmlResolveOptions implements Serializable {
         && namesRuleStrict == other.namesRuleStrict
         && singleValueRuleStrict == other.singleValueRuleStrict
         && missingValueRuleStrict == other.missingValueRuleStrict
-        && mandatoryExtensions.equals(other.mandatoryExtensions);
+        && mandatoryExtensions.equals(other.mandatoryExtensions)
+        && baseExtensions.equals(other.baseExtensions);
   }
 
   /**
@@ -186,7 +201,8 @@ public final class SenmlResolveOptions implements Serializable {
     result = 31 * result + Boolean.hashCode(namesRuleStrict);
     result = 31 * result + Boolean.hashCode(singleValueRuleStrict);
     result = 31 * result + Boolean.hashCode(missingValueRuleStrict);
-    return 31 * result + mandatoryExtensions.hashCode();
+    result = 31 * result + mandatoryExtensions.hashCode();
+    return 31 * result + baseExtensions.hashCode();
   }
 
   /**
@@ -206,6 +222,8 @@ public final class SenmlResolveOptions implements Serializable {
         + missingValueRuleStrict
         + ", mandatoryExtensions="
         + mandatoryExtensions
+        + ", baseExtensions="
+        + baseExtensions
         + "]";
   }
 
@@ -219,6 +237,7 @@ public final class SenmlResolveOptions implements Serializable {
     private boolean singleValueRuleStrict;
     private boolean missingValueRuleStrict;
     private final Set<String> mandatoryExtensions = new LinkedHashSet<>();
+    private final Map<String, SenmlBaseExtensionMode> baseExtensions = new LinkedHashMap<>();
 
     private Builder() {}
 
@@ -315,6 +334,40 @@ public final class SenmlResolveOptions implements Serializable {
             "SenML mandatory extension label is not valid, got '" + label + "'");
       }
       this.mandatoryExtensions.add(label);
+      return this;
+    }
+
+    /**
+     * Sets how the base extension with given label is applied, see {@link
+     * SenmlResolveOptions#getBaseExtensions()}. It replaces the mode set for the label before. The
+     * mode acts on the extension with the label without the {@code b}. A mandatory base extension
+     * has to be understood too, see {@link #mandatoryExtension(String)}.
+     *
+     * @param label valid label starting with {@code b}, e.g. {@code bscale}
+     * @param mode how the base extension applies to the records
+     * @return this builder
+     * @throws IllegalArgumentException if the label does not start with {@code b}, is not a valid
+     *     label, or it or the label without the {@code b} is defined by RFC 8428 or starts with
+     *     {@code b}
+     */
+    public Builder baseExtension(String label, SenmlBaseExtensionMode mode) {
+      Objects.requireNonNull(label, "'label' must not be null");
+      Objects.requireNonNull(mode, "'mode' must not be null");
+      if (!SenmlExtension.isValidLabel(label) || label.charAt(0) != 'b') {
+        throw new IllegalArgumentException(
+            "SenML base extension label must be valid and start with 'b', got '" + label + "'");
+      }
+      String target = label.substring(1);
+      if (SenmlExtension.isReservedLabel(label)
+          || SenmlExtension.isReservedLabel(target)
+          || target.charAt(0) == 'b') {
+        throw new IllegalArgumentException(
+            "SenML base extension label must not be defined by RFC 8428 and what follows 'b' must"
+                + " not be, nor start with 'b', got '"
+                + label
+                + "'");
+      }
+      this.baseExtensions.put(label, mode);
       return this;
     }
 

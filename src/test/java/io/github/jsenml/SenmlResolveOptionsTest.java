@@ -18,6 +18,7 @@ package io.github.jsenml;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.entry;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -25,6 +26,8 @@ import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class SenmlResolveOptionsTest {
 
@@ -190,7 +193,7 @@ class SenmlResolveOptionsTest {
         .hasToString(
             "SenmlResolveOptions[clock=FixedClock[2026-01-01T00:00:00Z,Z], namesRuleStrict=false,"
                 + " singleValueRuleStrict=false, missingValueRuleStrict=false,"
-                + " mandatoryExtensions=[]]");
+                + " mandatoryExtensions=[], baseExtensions={}]");
     assertThat(options).isNotEqualTo("options");
   }
 
@@ -316,5 +319,82 @@ class SenmlResolveOptionsTest {
     assertThat(other.isUnderstood("foo_")).isFalse();
     assertThat(other.isUnderstood("bfoo_")).isFalse();
     assertThat(options.getMandatoryExtensions()).containsExactly("foo_");
+  }
+
+  @Test
+  void givenBaseExtensions_whenBuilding_thenKeepsThemInOrder() {
+    SenmlResolveOptions options =
+        SenmlResolveOptions.builder()
+            .baseExtension("bz", SenmlBaseExtensionMode.ADD)
+            .baseExtension("ba", SenmlBaseExtensionMode.DEFAULT)
+            .build();
+
+    assertThat(options.getBaseExtensions())
+        .containsExactly(
+            entry("bz", SenmlBaseExtensionMode.ADD), entry("ba", SenmlBaseExtensionMode.DEFAULT));
+    assertThat(SenmlResolveOptions.defaults().getBaseExtensions()).isEmpty();
+  }
+
+  @Test
+  void givenBaseExtensionSetTwice_whenBuilding_thenLastModeWins() {
+    SenmlResolveOptions options =
+        SenmlResolveOptions.builder()
+            .baseExtension("bz", SenmlBaseExtensionMode.ADD)
+            .baseExtension("bz", SenmlBaseExtensionMode.PROVIDER)
+            .build();
+
+    assertThat(options.getBaseExtensions())
+        .containsExactly(entry("bz", SenmlBaseExtensionMode.PROVIDER));
+  }
+
+  @Test
+  void givenBaseExtensions_whenBuilding_thenOptionsAreImmutable() {
+    SenmlResolveOptions.Builder builder =
+        SenmlResolveOptions.builder().baseExtension("ba", SenmlBaseExtensionMode.ADD);
+    SenmlResolveOptions options = builder.build();
+
+    builder.baseExtension("bz", SenmlBaseExtensionMode.ADD);
+
+    assertThat(options.getBaseExtensions()).containsOnlyKeys("ba");
+    assertThatThrownBy(() -> options.getBaseExtensions().put("bc", SenmlBaseExtensionMode.ADD))
+        .isInstanceOf(UnsupportedOperationException.class);
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"foo", "Bfoo", "b", "b ", "b/x", "_x", "bbar", "bn", "bver", "bvs", "bt"})
+  void givenLabelNotAllowedForBaseExtension_whenAdding_thenThrows(String label) {
+    SenmlResolveOptions.Builder builder = SenmlResolveOptions.builder();
+
+    assertThatThrownBy(() -> builder.baseExtension(label, SenmlBaseExtensionMode.ADD))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("'" + label + "'");
+  }
+
+  @Test
+  @SuppressWarnings("NullAway")
+  void givenNullArguments_whenAddingBaseExtension_thenThrows() {
+    SenmlResolveOptions.Builder builder = SenmlResolveOptions.builder();
+
+    assertThatThrownBy(() -> builder.baseExtension(null, SenmlBaseExtensionMode.ADD))
+        .isInstanceOf(NullPointerException.class);
+    assertThatThrownBy(() -> builder.baseExtension("bfoo", null))
+        .isInstanceOf(NullPointerException.class);
+  }
+
+  @Test
+  void givenDifferentBaseExtensions_whenComparing_thenOptionsDiffer() {
+    SenmlResolveOptions a =
+        SenmlResolveOptions.builder().baseExtension("bfoo", SenmlBaseExtensionMode.ADD).build();
+    SenmlResolveOptions sameA =
+        SenmlResolveOptions.builder().baseExtension("bfoo", SenmlBaseExtensionMode.ADD).build();
+
+    assertThat(a).isEqualTo(sameA).hasSameHashCodeAs(sameA);
+    assertThat(a)
+        .isNotEqualTo(
+            SenmlResolveOptions.builder()
+                .baseExtension("bfoo", SenmlBaseExtensionMode.DEFAULT)
+                .build());
+    assertThat(a).isNotEqualTo(SenmlResolveOptions.defaults());
+    assertThat(a.toString()).contains("baseExtensions={bfoo=ADD}");
   }
 }

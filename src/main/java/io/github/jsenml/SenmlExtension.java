@@ -123,6 +123,13 @@ public final class SenmlExtension implements Serializable {
   }
 
   /**
+   * Returns a copy of this extension with another label, which has to be valid for an extension.
+   */
+  SenmlExtension withLabel(String newLabel) {
+    return new SenmlExtension(requireLabel(newLabel), value);
+  }
+
+  /**
    * Returns the label of this extension.
    *
    * @return non-empty label
@@ -257,6 +264,11 @@ public final class SenmlExtension implements Serializable {
     return true;
   }
 
+  /** Returns whether the label is defined by RFC 8428, so it is not an extension. */
+  static boolean isReservedLabel(String label) {
+    return RESERVED_LABELS.contains(label);
+  }
+
   private static String requireLabel(String label) {
     Objects.requireNonNull(label, "'label' must not be null");
     if (!isValidLabel(label)) {
@@ -266,7 +278,7 @@ public final class SenmlExtension implements Serializable {
               + "' is not valid: it consists of letters, digits and - _ : . only, starts with a"
               + " letter or a digit, and a label starting with 'b' has more characters");
     }
-    if (RESERVED_LABELS.contains(label)) {
+    if (isReservedLabel(label)) {
       throw new IllegalArgumentException(
           "SenML label '" + label + "' is defined by RFC 8428, so it is not an extension");
     }
