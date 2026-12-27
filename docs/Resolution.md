@@ -113,6 +113,7 @@ can be added without breaking callers; treat a code you do not know as an unspec
 | `MULTIPLE_VALUE_FIELDS`       | `multiple_value_fields`       | more than one value field (only with `singleValueRuleStrict(true)`)  |
 | `MISSING_VALUE`               | `missing_value`               | neither a value nor a sum (only with `missingValueRuleStrict(true)`) |
 | `UNKNOWN_MANDATORY_EXTENSION` | `unknown_mandatory_extension` | mandatory extension not declared in the options                      |
+| `UNSUPPORTED_MANDATORY_EXTENSION` | `unsupported_mandatory_extension` | understood mandatory base extension no provider supports |
 | `VALUE_NOT_FINITE`            | `value_not_finite`            | resolved value is not finite                                         |
 | `SUM_NOT_FINITE`              | `sum_not_finite`              | resolved sum is not finite                                           |
 | `TIME_NOT_FINITE`             | `time_not_finite`             | resolved time is not finite                                          |
@@ -176,7 +177,8 @@ returns the extensions to add to the resolved record. They replace the extension
 cannot be base ones, otherwise `resolve` throws `IllegalStateException`. Exceptions of a handler are not caught.
 
 Providers are looked up only when a record has a base extension. A base extension no provider supports is dropped from
-resolved records. A provider does not make a mandatory extension understood: `btag_` still has to be declared, with
+resolved records, unless it is mandatory: with `mandatoryExtension("foo_")` declared, a `bfoo_` that no provider supports
+is reported as `unsupported_mandatory_extension`, since nothing could apply it. A provider does not make a mandatory extension understood: `btag_` still has to be declared, with
 `mandatoryExtension("tag_")`.
 
 ## Chronological order

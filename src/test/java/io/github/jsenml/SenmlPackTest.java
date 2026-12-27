@@ -1125,15 +1125,15 @@ class SenmlPackTest {
             SenmlRecord.builder()
                 .name("a")
                 .value(1)
-                .extension(SenmlExtension.of("bfoo_", 1))
-                .extension(SenmlExtension.of("foo_", 2))
+                .extension(SenmlExtension.of("btag_", 1))
+                .extension(SenmlExtension.of("tag_", 2))
                 .build());
     SenmlResolveOptions options =
-        SenmlResolveOptions.builder().now(Instant.EPOCH).mandatoryExtension("foo_").build();
+        SenmlResolveOptions.builder().now(Instant.EPOCH).mandatoryExtension("tag_").build();
 
     SenmlPack resolved = pack.resolve(options);
 
-    assertThat(resolved.getFirst().getExtensions().labels()).containsExactly("foo_");
+    assertThat(resolved.getFirst().getExtensions().labels()).containsExactly("tag_");
   }
 
   @Test

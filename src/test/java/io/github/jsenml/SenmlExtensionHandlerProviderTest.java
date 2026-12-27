@@ -148,4 +148,68 @@ class SenmlExtensionHandlerProviderTest {
         .isEqualTo(SenmlExtension.of("tag_", "x"));
     assertThat(resolved.resolve(options)).isSameAs(resolved);
   }
+
+  @Test
+  void givenUnderstoodMandatoryBaseExtensionWithoutProvider_whenResolving_thenReportsIt() {
+    SenmlPack pack = SenmlPack.of(record("a", SenmlExtension.of("bfoo_", 1)), record("b"));
+    SenmlResolveOptions options =
+        SenmlResolveOptions.builder().now(Instant.EPOCH).mandatoryExtension("foo_").build();
+
+    assertThatThrownBy(() -> pack.resolve(options))
+        .isInstanceOfSatisfying(
+            SenmlViolationException.class,
+            e ->
+                assertThat(e.getViolations())
+                    .containsExactly(
+                        SenmlViolation.from(
+                            0,
+                            SenmlResolution.UNSUPPORTED_MANDATORY_EXTENSION,
+                            SenmlResolution.UNSUPPORTED_MANDATORY_EXTENSION_TEMPLATE + "bfoo_")));
+  }
+
+  @Test
+  void givenNotUnderstoodMandatoryBaseExtension_whenResolving_thenReportsOnlyUnknown() {
+    SenmlPack pack = SenmlPack.of(record("a", SenmlExtension.of("bfoo_", 1)));
+
+    assertThatThrownBy(() -> pack.resolve(AT_EPOCH))
+        .isInstanceOfSatisfying(
+            SenmlViolationException.class,
+            e ->
+                assertThat(e.getViolations())
+                    .extracting(SenmlViolation::getCode)
+                    .containsExactly(SenmlResolution.UNKNOWN_MANDATORY_EXTENSION));
+  }
+
+  @Test
+  void givenMandatoryRegularExtensionWithoutProvider_whenResolving_thenKeepsIt() {
+    SenmlExtension extension = SenmlExtension.of("foo_", 1);
+    SenmlPack pack = SenmlPack.of(record("a", extension));
+    SenmlResolveOptions options =
+        SenmlResolveOptions.builder().now(Instant.EPOCH).mandatoryExtension("foo_").build();
+
+    assertThat(pack.resolve(options).getFirst().getExtensions()).containsExactly(extension);
+  }
+
+  @Test
+  void givenNonMandatoryBaseExtensionWithoutProvider_whenResolving_thenDropsIt() {
+    SenmlPack pack = SenmlPack.of(record("a", SenmlExtension.of("bfoo", 1)));
+
+    assertThat(pack.resolve(AT_EPOCH).getFirst().getExtensions()).isEmpty();
+  }
+
+  @Test
+  void givenUnsupportedMandatoryBaseExtensionInLaterRecord_whenResolving_thenReportsItsIndex() {
+    SenmlPack pack =
+        SenmlPack.of(record("a"), record("b"), record("c", SenmlExtension.of("bfoo_", 1)));
+    SenmlResolveOptions options =
+        SenmlResolveOptions.builder().now(Instant.EPOCH).mandatoryExtension("foo_").build();
+
+    assertThatThrownBy(() -> pack.resolve(options))
+        .isInstanceOfSatisfying(
+            SenmlViolationException.class,
+            e ->
+                assertThat(e.getViolations())
+                    .extracting(SenmlViolation::getRecordIndex)
+                    .containsExactly(2));
+  }
 }

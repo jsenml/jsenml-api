@@ -69,6 +69,12 @@ public final class SenmlResolution {
    */
   public static final String UNKNOWN_MANDATORY_EXTENSION = "unknown_mandatory_extension";
 
+  /**
+   * Code of a mandatory base extension that is understood, but that no {@link
+   * io.github.jsenml.spi.SenmlExtensionHandlerProvider} supports, so nothing could apply it.
+   */
+  public static final String UNSUPPORTED_MANDATORY_EXTENSION = "unsupported_mandatory_extension";
+
   /** Template of the message of {@link #INVALID_NAME}. */
   static final String INVALID_NAME_TEMPLATE = "resolved name empty or contains invalid characters";
 
@@ -89,6 +95,10 @@ public final class SenmlResolution {
 
   /** Template of the message of {@link #UNKNOWN_MANDATORY_EXTENSION}, followed by the label. */
   static final String UNKNOWN_MANDATORY_EXTENSION_TEMPLATE = "mandatory extension not understood: ";
+
+  /** Template of the message of {@link #UNSUPPORTED_MANDATORY_EXTENSION}, followed by the label. */
+  static final String UNSUPPORTED_MANDATORY_EXTENSION_TEMPLATE =
+      "mandatory base extension without a provider: ";
 
   /** SenML version defined by RFC 8428, omitted from resolved records. */
   static final long VERSION = 10;
@@ -314,6 +324,7 @@ public final class SenmlResolution {
       return extensions;
     }
     startHandlers(extensions);
+    checkSupported(extensions);
     if (handlers.isEmpty()) {
       return extensions.withoutBase();
     }
@@ -333,6 +344,31 @@ public final class SenmlResolution {
       }
     }
     return resolved.build();
+  }
+
+  /** Reports mandatory base extensions that are understood but that no provider supports. */
+  private void checkSupported(SenmlExtensions extensions) {
+    for (SenmlExtension extension : extensions) {
+      if (extension.isBase()
+          && extension.isMandatory()
+          && options.isUnderstood(extension.getLabel())
+          && !isSupported(extension.getLabel())) {
+        violations.add(
+            SenmlViolation.from(
+                index,
+                UNSUPPORTED_MANDATORY_EXTENSION,
+                UNSUPPORTED_MANDATORY_EXTENSION_TEMPLATE + extension.getLabel()));
+      }
+    }
+  }
+
+  private boolean isSupported(String label) {
+    for (SenmlExtensionHandlerProvider provider : providers()) {
+      if (provider.supports(label)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   private void startHandlers(SenmlExtensions extensions) {

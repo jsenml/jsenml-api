@@ -11,7 +11,8 @@ Where JSenML differs from [RFC 8428][rfc8428]. Each item names the section of th
   `resolve` rejects the pack unless the field is declared with `SenmlResolveOptions.Builder.mandatoryExtension`, which also
   covers the base field made of the same label.
 - **Unknown base extensions are dropped** (Sections 4.4 and 4.6). A base extension that no `SenmlExtensionHandlerProvider`
-  supports is not applied and does not stay on resolved records. See [ADR 4][adr-4].
+  supports is not applied and does not stay on resolved records, unless it is mandatory and understood, which `resolve`
+  reports. See [ADR 4][adr-4].
 - **`resolve` keeps the record order** (Section 4.6). Resolved form needs chronological order, but `resolve` does not
   sort and `isResolved` does not check it. Use `pack.resolve().sortedByTime()`. See [ADR 2][adr-2].
 

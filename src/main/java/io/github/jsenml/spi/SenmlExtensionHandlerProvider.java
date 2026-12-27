@@ -26,9 +26,10 @@ import io.github.jsenml.SenmlResolveOptions;
  * providers found with {@link java.util.ServiceLoader}, using the context class loader.
  *
  * <p>Providers are looked up only when a record has a base extension, so packs without them do not
- * pay for it. A base extension that no provider supports is dropped from resolved records. A
- * provider does not make a mandatory extension understood, which is still declared with {@link
- * SenmlResolveOptions.Builder#mandatoryExtension(String)}, by the label of the regular extension.
+ * pay for it. A base extension that no provider supports is dropped from resolved records, unless
+ * it is mandatory, which is reported. A provider does not make a mandatory extension understood,
+ * which is still declared with {@link SenmlResolveOptions.Builder#mandatoryExtension(String)}, by
+ * the label of the regular extension.
  *
  * <p>Implementations need a public constructor without arguments. A provider holds no state of a
  * single resolving, as it may be used by several threads at once; the state is held by the {@link
