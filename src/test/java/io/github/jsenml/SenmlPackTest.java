@@ -687,7 +687,7 @@ class SenmlPackTest {
   }
 
   @Test
-  void givenStrictNames_whenResolvingNameStartingWithSlash_thenReportsViolation() {
+  void givenNamesRuleStrict_whenResolvingNameStartingWithSlash_thenReportsViolation() {
     SenmlPack pack = SenmlPack.of(SenmlRecord.builder().name("/temp").value(1.0).build());
 
     assertThat(violationsOf(pack))
@@ -972,9 +972,9 @@ class SenmlPackTest {
   private static SenmlResolveOptions strict(Instant now) {
     return SenmlResolveOptions.builder()
         .now(now)
-        .strictNames(true)
-        .strictSingleValue(true)
-        .strictMissingValue(true)
+        .namesRuleStrict(true)
+        .singleValueRuleStrict(true)
+        .missingValueRuleStrict(true)
         .build();
   }
 }

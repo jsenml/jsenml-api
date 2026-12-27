@@ -59,17 +59,17 @@ SenmlPack resolved =
     pack.resolve(
         SenmlResolveOptions.builder()
             .now(receivedAt)                  // or .clock(clock); default: the moment of resolving
-            .strictNames(true)                // default: any non-empty name is accepted
-            .strictSingleValue(true)               // default: any number of value fields is accepted
-            .strictMissingValue(true)         // default: a record may have neither a value nor a sum
+            .namesRuleStrict(true)            // default: any non-empty name is accepted
+            .singleValueRuleStrict(true)      // default: any number of value fields is accepted
+            .missingValueRuleStrict(true)     // default: a record may have neither a value nor a sum
             .build());
 ```
 
-`now(Instant)` and `clock(Clock)` set the same thing, the last one called wins; a clock is read once per resolving.
+`now(Instant)` and `clock(Clock)` set the same thing, the last one called wins; a clock is read exactly once per resolving, also when the pack has no relative times.
 A clock has to be serializable for the options to be. `resolve(Instant now)` is a shortcut for the common case of setting only "now", e.g. `pack.resolve(receivedAt)`.
 New settings are added to the options, not as more overloads of `resolve`.
 
-With `strictNames(true)`, every resolved name must match `[A-Za-z0-9][A-Za-z0-9-:./_]*` ([RFC 8428, Section 4.5.1][rfc-4-5-1]),
+With `namesRuleStrict(true)`, every resolved name must match `[A-Za-z0-9][A-Za-z0-9-:./_]*` ([RFC 8428, Section 4.5.1][rfc-4-5-1]),
 otherwise `resolve` reports `invalid_name`; in particular, a name starting with `/` is rejected. An empty name is
 reported as `invalid_name` regardless of this setting.
 
@@ -77,16 +77,16 @@ reported as `invalid_name` regardless of this setting.
 
 Every resolved record must have:
 
-- a name that is not empty (see `strictNames` below for a stricter check);
-- with `strictSingleValue(true)`, at most one value field (`v`, `vs`, `vb`, `vd`);
-- with `strictMissingValue(true)`, a value field, unless it has a sum ([RFC 8428, Section 4.2][rfc-4-2]);
+- a name that is not empty (see `namesRuleStrict` below for a stricter check);
+- with `singleValueRuleStrict(true)`, at most one value field (`v`, `vs`, `vb`, `vd`);
+- with `missingValueRuleStrict(true)`, a value field, unless it has a sum ([RFC 8428, Section 4.2][rfc-4-2]);
 - finite resolved numbers (adding base fields must not overflow).
 
 A record made only of base fields (e.g. `{"bn":"urn:dev:ow:10e2073a01080063:","bt":1.320067464e+09}`) has neither a
-value nor a sum (and no Base Value to become one), so with `strictMissingValue(true)` `resolve` rejects it with
+value nor a sum (and no Base Value to become one), so with `missingValueRuleStrict(true)` `resolve` rejects it with
 `no value field (v, vs, vb, vd) and no sum (s)`, even though the base fields would apply to the records after it. [RFC 8428, Section 4.2][rfc-4-2] requires a value or a sum in every record, and Section 4.6 resolves
 each record on its own without dropping any, so the RFC has no notion of a record that only carries base fields. Some
-devices send such a record first; without `strictMissingValue(true)` `resolve` keeps it as a record without a value, and
+devices send such a record first; without `missingValueRuleStrict(true)` `resolve` keeps it as a record without a value, and
 with it the base fields have to be moved into the first record that has a value.
 
 Validation does not stop at the first problem. `SenmlViolationException.getViolations()` lists all violations of all
@@ -105,14 +105,14 @@ try {
 Codes are string constants of `SenmlResolution`, not an enum, in lower case with underscores (`<violation_name>`). New ones
 can be added without breaking callers; treat a code you do not know as an unspecific violation:
 
-| Constant                | Code                    | Rule broken                                                                   |
-|-------------------------|-------------------------|-------------------------------------------------------------------------------|
-| `INVALID_NAME`          | `invalid_name`          | resolved name is empty, or invalid with `strictNames(true)`                   |
-| `MULTIPLE_VALUE_FIELDS` | `multiple_value_fields` | more than one value field (only with `strictSingleValue(true)`)               |
-| `MISSING_VALUE`         | `missing_value`         | neither a value nor a sum (only with `strictMissingValue(true)`)              |
-| `VALUE_NOT_FINITE`      | `value_not_finite`      | resolved value is not finite                                                  |
-| `SUM_NOT_FINITE`        | `sum_not_finite`        | resolved sum is not finite                                                    |
-| `TIME_NOT_FINITE`       | `time_not_finite`       | resolved time is not finite                                                   |
+| Constant                | Code                    | Rule broken                                                          |
+|-------------------------|-------------------------|----------------------------------------------------------------------|
+| `INVALID_NAME`          | `invalid_name`          | resolved name is empty, or invalid with `namesRuleStrict(true)`      |
+| `MULTIPLE_VALUE_FIELDS` | `multiple_value_fields` | more than one value field (only with `singleValueRuleStrict(true)`)  |
+| `MISSING_VALUE`         | `missing_value`         | neither a value nor a sum (only with `missingValueRuleStrict(true)`) |
+| `VALUE_NOT_FINITE`      | `value_not_finite`      | resolved value is not finite                                         |
+| `SUM_NOT_FINITE`        | `sum_not_finite`        | resolved sum is not finite                                           |
+| `TIME_NOT_FINITE`       | `time_not_finite`       | resolved time is not finite                                          |
 
 ```java
 boolean missingValue = e.getViolations().stream()

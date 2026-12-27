@@ -110,9 +110,9 @@ class SerializationTest {
     SenmlResolveOptions options =
         SenmlResolveOptions.builder()
             .now(NOW)
-            .strictNames(true)
-            .strictSingleValue(true)
-            .strictMissingValue(true)
+            .namesRuleStrict(true)
+            .singleValueRuleStrict(true)
+            .missingValueRuleStrict(true)
             .build();
 
     assertThat(roundTrip(options)).isEqualTo(options);
@@ -121,10 +121,10 @@ class SerializationTest {
             roundTrip(
                     SenmlResolveOptions.builder()
                         .now(NOW)
-                        .strictNames(true)
-                        .strictSingleValue(true)
-                        .strictMissingValue(true)
-                        .strictMissingValue(true))
+                        .namesRuleStrict(true)
+                        .singleValueRuleStrict(true)
+                        .missingValueRuleStrict(true)
+                        .missingValueRuleStrict(true))
                 .build())
         .isEqualTo(options);
   }

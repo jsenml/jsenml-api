@@ -36,9 +36,9 @@ import org.jspecify.annotations.Nullable;
  *     pack.resolve(
  *         SenmlResolveOptions.builder()
  *             .clock(clock)
- *             .strictNames(true)
- *             .strictSingleValue(true)
- *             .strictMissingValue(true)
+ *             .namesRuleStrict(true)
+ *             .singleValueRuleStrict(true)
+ *             .missingValueRuleStrict(true)
  *             .build());
  * }</pre>
  *
@@ -52,15 +52,15 @@ public final class SenmlResolveOptions implements Serializable {
   private static final SenmlResolveOptions DEFAULTS = builder().build();
 
   private final Clock clock;
-  private final boolean strictNames;
-  private final boolean strictSingleValue;
-  private final boolean strictMissingValue;
+  private final boolean namesRuleStrict;
+  private final boolean singleValueRuleStrict;
+  private final boolean missingValueRuleStrict;
 
   private SenmlResolveOptions(Builder builder) {
     this.clock = builder.clock != null ? builder.clock : Clock.systemUTC();
-    this.strictNames = builder.strictNames;
-    this.strictSingleValue = builder.strictSingleValue;
-    this.strictMissingValue = builder.strictMissingValue;
+    this.namesRuleStrict = builder.namesRuleStrict;
+    this.singleValueRuleStrict = builder.singleValueRuleStrict;
+    this.missingValueRuleStrict = builder.missingValueRuleStrict;
   }
 
   /**
@@ -83,8 +83,8 @@ public final class SenmlResolveOptions implements Serializable {
   }
 
   /**
-   * Returns the clock that relative times refer to. It is read once per resolving, when the first
-   * relative time is resolved. An instant set with {@link Builder#now(Instant)} is returned as a
+   * Returns the clock that relative times refer to. It is read exactly once per resolving, whether
+   * the pack has relative times. An instant set with {@link Builder#now(Instant)} is returned as a
    * fixed clock.
    *
    * @return the clock, the system UTC clock by default
@@ -100,8 +100,8 @@ public final class SenmlResolveOptions implements Serializable {
    *
    * @return {@code true} if names are validated, {@code false} if any non-empty name is accepted
    */
-  public boolean isStrictNames() {
-    return strictNames;
+  public boolean isNamesRuleStrict() {
+    return namesRuleStrict;
   }
 
   /**
@@ -111,8 +111,8 @@ public final class SenmlResolveOptions implements Serializable {
    * @return {@code true} if records with several value fields are reported, {@code false} if they
    *     are accepted
    */
-  public boolean isStrictSingleValue() {
-    return strictSingleValue;
+  public boolean isSingleValueRuleStrict() {
+    return singleValueRuleStrict;
   }
 
   /**
@@ -122,8 +122,8 @@ public final class SenmlResolveOptions implements Serializable {
    * @return {@code true} if records without a value and a sum are reported, {@code false} if they
    *     are accepted
    */
-  public boolean isStrictMissingValue() {
-    return strictMissingValue;
+  public boolean isMissingValueRuleStrict() {
+    return missingValueRuleStrict;
   }
 
   /**
@@ -143,9 +143,9 @@ public final class SenmlResolveOptions implements Serializable {
     }
     SenmlResolveOptions other = (SenmlResolveOptions) obj;
     return clock.equals(other.clock)
-        && strictNames == other.strictNames
-        && strictSingleValue == other.strictSingleValue
-        && strictMissingValue == other.strictMissingValue;
+        && namesRuleStrict == other.namesRuleStrict
+        && singleValueRuleStrict == other.singleValueRuleStrict
+        && missingValueRuleStrict == other.missingValueRuleStrict;
   }
 
   /**
@@ -156,9 +156,9 @@ public final class SenmlResolveOptions implements Serializable {
   @Override
   public int hashCode() {
     int result = 31 + clock.hashCode();
-    result = 31 * result + Boolean.hashCode(strictNames);
-    result = 31 * result + Boolean.hashCode(strictSingleValue);
-    return 31 * result + Boolean.hashCode(strictMissingValue);
+    result = 31 * result + Boolean.hashCode(namesRuleStrict);
+    result = 31 * result + Boolean.hashCode(singleValueRuleStrict);
+    return 31 * result + Boolean.hashCode(missingValueRuleStrict);
   }
 
   /**
@@ -170,12 +170,12 @@ public final class SenmlResolveOptions implements Serializable {
   public String toString() {
     return "SenmlResolveOptions[clock="
         + clock
-        + ", strictNames="
-        + strictNames
-        + ", strictSingleValue="
-        + strictSingleValue
-        + ", strictMissingValue="
-        + strictMissingValue
+        + ", namesRuleStrict="
+        + namesRuleStrict
+        + ", singleValueRuleStrict="
+        + singleValueRuleStrict
+        + ", missingValueRuleStrict="
+        + missingValueRuleStrict
         + "]";
   }
 
@@ -185,9 +185,9 @@ public final class SenmlResolveOptions implements Serializable {
     private static final long serialVersionUID = 1L;
 
     private @Nullable Clock clock;
-    private boolean strictNames;
-    private boolean strictSingleValue;
-    private boolean strictMissingValue;
+    private boolean namesRuleStrict;
+    private boolean singleValueRuleStrict;
+    private boolean missingValueRuleStrict;
 
     private Builder() {}
 
@@ -205,9 +205,9 @@ public final class SenmlResolveOptions implements Serializable {
     }
 
     /**
-     * Sets the clock that relative times refer to. It is read once per resolving. It replaces any
-     * instant set before. If neither is set, they refer to the moment of resolving. A clock must be
-     * serializable for the options to be.
+     * Sets the clock that relative times refer to. It is read exactly once per resolving. It
+     * replaces any instant set before. If neither is set, they refer to the moment of resolving. A
+     * clock must be serializable for the options to be.
      *
      * @param clock clock giving "now"
      * @return this builder
@@ -220,37 +220,37 @@ public final class SenmlResolveOptions implements Serializable {
 
     /**
      * Sets whether resolved names are validated strictly, see {@link
-     * SenmlResolveOptions#isStrictNames()}. If not set, any non-empty name is accepted.
+     * SenmlResolveOptions#isNamesRuleStrict()}. If not set, any non-empty name is accepted.
      *
-     * @param strictNames {@code true} to report names that RFC 8428 does not allow
+     * @param namesRuleStrict {@code true} to report names that RFC 8428 does not allow
      * @return this builder
      */
-    public Builder strictNames(boolean strictNames) {
-      this.strictNames = strictNames;
+    public Builder namesRuleStrict(boolean namesRuleStrict) {
+      this.namesRuleStrict = namesRuleStrict;
       return this;
     }
 
     /**
      * Sets whether records with more than one value field are reported, see {@link
-     * SenmlResolveOptions#isStrictSingleValue()}. If not set, they are accepted.
+     * SenmlResolveOptions#isSingleValueRuleStrict()}. If not set, they are accepted.
      *
-     * @param strictSingleValue {@code true} to report records with more than one value field
+     * @param singleValueRuleStrict {@code true} to report records with more than one value field
      * @return this builder
      */
-    public Builder strictSingleValue(boolean strictSingleValue) {
-      this.strictSingleValue = strictSingleValue;
+    public Builder singleValueRuleStrict(boolean singleValueRuleStrict) {
+      this.singleValueRuleStrict = singleValueRuleStrict;
       return this;
     }
 
     /**
      * Sets whether records without a value field and without a sum are reported, see {@link
-     * SenmlResolveOptions#isStrictMissingValue()}. If not set, they are accepted.
+     * SenmlResolveOptions#isMissingValueRuleStrict()}. If not set, they are accepted.
      *
-     * @param strictMissingValue {@code true} to report records without a value and a sum
+     * @param missingValueRuleStrict {@code true} to report records without a value and a sum
      * @return this builder
      */
-    public Builder strictMissingValue(boolean strictMissingValue) {
-      this.strictMissingValue = strictMissingValue;
+    public Builder missingValueRuleStrict(boolean missingValueRuleStrict) {
+      this.missingValueRuleStrict = missingValueRuleStrict;
       return this;
     }
 

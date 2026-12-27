@@ -35,9 +35,9 @@ class SenmlResolveOptionsTest {
     SenmlResolveOptions options = SenmlResolveOptions.defaults();
 
     assertThat(options.getClock()).isEqualTo(Clock.systemUTC());
-    assertThat(options.isStrictNames()).isFalse();
-    assertThat(options.isStrictSingleValue()).isFalse();
-    assertThat(options.isStrictMissingValue()).isFalse();
+    assertThat(options.isNamesRuleStrict()).isFalse();
+    assertThat(options.isSingleValueRuleStrict()).isFalse();
+    assertThat(options.isMissingValueRuleStrict()).isFalse();
     assertThat(SenmlResolveOptions.builder().build()).isEqualTo(options);
   }
 
@@ -67,41 +67,49 @@ class SenmlResolveOptionsTest {
   }
 
   @Test
-  void givenStrictNames_whenBuilding_thenKeepsIt() {
-    assertThat(SenmlResolveOptions.builder().strictNames(true).build().isStrictNames()).isTrue();
+  void givenNamesRuleStrict_whenBuilding_thenKeepsIt() {
+    assertThat(SenmlResolveOptions.builder().namesRuleStrict(true).build().isNamesRuleStrict())
+        .isTrue();
     assertThat(
             SenmlResolveOptions.builder()
-                .strictNames(true)
-                .strictNames(false)
+                .namesRuleStrict(true)
+                .namesRuleStrict(false)
                 .build()
-                .isStrictNames())
+                .isNamesRuleStrict())
         .isFalse();
   }
 
   @Test
-  void givenStrictSingleValue_whenBuilding_thenKeepsIt() {
-    assertThat(SenmlResolveOptions.builder().strictSingleValue(true).build().isStrictSingleValue())
+  void givenSingleValueRuleStrict_whenBuilding_thenKeepsIt() {
+    assertThat(
+            SenmlResolveOptions.builder()
+                .singleValueRuleStrict(true)
+                .build()
+                .isSingleValueRuleStrict())
         .isTrue();
     assertThat(
             SenmlResolveOptions.builder()
-                .strictSingleValue(true)
-                .strictSingleValue(false)
+                .singleValueRuleStrict(true)
+                .singleValueRuleStrict(false)
                 .build()
-                .isStrictSingleValue())
+                .isSingleValueRuleStrict())
         .isFalse();
   }
 
   @Test
-  void givenStrictMissingValue_whenBuilding_thenKeepsIt() {
+  void givenMissingValueRuleStrict_whenBuilding_thenKeepsIt() {
     assertThat(
-            SenmlResolveOptions.builder().strictMissingValue(true).build().isStrictMissingValue())
+            SenmlResolveOptions.builder()
+                .missingValueRuleStrict(true)
+                .build()
+                .isMissingValueRuleStrict())
         .isTrue();
     assertThat(
             SenmlResolveOptions.builder()
-                .strictMissingValue(true)
-                .strictMissingValue(false)
+                .missingValueRuleStrict(true)
+                .missingValueRuleStrict(false)
                 .build()
-                .isStrictMissingValue())
+                .isMissingValueRuleStrict())
         .isFalse();
   }
 
@@ -120,26 +128,8 @@ class SenmlResolveOptionsTest {
   }
 
   @Test
-  void givenClock_whenResolving_thenReadsItOncePerResolving() {
-    AtomicInteger reads = new AtomicInteger();
-    Clock clock =
-        new Clock() {
-          @Override
-          public ZoneId getZone() {
-            return ZoneOffset.UTC;
-          }
-
-          @Override
-          public Clock withZone(ZoneId zone) {
-            return this;
-          }
-
-          @Override
-          public Instant instant() {
-            reads.incrementAndGet();
-            return NOW;
-          }
-        };
+  void givenClock_whenResolving_thenReadsItExactlyOncePerResolving() {
+    CountingClock clock = new CountingClock();
     SenmlPack pack =
         SenmlPack.of(
             SenmlRecord.builder().name("a").value(1).time(-60).build(),
@@ -149,32 +139,46 @@ class SenmlResolveOptionsTest {
 
     assertThat(resolved.getFirst().getTime()).isEqualTo(NOW.getEpochSecond() - 60.0);
     assertThat(resolved.getLast().getTime()).isEqualTo(NOW.getEpochSecond() - 30.0);
-    assertThat(reads).hasValue(1);
+    assertThat(clock.reads).hasValue(1);
+  }
+
+  @Test
+  void givenPackWithoutRelativeTimes_whenResolving_thenStillReadsClockExactlyOnce() {
+    CountingClock clock = new CountingClock();
+    SenmlPack absolute = SenmlPack.of(SenmlRecord.builder().name("a").value(1).time(1.7e9).build());
+    SenmlResolveOptions options = SenmlResolveOptions.builder().clock(clock).build();
+
+    absolute.resolve(options);
+    assertThat(clock.reads).hasValue(1);
+
+    SenmlPack.of().resolve(options);
+    assertThat(clock.reads).hasValue(2);
   }
 
   @Test
   void givenSameSettings_whenComparing_thenAreEqual() {
-    SenmlResolveOptions options = SenmlResolveOptions.builder().now(NOW).strictNames(true).build();
-    SenmlResolveOptions same = SenmlResolveOptions.builder().strictNames(true).now(NOW).build();
+    SenmlResolveOptions options =
+        SenmlResolveOptions.builder().now(NOW).namesRuleStrict(true).build();
+    SenmlResolveOptions same = SenmlResolveOptions.builder().namesRuleStrict(true).now(NOW).build();
 
     assertThat(same).isEqualTo(options).hasSameHashCodeAs(options);
     assertThat(SenmlResolveOptions.builder().now(NOW).build()).isNotEqualTo(options);
-    assertThat(SenmlResolveOptions.builder().strictNames(true).build()).isNotEqualTo(options);
+    assertThat(SenmlResolveOptions.builder().namesRuleStrict(true).build()).isNotEqualTo(options);
     assertThat(
             SenmlResolveOptions.builder()
                 .now(NOW)
-                .strictNames(true)
-                .strictSingleValue(true)
+                .namesRuleStrict(true)
+                .singleValueRuleStrict(true)
                 .build())
         .isNotEqualTo(options);
     assertThat(
             SenmlResolveOptions.builder()
                 .now(NOW)
-                .strictNames(true)
-                .strictMissingValue(true)
+                .namesRuleStrict(true)
+                .missingValueRuleStrict(true)
                 .build())
         .isNotEqualTo(options);
-    assertThat(SenmlResolveOptions.builder().now(Instant.EPOCH).strictNames(true).build())
+    assertThat(SenmlResolveOptions.builder().now(Instant.EPOCH).namesRuleStrict(true).build())
         .isNotEqualTo(options);
   }
 
@@ -184,9 +188,30 @@ class SenmlResolveOptionsTest {
 
     assertThat(options)
         .hasToString(
-            "SenmlResolveOptions[clock=FixedClock[2026-01-01T00:00:00Z,Z], strictNames=false,"
-                + " strictSingleValue=false, strictMissingValue=false]");
+            "SenmlResolveOptions[clock=FixedClock[2026-01-01T00:00:00Z,Z], namesRuleStrict=false,"
+                + " singleValueRuleStrict=false, missingValueRuleStrict=false]");
     assertThat(options).isNotEqualTo("options");
+  }
+
+  private static final class CountingClock extends Clock {
+
+    private final AtomicInteger reads = new AtomicInteger();
+
+    @Override
+    public ZoneId getZone() {
+      return ZoneOffset.UTC;
+    }
+
+    @Override
+    public Clock withZone(ZoneId zone) {
+      return this;
+    }
+
+    @Override
+    public Instant instant() {
+      reads.incrementAndGet();
+      return NOW;
+    }
   }
 
   @SuppressWarnings("NullAway")

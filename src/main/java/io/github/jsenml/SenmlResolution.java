@@ -17,7 +17,6 @@
 package io.github.jsenml;
 
 import java.math.BigDecimal;
-import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -37,19 +36,19 @@ public final class SenmlResolution {
 
   /**
    * Code of a resolved name that is empty or, with {@link
-   * SenmlResolveOptions.Builder#strictNames(boolean)}, contains invalid characters.
+   * SenmlResolveOptions.Builder#namesRuleStrict(boolean)}, contains invalid characters.
    */
   public static final String INVALID_NAME = "invalid_name";
 
   /**
    * Code of a record with more than one value field, reported only with {@link
-   * SenmlResolveOptions.Builder#strictSingleValue(boolean)}.
+   * SenmlResolveOptions.Builder#singleValueRuleStrict(boolean)}.
    */
   public static final String MULTIPLE_VALUE_FIELDS = "multiple_value_fields";
 
   /**
    * Code of a record with neither a value nor a sum, reported only with {@link
-   * SenmlResolveOptions.Builder#strictMissingValue(boolean)}.
+   * SenmlResolveOptions.Builder#missingValueRuleStrict(boolean)}.
    */
   public static final String MISSING_VALUE = "missing_value";
 
@@ -86,14 +85,10 @@ public final class SenmlResolution {
   /** Times below 2^28 are relative to "now", see RFC 8428, Section 4.5.3. */
   private static final double RELATIVE_TIME_THRESHOLD = 268_435_456;
 
-  private final Clock clock;
+  /** "Now" in seconds, from the single reading of the clock when the pass starts. */
+  private final double nowSeconds;
 
-  /** {@code NaN} until the first relative time needs it, see {@link #nowSeconds()}. */
-  private double nowSeconds = Double.NaN;
-
-  private final boolean strictNames;
-  private final boolean strictSingleValue;
-  private final boolean strictMissingValue;
+  private final SenmlResolveOptions options;
   private final List<SenmlViolation> violations = new ArrayList<>();
 
   /**
@@ -112,18 +107,11 @@ public final class SenmlResolution {
   /**
    * Starts a pass.
    *
-   * @param clock clock that relative times are relative to, read when the first relative time is
-   *     resolved
-   * @param strictNames whether resolved names that RFC 8428 does not allow are reported
-   * @param strictSingleValue whether records with more than one value field are reported
-   * @param strictMissingValue whether records without a value field and a sum are reported
+   * @param options settings of the pass; the clock is read exactly once, here
    */
-  SenmlResolution(
-      Clock clock, boolean strictNames, boolean strictSingleValue, boolean strictMissingValue) {
-    this.clock = clock;
-    this.strictNames = strictNames;
-    this.strictSingleValue = strictSingleValue;
-    this.strictMissingValue = strictMissingValue;
+  SenmlResolution(SenmlResolveOptions options) {
+    this.options = options;
+    this.nowSeconds = toSeconds(options.getClock().instant());
   }
 
   /**
@@ -197,7 +185,7 @@ public final class SenmlResolution {
     Double sum = resolveSum(record.getSum());
     double time = addDecimal(baseTime, record.getTime() != null ? record.getTime() : 0);
     if (time < RELATIVE_TIME_THRESHOLD) {
-      time = addDecimal(nowSeconds(), time);
+      time = addDecimal(nowSeconds, time);
     }
 
     // The builder rejects non-finite numbers, so overflows are reported here and replaced by zero,
@@ -242,29 +230,24 @@ public final class SenmlResolution {
     }
   }
 
-  private double nowSeconds() {
-    if (Double.isNaN(nowSeconds)) {
-      Instant instant = clock.instant();
-      nowSeconds =
-          BigDecimal.valueOf(instant.getEpochSecond())
-              .add(BigDecimal.valueOf(instant.getNano(), 9))
-              .doubleValue();
-    }
-    return nowSeconds;
+  private static double toSeconds(Instant instant) {
+    return BigDecimal.valueOf(instant.getEpochSecond())
+        .add(BigDecimal.valueOf(instant.getNano(), 9))
+        .doubleValue();
   }
 
   /** Checks the resolved record against RFC 8428, Sections 4.2 and 4.5.1. */
   private void check(SenmlRecord resolvedRecord) {
     String name = resolvedRecord.getName();
-    if (name == null || name.isEmpty() || (strictNames && !isValidName(name))) {
+    if (name == null || name.isEmpty() || (options.isNamesRuleStrict() && !isValidName(name))) {
       violations.add(SenmlViolation.from(index, INVALID_NAME, INVALID_NAME_TEMPLATE));
     }
     int valueCount = valueFieldCount(resolvedRecord);
-    if (strictSingleValue && valueCount > 1) {
+    if (options.isSingleValueRuleStrict() && valueCount > 1) {
       violations.add(
           SenmlViolation.from(index, MULTIPLE_VALUE_FIELDS, MULTIPLE_VALUE_FIELDS_TEMPLATE));
     }
-    if (strictMissingValue && valueCount == 0 && resolvedRecord.getSum() == null) {
+    if (options.isMissingValueRuleStrict() && valueCount == 0 && resolvedRecord.getSum() == null) {
       violations.add(SenmlViolation.from(index, MISSING_VALUE, MISSING_VALUE_TEMPLATE));
     }
   }

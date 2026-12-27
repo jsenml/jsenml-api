@@ -399,13 +399,12 @@ public final class SenmlPack implements Iterable<SenmlRecord>, Serializable {
    * the application.
    *
    * <p>Every resolved record must have a name. Apart from being empty, names are accepted as they
-   * are, unless {@link SenmlResolveOptions.Builder#strictNames(boolean)} is set.
+   * are, unless {@link SenmlResolveOptions.Builder#isNamesRuleStrict()} is set.
    *
    * <p>Value fields ({@code v}, {@code vs}, {@code vb}, {@code vd}) are accepted as they are,
-   * unless {@link SenmlResolveOptions.Builder#strictSingleValue(boolean)} is set, which reports
-   * records with more than one of them, or {@link
-   * SenmlResolveOptions.Builder#strictMissingValue(boolean)}, which reports records with neither a
-   * value field nor a sum (RFC 8428, Section 4.2).
+   * unless {@link SenmlResolveOptions#isSingleValueRuleStrict()} is set, which reports records with
+   * more than one of them, or {@link SenmlResolveOptions.Builder#isMissingValueRuleStrict()}, which
+   * reports records with neither a value field nor a sum (RFC 8428, Section 4.2).
    *
    * @param options instant for relative times and validation
    * @return pack in resolved form
@@ -413,12 +412,7 @@ public final class SenmlPack implements Iterable<SenmlRecord>, Serializable {
    *     of all records
    */
   public SenmlPack resolve(SenmlResolveOptions options) {
-    SenmlResolution resolution =
-        new SenmlResolution(
-            options.getClock(),
-            options.isStrictNames(),
-            options.isStrictSingleValue(),
-            options.isStrictMissingValue());
+    SenmlResolution resolution = new SenmlResolution(options);
     if (isResolved()) {
       records.forEach(resolution::validate);
       resolution.throwIfViolated();
