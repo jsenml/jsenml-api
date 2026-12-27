@@ -18,12 +18,12 @@ package io.github.jsenml;
 
 import io.github.jsenml.spi.SenmlExtensionHandlerProvider;
 
-/** Test provider of handlers of {@code bbad}, which wrongly return a base extension. */
+/** Test provider of handlers of {@code bwrong}, which wrongly return a base extension. */
 public final class ReturningBaseExtensionHandlerProvider implements SenmlExtensionHandlerProvider {
 
   @Override
   public boolean supports(String label) {
-    return label.equals("bbad");
+    return label.equals("bwrong");
   }
 
   @Override

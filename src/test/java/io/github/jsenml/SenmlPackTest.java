@@ -1129,7 +1129,11 @@ class SenmlPackTest {
                 .extension(SenmlExtension.of("tag_", 2))
                 .build());
     SenmlResolveOptions options =
-        SenmlResolveOptions.builder().now(Instant.EPOCH).mandatoryExtension("tag_").build();
+        SenmlResolveOptions.builder()
+            .now(Instant.EPOCH)
+            .mandatoryExtension("tag_")
+            .baseExtension("btag_", SenmlBaseExtensionMode.DEFAULT)
+            .build();
 
     SenmlPack resolved = pack.resolve(options);
 

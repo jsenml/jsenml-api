@@ -21,6 +21,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -74,10 +75,21 @@ public final class SenmlResolution {
   public static final String UNKNOWN_MANDATORY_EXTENSION = "unknown_mandatory_extension";
 
   /**
-   * Code of a mandatory base extension that is understood, but that no {@link
-   * io.github.jsenml.spi.SenmlExtensionHandlerProvider} supports, so nothing could apply it.
+   * Code of a mandatory base extension that is understood, but that nothing could apply: it has no
+   * mode, see {@link SenmlResolveOptions#getBaseExtensions()}, or its mode is {@link
+   * SenmlBaseExtensionMode#PROVIDER} and no {@link
+   * io.github.jsenml.spi.SenmlExtensionHandlerProvider} supports it.
    */
   public static final String UNSUPPORTED_MANDATORY_EXTENSION = "unsupported_mandatory_extension";
+
+  /**
+   * Code of a base extension whose value, or the value of the extension it applies to, is not of
+   * the type its {@linkplain SenmlBaseExtensionMode mode} needs.
+   */
+  public static final String INVALID_BASE_EXTENSION_TYPE = "invalid_base_extension_type";
+
+  /** Code of an extension that is not finite after adding its base extension. */
+  public static final String EXTENSION_NOT_FINITE = "extension_not_finite";
 
   /** Template of the message of {@link #INVALID_NAME}. */
   static final String INVALID_NAME_TEMPLATE = "resolved name empty or contains invalid characters";
@@ -102,7 +114,14 @@ public final class SenmlResolution {
 
   /** Template of the message of {@link #UNSUPPORTED_MANDATORY_EXTENSION}, followed by the label. */
   static final String UNSUPPORTED_MANDATORY_EXTENSION_TEMPLATE =
-      "mandatory base extension without a provider: ";
+      "mandatory base extension that nothing applies: ";
+
+  /** Template of the message of {@link #INVALID_BASE_EXTENSION_TYPE}, followed by the label. */
+  static final String INVALID_BASE_EXTENSION_TYPE_TEMPLATE =
+      "extension value does not fit the mode of its base extension: ";
+
+  /** Template of the message of {@link #EXTENSION_NOT_FINITE}, followed by the label. */
+  static final String EXTENSION_NOT_FINITE_TEMPLATE = "resolved extension not finite: ";
 
   /** SenML version defined by RFC 8428, omitted from resolved records. */
   static final long VERSION = 10;
@@ -116,10 +135,13 @@ public final class SenmlResolution {
   private final SenmlResolveOptions options;
   private final List<SenmlViolation> violations = new ArrayList<>();
 
-  /** Providers of handlers, looked up when the first base extension is met. */
+  /** Base extensions with a mode other than provider in force, by label, until overridden. */
+  private final Map<String, SenmlExtension> baseExtensions = new LinkedHashMap<>();
+
+  /** Providers of handlers, looked up when the first base extension for them is met. */
   private @Nullable List<SenmlExtensionHandlerProvider> providers;
 
-  /** Handlers of the providers that supported a base extension so far. */
+  /** Handlers of the providers that supported a requested base extension so far. */
   private final Map<SenmlExtensionHandlerProvider, SenmlExtensionHandler> handlers =
       new HashMap<>();
 
@@ -320,20 +342,110 @@ public final class SenmlResolution {
   }
 
   /**
-   * Drops base extensions and adds what the handlers make of them. Providers are looked up only
-   * when a base extension is met.
+   * Drops base extensions and adds what they make of the extensions of the record, according to
+   * their modes. Providers are looked up only when a base extension is met that needs them.
    */
   private SenmlExtensions resolveExtensions(SenmlRecord record) {
     SenmlExtensions extensions = record.getExtensions();
-    if (handlers.isEmpty() && !extensions.hasBaseExtensions()) {
+    if (!extensions.hasBaseExtensions() && baseExtensions.isEmpty() && handlers.isEmpty()) {
       return extensions;
     }
     SenmlExtensions base = extensions.filter(SenmlExtension::isBase);
     SenmlExtensions.Builder resolved = extensions.filter(e -> !e.isBase()).toBuilder();
-    Set<String> unsupported = new LinkedHashSet<>(base.labels());
+    Set<String> unhandled = new LinkedHashSet<>(base.labels());
+    rememberBaseExtensions(base, unhandled);
+    for (SenmlExtension baseExtension : baseExtensions.values()) {
+      String label = baseExtension.getLabel();
+      resolved.add(apply(modeOf(label), baseExtension, extensions.get(label.substring(1))));
+    }
+    resolveWithProviders(record, base, resolved, unhandled);
+    reportUnsupported(unhandled);
+    return resolved.build();
+  }
+
+  private void rememberBaseExtensions(SenmlExtensions base, Set<String> unhandled) {
+    for (SenmlExtension extension : base) {
+      SenmlBaseExtensionMode mode = options.getBaseExtensions().get(extension.getLabel());
+      if (mode == null || mode == SenmlBaseExtensionMode.PROVIDER) {
+        continue;
+      }
+      unhandled.remove(extension.getLabel());
+      if (fits(mode, extension)) {
+        baseExtensions.put(extension.getLabel(), extension);
+      } else {
+        reportInvalidType(extension);
+      }
+    }
+  }
+
+  private SenmlBaseExtensionMode modeOf(String baseLabel) {
+    return Objects.requireNonNull(options.getBaseExtensions().get(baseLabel));
+  }
+
+  private static boolean fits(SenmlBaseExtensionMode mode, SenmlExtension extension) {
+    if (mode == SenmlBaseExtensionMode.PREPEND) {
+      return extension.getStringValue() != null;
+    }
+    if (mode == SenmlBaseExtensionMode.ADD) {
+      return extension.getNumberValue() != null;
+    }
+    return true;
+  }
+
+  /** Returns the extension of the resolved record, made of the base one and the own one, if any. */
+  private SenmlExtension apply(
+      SenmlBaseExtensionMode mode, SenmlExtension base, @Nullable SenmlExtension own) {
+    String label = base.getLabel().substring(1);
+    if (own == null) {
+      return base.withLabel(label);
+    }
+    if (mode == SenmlBaseExtensionMode.DEFAULT) {
+      return own;
+    }
+    if (!fits(mode, own)) {
+      reportInvalidType(own);
+      return own;
+    }
+    if (mode == SenmlBaseExtensionMode.PREPEND) {
+      return SenmlExtension.of(
+          label,
+          Objects.requireNonNull(base.getStringValue())
+              + Objects.requireNonNull(own.getStringValue()));
+    }
+    double sum =
+        addDecimal(
+            Objects.requireNonNull(base.getNumberValue()),
+            Objects.requireNonNull(own.getNumberValue()));
+    if (!Double.isFinite(sum)) {
+      violations.add(
+          SenmlViolation.from(index, EXTENSION_NOT_FINITE, EXTENSION_NOT_FINITE_TEMPLATE + label));
+      return own;
+    }
+    return SenmlExtension.of(label, sum);
+  }
+
+  private void reportInvalidType(SenmlExtension extension) {
+    violations.add(
+        SenmlViolation.from(
+            index,
+            INVALID_BASE_EXTENSION_TYPE,
+            INVALID_BASE_EXTENSION_TYPE_TEMPLATE + extension.getLabel()));
+  }
+
+  private void resolveWithProviders(
+      SenmlRecord record,
+      SenmlExtensions base,
+      SenmlExtensions.Builder resolved,
+      Set<String> unhandled) {
+    SenmlExtensions requested =
+        base.filter(
+            e -> options.getBaseExtensions().get(e.getLabel()) == SenmlBaseExtensionMode.PROVIDER);
+    if (requested.isEmpty() && handlers.isEmpty()) {
+      return;
+    }
     for (SenmlExtensionHandlerProvider provider : providers()) {
-      SenmlExtensions supported = base.filter(e -> provider.supports(e.getLabel()));
-      unsupported.removeAll(supported.labels());
+      SenmlExtensions supported = requested.filter(e -> provider.supports(e.getLabel()));
+      unhandled.removeAll(supported.labels());
       SenmlExtensionHandler handler = handlers.get(provider);
       if (handler == null && !supported.isEmpty()) {
         handler = provider.create();
@@ -343,8 +455,6 @@ public final class SenmlResolution {
         resolved.addAll(withoutBase(provider, handler.resolve(record, supported)));
       }
     }
-    reportUnsupported(unsupported);
-    return resolved.build();
   }
 
   private static SenmlExtensions withoutBase(
@@ -362,7 +472,7 @@ public final class SenmlResolution {
     return produced;
   }
 
-  /** Reports mandatory base extensions that are understood but that no provider supports. */
+  /** Reports mandatory base extensions that are understood but that nothing applied. */
   private void reportUnsupported(Set<String> labels) {
     for (String label : labels) {
       if (SenmlTextFormat.isMandatoryToUnderstand(label) && options.isUnderstood(label)) {
