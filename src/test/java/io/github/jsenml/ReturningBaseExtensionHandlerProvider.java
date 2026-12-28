@@ -18,7 +18,7 @@ package io.github.jsenml;
 
 import io.github.jsenml.spi.SenmlExtensionHandlerProvider;
 
-/** Test provider of handlers of {@code bwrong}, which wrongly return a base extension. */
+/** Test provider of handlers of {@code bwrong}, which wrongly return another extension. */
 public final class ReturningBaseExtensionHandlerProvider implements SenmlExtensionHandlerProvider {
 
   @Override
@@ -27,8 +27,7 @@ public final class ReturningBaseExtensionHandlerProvider implements SenmlExtensi
   }
 
   @Override
-  public SenmlExtensionHandler create() {
-    return (extensions, baseExtensions) ->
-        SenmlExtensions.builder().add(SenmlExtension.of("bout", 1)).build();
+  public SenmlExtensionHandler create(String label) {
+    return (extension, baseExtension) -> SenmlExtension.of("other", 1);
   }
 }

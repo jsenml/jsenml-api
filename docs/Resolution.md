@@ -169,7 +169,7 @@ falling back to the class loader of the library), declared with
 `META-INF/services/io.github.jsenml.spi.SenmlExtensionHandlerProvider`:
 
 ```java
-public final class UnitScaleHandlerProvider implements SenmlExtensionHandlerProvider {
+public final class ScaleHandlerProvider implements SenmlExtensionHandlerProvider {
 
     @Override
     public boolean supports(String label) {
@@ -177,19 +177,19 @@ public final class UnitScaleHandlerProvider implements SenmlExtensionHandlerProv
     }
 
     @Override
-    public SenmlExtensionHandler create() {
+    public SenmlExtensionHandler create(String label) {
         return new SenmlExtensionHandler() {
-            private Double scale;
+            private Double factor;
 
             @Override
-            public SenmlExtensions resolve(SenmlExtensions extensions, SenmlExtensions baseExtensions) {
-                SenmlExtension base = baseExtensions.get("bscale");
-                if (base != null) {
-                    scale = base.getNumberValue();
+            public SenmlExtension resolve(SenmlExtension extension, SenmlExtension baseExtension) {
+                if (baseExtension != null) {
+                    factor = baseExtension.getNumberValue();
                 }
-                return scale == null
-                    ? SenmlExtensions.empty()
-                    : SenmlExtensions.builder().add(SenmlExtension.of("scale", scale)).build();
+                if (factor == null || extension == null || extension.getNumberValue() == null) {
+                    return null;
+                }
+                return SenmlExtension.of("scale", factor * extension.getNumberValue());
             }
         };
     }
@@ -198,11 +198,12 @@ public final class UnitScaleHandlerProvider implements SenmlExtensionHandlerProv
 
 It is used with `baseExtension("bscale", SenmlBaseExtensionMode.PROVIDER)`. Without that, a provider is not asked.
 
-The provider holds no state, as it may be used by several threads; `create()` is called for every resolving, and the
-handler it returns holds the state of that resolving. The handler gets the regular extensions of each record from the
-first one with a base extension the provider supports, together with the base extensions of that record that the
-provider supports, and returns the extensions to add to the resolved record. They replace the extensions of the record with the same label and
-cannot be base ones, otherwise `resolve` throws `IllegalStateException`. Exceptions of a handler are not caught.
+The provider holds no state, as it may be used by several threads. `create(label)` is called once per base label for every
+resolving, for the first provider that supports it, and the handler it returns holds the state of that resolving. The
+handler gets the extension of each record with the label without the `b` and the base extension of that record, either
+of them `null` if the record has none, from the first record with the base extension. It returns the extension of the
+resolved record, which has to have the label without the `b` or `resolve` throws `IllegalStateException`, or `null` to
+leave the record as it is. Exceptions of a handler are not caught.
 
 Providers are looked up only when a record has a base extension set to `PROVIDER`. One that no provider supports is
 dropped from resolved records, unless it is mandatory and understood, which is reported as

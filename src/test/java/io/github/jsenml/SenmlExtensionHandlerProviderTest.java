@@ -122,13 +122,14 @@ class SenmlExtensionHandlerProviderTest {
   }
 
   @Test
-  void givenHandlerReturningBaseExtension_whenResolving_thenThrows() {
+  void givenHandlerReturningOtherLabel_whenResolving_thenThrows() {
     SenmlPack pack = SenmlPack.of(record("a", SenmlExtension.of("bwrong", 1)));
 
     assertThatThrownBy(() -> pack.resolve(WITH_PROVIDERS))
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("ReturningBaseExtensionHandlerProvider")
-        .hasMessageContaining("'bout'");
+        .hasMessageContaining("'other'")
+        .hasMessageContaining("'wrong'");
   }
 
   @Test
@@ -272,15 +273,34 @@ class SenmlExtensionHandlerProviderTest {
   }
 
   @Test
-  void givenHandler_whenResolving_thenGetsRegularExtensionsOfRecord() {
-    SenmlExtension own = SenmlExtension.of("x", 1);
+  void givenHandler_whenResolving_thenGetsExtensionOfRecordWithTheLabel() {
+    SenmlExtension own = SenmlExtension.of("tag", "own");
     SenmlPack pack =
         SenmlPack.of(
-            record("a", own, SenmlExtension.of("btag", "t"), SenmlExtension.of("bnone", 1)));
+            record("a", SenmlExtension.of("x", 1), own, SenmlExtension.of("btag", "base")));
 
-    SenmlExtensions resolved = pack.resolve(WITH_PROVIDERS).getFirst().getExtensions();
+    pack.resolve(WITH_PROVIDERS);
 
-    assertThat(resolved).containsExactly(own, SenmlExtension.of("tag", "t"));
-    assertThat(TagExtensionHandlerProvider.LAST_EXTENSIONS.get()).containsExactly(own);
+    assertThat(TagExtensionHandlerProvider.LAST_EXTENSION.get()).isEqualTo(own);
+  }
+
+  @Test
+  void givenSeveralBaseExtensionsOfProvider_whenResolving_thenEachHasItsOwnHandler() {
+    SenmlPack pack =
+        SenmlPack.of(
+            record("a", SenmlExtension.of("btag1", "one"), SenmlExtension.of("btag2", "two")),
+            record("b", SenmlExtension.of("btag1", "three")),
+            record("c"));
+    SenmlResolveOptions options =
+        SenmlResolveOptions.builder()
+            .now(Instant.EPOCH)
+            .baseExtension("btag1", SenmlBaseExtensionMode.PROVIDER)
+            .baseExtension("btag2", SenmlBaseExtensionMode.PROVIDER)
+            .build();
+
+    SenmlPack resolved = pack.resolve(options);
+
+    assertThat(resolved.getLast().getExtensions())
+        .containsExactly(SenmlExtension.of("tag1", "three"), SenmlExtension.of("tag2", "two"));
   }
 }

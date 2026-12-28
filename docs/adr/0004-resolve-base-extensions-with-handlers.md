@@ -18,9 +18,9 @@ model without them and the rule in several places.
   strings and adds numbers like `bn` and `bv` do, `DEFAULT` fills in a missing value like `bu`. They cover the
   usual cases without code.
 - The mode `PROVIDER` leaves the rest to `SenmlExtensionHandler`s. A `SenmlExtensionHandlerProvider`, found with
-  `ServiceLoader`, creates a handler per resolving, which carries the base extensions along the records and returns
-  regular extensions for the resolved record. A provider is asked only for labels set to `PROVIDER`, so its presence
-  on the class path cannot change how a pack resolves.
+  `ServiceLoader`, creates a handler per base label and resolving. The handler gets the extension of the record and the
+  base extension, each possibly `null`, and returns the resolved extension, as the built-in modes do. A provider is asked
+  only for labels set to `PROVIDER`, so its presence on the class path cannot change how a pack resolves.
 - Resolved records have no base extensions, so `isResolved` stays a check of the record alone. A base extension without
   a mode, or set to `PROVIDER` with no provider supporting it, is dropped, as the RFC lets a recipient ignore fields it
   does not know. A mandatory one that is understood is reported as `unsupported_mandatory_extension`, as nothing applies

@@ -36,7 +36,7 @@ import io.github.jsenml.SenmlResolveOptions;
  *
  * <p>Implementations need a public constructor without arguments. A provider holds no state of a
  * single resolving, as it may be used by several threads at once; the state is held by the {@link
- * SenmlExtensionHandler} it creates.
+ * SenmlExtensionHandler}s it creates.
  */
 public interface SenmlExtensionHandlerProvider {
 
@@ -50,9 +50,12 @@ public interface SenmlExtensionHandlerProvider {
   boolean supports(String label);
 
   /**
-   * Creates the handler for a single resolving of a pack.
+   * Creates the handler of a base extension for a single resolving of a pack. It is called once per
+   * label, for a label this provider supports, and when several providers support it, for the first
+   * one found.
    *
+   * @param label label of the base extension, e.g. {@code bscale}
    * @return new handler
    */
-  SenmlExtensionHandler create();
+  SenmlExtensionHandler create(String label);
 }

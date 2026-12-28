@@ -20,7 +20,6 @@ import io.github.jsenml.spi.SenmlExtensionHandlerProvider;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -141,9 +140,8 @@ public final class SenmlResolution {
   /** Providers of handlers, looked up when the first base extension for them is met. */
   private @Nullable List<SenmlExtensionHandlerProvider> providers;
 
-  /** Handlers of the providers that supported a requested base extension so far. */
-  private final Map<SenmlExtensionHandlerProvider, SenmlExtensionHandler> handlers =
-      new HashMap<>();
+  /** Handlers of the base extensions set to provider that a provider supported so far, by label. */
+  private final Map<String, SenmlExtensionHandler> handlers = new LinkedHashMap<>();
 
   /**
    * Position of the record being processed, advanced only by {@link #resolve} and {@link
@@ -359,7 +357,7 @@ public final class SenmlResolution {
       String label = baseExtension.getLabel();
       resolved.add(apply(modeOf(label), baseExtension, extensions.get(label.substring(1))));
     }
-    resolveWithProviders(own, base, resolved, unhandled);
+    resolveWithProviders(extensions, base, resolved, unhandled);
     reportUnsupported(unhandled);
     return resolved.build();
   }
@@ -428,43 +426,50 @@ public final class SenmlResolution {
   }
 
   private void resolveWithProviders(
-      SenmlExtensions own,
+      SenmlExtensions extensions,
       SenmlExtensions base,
       SenmlExtensions.Builder resolved,
       Set<String> unhandled) {
-    SenmlExtensions requested =
-        base.filter(
-            e -> options.getBaseExtensions().get(e.getLabel()) == SenmlBaseExtensionMode.PROVIDER);
-    if (requested.isEmpty() && handlers.isEmpty()) {
-      return;
-    }
-    for (SenmlExtensionHandlerProvider provider : providers()) {
-      SenmlExtensions supported = requested.filter(e -> provider.supports(e.getLabel()));
-      unhandled.removeAll(supported.labels());
-      SenmlExtensionHandler handler = handlers.get(provider);
-      if (handler == null && !supported.isEmpty()) {
-        handler = provider.create();
-        handlers.put(provider, handler);
+    for (SenmlExtension extension : base) {
+      String label = extension.getLabel();
+      if (options.getBaseExtensions().get(label) == SenmlBaseExtensionMode.PROVIDER
+          && !handlers.containsKey(label)) {
+        SenmlExtensionHandler handler = createHandler(label);
+        if (handler != null) {
+          handlers.put(label, handler);
+        }
       }
-      if (handler != null) {
-        resolved.addAll(withoutBase(provider, handler.resolve(own, supported)));
+    }
+    for (Map.Entry<String, SenmlExtensionHandler> entry : handlers.entrySet()) {
+      String label = entry.getKey();
+      String target = label.substring(1);
+      unhandled.remove(label);
+      SenmlExtension result = entry.getValue().resolve(extensions.get(target), base.get(label));
+      if (result != null) {
+        if (!result.getLabel().equals(target)) {
+          throw new IllegalStateException(
+              "Handler "
+                  + entry.getValue().getClass().getName()
+                  + " of '"
+                  + label
+                  + "' returned extension '"
+                  + result.getLabel()
+                  + "', expected '"
+                  + target
+                  + "'");
+        }
+        resolved.add(result);
       }
     }
   }
 
-  private static SenmlExtensions withoutBase(
-      SenmlExtensionHandlerProvider provider, SenmlExtensions produced) {
-    for (SenmlExtension extension : produced) {
-      if (extension.isBase()) {
-        throw new IllegalStateException(
-            "Handler of "
-                + provider.getClass().getName()
-                + " returned base extension '"
-                + extension.getLabel()
-                + "' for a resolved record");
+  private @Nullable SenmlExtensionHandler createHandler(String label) {
+    for (SenmlExtensionHandlerProvider provider : providers()) {
+      if (provider.supports(label)) {
+        return provider.create(label);
       }
     }
-    return produced;
+    return null;
   }
 
   /** Reports mandatory base extensions that are understood but that nothing applied. */

@@ -16,25 +16,27 @@
 
 package io.github.jsenml;
 
+import org.jspecify.annotations.Nullable;
+
 /**
- * Resolves the base extensions of one pack, see {@link SenmlExtension#isBase()}. It is created by a
- * {@link io.github.jsenml.spi.SenmlExtensionHandlerProvider} for every resolving, so it can hold
- * the state of that resolving. Not thread-safe.
+ * Resolves a base extension of one pack, see {@link SenmlExtension#isBase()}, together with the
+ * extension of the records that it covers, the one with the label without the {@code b}. It is
+ * created by a {@link io.github.jsenml.spi.SenmlExtensionHandlerProvider} for every resolving and
+ * every base label, so it can hold the state of that resolving. Not thread-safe.
  */
 public interface SenmlExtensionHandler {
 
   /**
-   * Resolves the next record. It is called for each record, in order, from the first one that has a
-   * base extension supported by the provider, so the handler can carry the base extensions along
-   * the following records, until overridden.
+   * Resolves the next record. It is called for each record, in order, from the first one that has
+   * the base extension, so the handler can carry it along the following records, until overridden.
    *
    * <p>Exceptions thrown here are not caught by the library.
    *
-   * @param extensions regular extensions of the record, as received
-   * @param baseExtensions base extensions of the record that the provider supports, empty if there
-   *     are none
-   * @return extensions to add to the resolved record, replacing the record's own extensions with
-   *     the same label; none of them may be a base extension, as resolved records have none
+   * @param extension extension of the record, as received, or {@code null} if it has none
+   * @param baseExtension base extension of the record, or {@code null} if it does not set it
+   * @return extension of the resolved record, replacing the one of the record, with the label of
+   *     the base extension without the {@code b}; {@code null} to leave the record as it is
    */
-  SenmlExtensions resolve(SenmlExtensions extensions, SenmlExtensions baseExtensions);
+  @Nullable SenmlExtension resolve(
+      @Nullable SenmlExtension extension, @Nullable SenmlExtension baseExtension);
 }

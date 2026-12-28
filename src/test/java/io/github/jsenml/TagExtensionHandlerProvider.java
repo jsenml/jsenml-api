@@ -17,10 +17,9 @@
 package io.github.jsenml;
 
 import io.github.jsenml.spi.SenmlExtensionHandlerProvider;
-import java.util.LinkedHashMap;
-import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Test provider of handlers of base extensions {@code btag*}: each one becomes the extension
@@ -30,7 +29,7 @@ public final class TagExtensionHandlerProvider implements SenmlExtensionHandlerP
 
   static final AtomicInteger INSTANCES = new AtomicInteger();
 
-  static final AtomicReference<SenmlExtensions> LAST_EXTENSIONS = new AtomicReference<>();
+  static final AtomicReference<@Nullable SenmlExtension> LAST_EXTENSION = new AtomicReference<>();
 
   public TagExtensionHandlerProvider() {
     INSTANCES.incrementAndGet();
@@ -42,20 +41,20 @@ public final class TagExtensionHandlerProvider implements SenmlExtensionHandlerP
   }
 
   @Override
-  public SenmlExtensionHandler create() {
+  public SenmlExtensionHandler create(String label) {
+    String target = label.substring(1);
     return new SenmlExtensionHandler() {
 
-      private final Map<String, SenmlExtension> current = new LinkedHashMap<>();
+      private @Nullable SenmlExtension current;
 
       @Override
-      public SenmlExtensions resolve(SenmlExtensions extensions, SenmlExtensions baseExtensions) {
-        LAST_EXTENSIONS.set(extensions);
-        for (SenmlExtension base : baseExtensions) {
-          current.put(
-              base.getLabel().substring(1),
-              SenmlExtension.of(base.getLabel().substring(1), base.getValue().toString()));
+      public @Nullable SenmlExtension resolve(
+          @Nullable SenmlExtension extension, @Nullable SenmlExtension baseExtension) {
+        LAST_EXTENSION.set(extension);
+        if (baseExtension != null) {
+          current = SenmlExtension.of(target, baseExtension.getValue().toString());
         }
-        return SenmlExtensions.builder().addAll(current.values()).build();
+        return current;
       }
     };
   }
