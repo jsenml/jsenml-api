@@ -182,7 +182,7 @@ public final class UnitScaleHandlerProvider implements SenmlExtensionHandlerProv
             private Double scale;
 
             @Override
-            public SenmlExtensions resolve(SenmlRecord record, SenmlExtensions baseExtensions) {
+            public SenmlExtensions resolve(SenmlExtensions extensions, SenmlExtensions baseExtensions) {
                 SenmlExtension base = baseExtensions.get("bscale");
                 if (base != null) {
                     scale = base.getNumberValue();
@@ -199,9 +199,9 @@ public final class UnitScaleHandlerProvider implements SenmlExtensionHandlerProv
 It is used with `baseExtension("bscale", SenmlBaseExtensionMode.PROVIDER)`. Without that, a provider is not asked.
 
 The provider holds no state, as it may be used by several threads; `create()` is called for every resolving, and the
-handler it returns holds the state of that resolving. The handler gets each record from the first one with a base
-extension the provider supports, together with the base extensions of that record that the provider supports, and
-returns the extensions to add to the resolved record. They replace the extensions of the record with the same label and
+handler it returns holds the state of that resolving. The handler gets the regular extensions of each record from the
+first one with a base extension the provider supports, together with the base extensions of that record that the
+provider supports, and returns the extensions to add to the resolved record. They replace the extensions of the record with the same label and
 cannot be base ones, otherwise `resolve` throws `IllegalStateException`. Exceptions of a handler are not caught.
 
 Providers are looked up only when a record has a base extension set to `PROVIDER`. One that no provider supports is

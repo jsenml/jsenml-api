@@ -351,14 +351,15 @@ public final class SenmlResolution {
       return extensions;
     }
     SenmlExtensions base = extensions.filter(SenmlExtension::isBase);
-    SenmlExtensions.Builder resolved = extensions.filter(e -> !e.isBase()).toBuilder();
+    SenmlExtensions own = extensions.filter(e -> !e.isBase());
+    SenmlExtensions.Builder resolved = own.toBuilder();
     Set<String> unhandled = new LinkedHashSet<>(base.labels());
     rememberBaseExtensions(base, unhandled);
     for (SenmlExtension baseExtension : baseExtensions.values()) {
       String label = baseExtension.getLabel();
       resolved.add(apply(modeOf(label), baseExtension, extensions.get(label.substring(1))));
     }
-    resolveWithProviders(record, base, resolved, unhandled);
+    resolveWithProviders(own, base, resolved, unhandled);
     reportUnsupported(unhandled);
     return resolved.build();
   }
@@ -427,7 +428,7 @@ public final class SenmlResolution {
   }
 
   private void resolveWithProviders(
-      SenmlRecord record,
+      SenmlExtensions own,
       SenmlExtensions base,
       SenmlExtensions.Builder resolved,
       Set<String> unhandled) {
@@ -446,7 +447,7 @@ public final class SenmlResolution {
         handlers.put(provider, handler);
       }
       if (handler != null) {
-        resolved.addAll(withoutBase(provider, handler.resolve(record, supported)));
+        resolved.addAll(withoutBase(provider, handler.resolve(own, supported)));
       }
     }
   }

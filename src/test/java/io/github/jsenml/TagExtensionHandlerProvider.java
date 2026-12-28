@@ -20,6 +20,7 @@ import io.github.jsenml.spi.SenmlExtensionHandlerProvider;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Test provider of handlers of base extensions {@code btag*}: each one becomes the extension
@@ -28,6 +29,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 public final class TagExtensionHandlerProvider implements SenmlExtensionHandlerProvider {
 
   static final AtomicInteger INSTANCES = new AtomicInteger();
+
+  static final AtomicReference<SenmlExtensions> LAST_EXTENSIONS = new AtomicReference<>();
 
   public TagExtensionHandlerProvider() {
     INSTANCES.incrementAndGet();
@@ -45,7 +48,8 @@ public final class TagExtensionHandlerProvider implements SenmlExtensionHandlerP
       private final Map<String, SenmlExtension> current = new LinkedHashMap<>();
 
       @Override
-      public SenmlExtensions resolve(SenmlRecord record, SenmlExtensions baseExtensions) {
+      public SenmlExtensions resolve(SenmlExtensions extensions, SenmlExtensions baseExtensions) {
+        LAST_EXTENSIONS.set(extensions);
         for (SenmlExtension base : baseExtensions) {
           current.put(
               base.getLabel().substring(1),

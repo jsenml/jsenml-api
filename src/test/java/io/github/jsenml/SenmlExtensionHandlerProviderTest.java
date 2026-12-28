@@ -270,4 +270,17 @@ class SenmlExtensionHandlerProviderTest {
                     .extracting(SenmlViolation::getCode)
                     .containsExactly(SenmlResolution.UNSUPPORTED_MANDATORY_EXTENSION));
   }
+
+  @Test
+  void givenHandler_whenResolving_thenGetsRegularExtensionsOfRecord() {
+    SenmlExtension own = SenmlExtension.of("x", 1);
+    SenmlPack pack =
+        SenmlPack.of(
+            record("a", own, SenmlExtension.of("btag", "t"), SenmlExtension.of("bnone", 1)));
+
+    SenmlExtensions resolved = pack.resolve(WITH_PROVIDERS).getFirst().getExtensions();
+
+    assertThat(resolved).containsExactly(own, SenmlExtension.of("tag", "t"));
+    assertThat(TagExtensionHandlerProvider.LAST_EXTENSIONS.get()).containsExactly(own);
+  }
 }

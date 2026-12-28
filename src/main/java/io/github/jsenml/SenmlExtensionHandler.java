@@ -30,11 +30,11 @@ public interface SenmlExtensionHandler {
    *
    * <p>Exceptions thrown here are not caught by the library.
    *
-   * @param record the record being resolved, as received
+   * @param extensions regular extensions of the record, as received
    * @param baseExtensions base extensions of the record that the provider supports, empty if there
    *     are none
    * @return extensions to add to the resolved record, replacing the record's own extensions with
    *     the same label; none of them may be a base extension, as resolved records have none
    */
-  SenmlExtensions resolve(SenmlRecord record, SenmlExtensions baseExtensions);
+  SenmlExtensions resolve(SenmlExtensions extensions, SenmlExtensions baseExtensions);
 }

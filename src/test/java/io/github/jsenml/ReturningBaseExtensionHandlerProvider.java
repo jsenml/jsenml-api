@@ -28,7 +28,7 @@ public final class ReturningBaseExtensionHandlerProvider implements SenmlExtensi
 
   @Override
   public SenmlExtensionHandler create() {
-    return (record, baseExtensions) ->
+    return (extensions, baseExtensions) ->
         SenmlExtensions.builder().add(SenmlExtension.of("bout", 1)).build();
   }
 }
