@@ -63,7 +63,7 @@ SenmlPack resolved =
             .singleValueRuleStrict(true)      // default: any number of value fields is accepted
             .missingValueRuleStrict(true)     // default: a record may have neither a value nor a sum
             .mandatoryExtension("x_")         // default: no mandatory extension is understood
-            .baseExtension("bscale", SenmlBaseExtensionMode.ADD) // default: base extensions are dropped
+            .baseExtension("bscale", SenmlBaseExtensionMode.COMBINE) // default: base extensions are dropped
             .build());
 ```
 
@@ -145,8 +145,7 @@ but the library cannot know how, so it applies only those whose label is set in 
 
 | Mode       | Resolved extension                                                                       | Values        |
 |------------|------------------------------------------------------------------------------------------|---------------|
-| `PREPEND`  | base string before the string of the record, like `bn`; alone if the record has none     | strings       |
-| `ADD`      | base number added to the number of the record in decimal, like `bv`; alone if none       | numbers       |
+| `COMBINE`  | base value combined with the one of the record, like `bn` and `bv`; alone if none       | see below     |
 | `DEFAULT`  | base value, if the record has no extension of its own, like `bu`                         | any           |
 | `PROVIDER` | what a `SenmlExtensionHandler` of a provider returns, see below                          | any           |
 
@@ -154,8 +153,10 @@ but the library cannot know how, so it applies only those whose label is set in 
 [{"bscale": 10, "n": "a", "v": 1}, {"n": "b", "v": 2, "scale": 5}, {"n": "c", "v": 3}]
 ```
 
-With `baseExtension("bscale", ADD)` the records resolve to `scale` 10, 15 and 10. A value of a type the mode does not
-accept is reported as `invalid_base_extension_type`, and a sum that overflows as `extension_not_finite`. Resolved records
+`COMBINE` joins two strings, the base one first, and adds two numbers in decimal. With
+`baseExtension("bscale", COMBINE)` the records resolve to `scale` 10, 15 and 10. Other types, and a base value and a
+record value of different types, are reported as `invalid_base_extension_type`, and a sum that overflows as
+`extension_not_finite`. Resolved records
 have no base extensions. A base extension without a mode is dropped, as the RFC lets a recipient ignore fields it does not
 know, unless it is mandatory and understood (`mandatoryExtension("foo_")` also covers `bfoo_`), which is reported as
 `unsupported_mandatory_extension`, since nothing applies it. The mode does not make a mandatory extension understood:

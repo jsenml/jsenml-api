@@ -27,17 +27,12 @@ package io.github.jsenml;
 public enum SenmlBaseExtensionMode {
 
   /**
-   * The base string is put before the string of the record, like Base Name does for Name. A record
-   * without the extension gets the base string alone. Both values have to be strings.
+   * The base value is combined with the value of the record, like Base Name and Base Value are. Two
+   * strings are joined, the base one first, and two numbers are added in decimal. A record without
+   * the extension gets the base value alone. Values of other types, or of different ones, are
+   * reported.
    */
-  PREPEND,
-
-  /**
-   * The base number is added to the number of the record, like Base Value does for Value, in
-   * decimal. A record without the extension gets the base number alone. Both values have to be
-   * numbers.
-   */
-  ADD,
+  COMBINE,
 
   /**
    * The base value is used by the records that have no extension of their own, like Base Unit does

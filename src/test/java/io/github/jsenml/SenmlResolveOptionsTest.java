@@ -325,13 +325,14 @@ class SenmlResolveOptionsTest {
   void givenBaseExtensions_whenBuilding_thenKeepsThemInOrder() {
     SenmlResolveOptions options =
         SenmlResolveOptions.builder()
-            .baseExtension("bz", SenmlBaseExtensionMode.ADD)
+            .baseExtension("bz", SenmlBaseExtensionMode.COMBINE)
             .baseExtension("ba", SenmlBaseExtensionMode.DEFAULT)
             .build();
 
     assertThat(options.getBaseExtensions())
         .containsExactly(
-            entry("bz", SenmlBaseExtensionMode.ADD), entry("ba", SenmlBaseExtensionMode.DEFAULT));
+            entry("bz", SenmlBaseExtensionMode.COMBINE),
+            entry("ba", SenmlBaseExtensionMode.DEFAULT));
     assertThat(SenmlResolveOptions.defaults().getBaseExtensions()).isEmpty();
   }
 
@@ -339,7 +340,7 @@ class SenmlResolveOptionsTest {
   void givenBaseExtensionSetTwice_whenBuilding_thenLastModeWins() {
     SenmlResolveOptions options =
         SenmlResolveOptions.builder()
-            .baseExtension("bz", SenmlBaseExtensionMode.ADD)
+            .baseExtension("bz", SenmlBaseExtensionMode.COMBINE)
             .baseExtension("bz", SenmlBaseExtensionMode.PROVIDER)
             .build();
 
@@ -350,13 +351,13 @@ class SenmlResolveOptionsTest {
   @Test
   void givenBaseExtensions_whenBuilding_thenOptionsAreImmutable() {
     SenmlResolveOptions.Builder builder =
-        SenmlResolveOptions.builder().baseExtension("ba", SenmlBaseExtensionMode.ADD);
+        SenmlResolveOptions.builder().baseExtension("ba", SenmlBaseExtensionMode.COMBINE);
     SenmlResolveOptions options = builder.build();
 
-    builder.baseExtension("bz", SenmlBaseExtensionMode.ADD);
+    builder.baseExtension("bz", SenmlBaseExtensionMode.COMBINE);
 
     assertThat(options.getBaseExtensions()).containsOnlyKeys("ba");
-    assertThatThrownBy(() -> options.getBaseExtensions().put("bc", SenmlBaseExtensionMode.ADD))
+    assertThatThrownBy(() -> options.getBaseExtensions().put("bc", SenmlBaseExtensionMode.COMBINE))
         .isInstanceOf(UnsupportedOperationException.class);
   }
 
@@ -365,7 +366,7 @@ class SenmlResolveOptionsTest {
   void givenLabelNotAllowedForBaseExtension_whenAdding_thenThrows(String label) {
     SenmlResolveOptions.Builder builder = SenmlResolveOptions.builder();
 
-    assertThatThrownBy(() -> builder.baseExtension(label, SenmlBaseExtensionMode.ADD))
+    assertThatThrownBy(() -> builder.baseExtension(label, SenmlBaseExtensionMode.COMBINE))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("'" + label + "'");
   }
@@ -375,7 +376,7 @@ class SenmlResolveOptionsTest {
   void givenNullArguments_whenAddingBaseExtension_thenThrows() {
     SenmlResolveOptions.Builder builder = SenmlResolveOptions.builder();
 
-    assertThatThrownBy(() -> builder.baseExtension(null, SenmlBaseExtensionMode.ADD))
+    assertThatThrownBy(() -> builder.baseExtension(null, SenmlBaseExtensionMode.COMBINE))
         .isInstanceOf(NullPointerException.class);
     assertThatThrownBy(() -> builder.baseExtension("bfoo", null))
         .isInstanceOf(NullPointerException.class);
@@ -384,9 +385,9 @@ class SenmlResolveOptionsTest {
   @Test
   void givenDifferentBaseExtensions_whenComparing_thenOptionsDiffer() {
     SenmlResolveOptions a =
-        SenmlResolveOptions.builder().baseExtension("bfoo", SenmlBaseExtensionMode.ADD).build();
+        SenmlResolveOptions.builder().baseExtension("bfoo", SenmlBaseExtensionMode.COMBINE).build();
     SenmlResolveOptions sameA =
-        SenmlResolveOptions.builder().baseExtension("bfoo", SenmlBaseExtensionMode.ADD).build();
+        SenmlResolveOptions.builder().baseExtension("bfoo", SenmlBaseExtensionMode.COMBINE).build();
 
     assertThat(a).isEqualTo(sameA).hasSameHashCodeAs(sameA);
     assertThat(a)
@@ -395,6 +396,6 @@ class SenmlResolveOptionsTest {
                 .baseExtension("bfoo", SenmlBaseExtensionMode.DEFAULT)
                 .build());
     assertThat(a).isNotEqualTo(SenmlResolveOptions.defaults());
-    assertThat(a.toString()).contains("baseExtensions={bfoo=ADD}");
+    assertThat(a.toString()).contains("baseExtensions={bfoo=COMBINE}");
   }
 }

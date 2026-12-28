@@ -74,14 +74,14 @@ class SenmlBaseExtensionModeTest {
   }
 
   @Test
-  void givenPrependMode_whenResolving_thenPutsBaseBeforeOwnString() {
+  void givenCombineModeAndStrings_whenResolving_thenPutsBaseBeforeOwn() {
     SenmlPack pack =
         SenmlPack.of(
             record("a", SenmlExtension.of("bpath", "/home")),
             record("b", SenmlExtension.of("path", "/kitchen")),
             record("c"));
 
-    SenmlPack resolved = pack.resolve(options("bpath", SenmlBaseExtensionMode.PREPEND));
+    SenmlPack resolved = pack.resolve(options("bpath", SenmlBaseExtensionMode.COMBINE));
 
     assertThat(resolved.getRecords())
         .extracting(r -> r.getExtensions().get("path"))
@@ -92,7 +92,7 @@ class SenmlBaseExtensionModeTest {
   }
 
   @Test
-  void givenAddMode_whenResolving_thenAddsBaseToOwnNumberInDecimal() {
+  void givenCombineModeAndNumbers_whenResolving_thenAddsBaseToOwnInDecimal() {
     SenmlPack pack =
         SenmlPack.of(
             record("a", SenmlExtension.of("bscale", 0.1)),
@@ -100,7 +100,7 @@ class SenmlBaseExtensionModeTest {
             record("c", SenmlExtension.of("bscale", 10), SenmlExtension.of("scale", 5)),
             record("d"));
 
-    SenmlPack resolved = pack.resolve(options("bscale", SenmlBaseExtensionMode.ADD));
+    SenmlPack resolved = pack.resolve(options("bscale", SenmlBaseExtensionMode.COMBINE));
 
     assertThat(resolved.getRecords())
         .extracting(r -> r.getExtensions().get("scale"))
@@ -135,7 +135,7 @@ class SenmlBaseExtensionModeTest {
         SenmlResolveOptions.builder()
             .now(Instant.EPOCH)
             .baseExtension("bloc", SenmlBaseExtensionMode.DEFAULT)
-            .baseExtension("bscale", SenmlBaseExtensionMode.ADD)
+            .baseExtension("bscale", SenmlBaseExtensionMode.COMBINE)
             .build();
 
     SenmlExtensions resolved = pack.resolve(options).getFirst().getExtensions();
@@ -148,10 +148,10 @@ class SenmlBaseExtensionModeTest {
   }
 
   @Test
-  void givenPrependModeAndNumericBase_whenResolving_thenReportsItsRecord() {
-    SenmlPack pack = SenmlPack.of(record("a"), record("b", SenmlExtension.of("bpath", 1)));
+  void givenCombineModeAndBooleanBase_whenResolving_thenReportsItsRecord() {
+    SenmlPack pack = SenmlPack.of(record("a"), record("b", SenmlExtension.of("bpath", true)));
 
-    assertThat(violations(pack, options("bpath", SenmlBaseExtensionMode.PREPEND)))
+    assertThat(violations(pack, options("bpath", SenmlBaseExtensionMode.COMBINE)))
         .containsExactly(
             SenmlViolation.from(
                 1,
@@ -160,13 +160,13 @@ class SenmlBaseExtensionModeTest {
   }
 
   @Test
-  void givenPrependModeAndNumericOwn_whenResolving_thenReportsOwnExtension() {
+  void givenCombineModeAndDifferentTypes_whenResolving_thenReportsOwnExtension() {
     SenmlPack pack =
         SenmlPack.of(
             record("a", SenmlExtension.of("bpath", "/x")),
             record("b", SenmlExtension.of("path", 1)));
 
-    assertThat(violations(pack, options("bpath", SenmlBaseExtensionMode.PREPEND)))
+    assertThat(violations(pack, options("bpath", SenmlBaseExtensionMode.COMBINE)))
         .containsExactly(
             SenmlViolation.from(
                 1,
@@ -175,26 +175,18 @@ class SenmlBaseExtensionModeTest {
   }
 
   @Test
-  void givenAddModeAndStringBase_whenResolving_thenReportsIt() {
-    SenmlPack pack = SenmlPack.of(record("a", SenmlExtension.of("bscale", "x")));
-
-    assertThat(violations(pack, options("bscale", SenmlBaseExtensionMode.ADD)))
-        .extracting(SenmlViolation::getCode)
-        .containsExactly(SenmlResolution.INVALID_BASE_EXTENSION_TYPE);
-  }
-
-  @Test
-  void givenAddModeAndStringOwn_whenResolving_thenReportsIt() {
+  void givenCombineModeAndBooleanOwn_whenResolving_thenReportsOwnExtension() {
     SenmlPack pack =
-        SenmlPack.of(record("a", SenmlExtension.of("bscale", 1), SenmlExtension.of("scale", "x")));
+        SenmlPack.of(
+            record("a", SenmlExtension.of("bscale", 1), SenmlExtension.of("scale", false)));
 
-    assertThat(violations(pack, options("bscale", SenmlBaseExtensionMode.ADD)))
+    assertThat(violations(pack, options("bscale", SenmlBaseExtensionMode.COMBINE)))
         .extracting(SenmlViolation::getCode)
         .containsExactly(SenmlResolution.INVALID_BASE_EXTENSION_TYPE);
   }
 
   @Test
-  void givenAddModeOverflowing_whenResolving_thenReportsIt() {
+  void givenCombineModeOverflowing_whenResolving_thenReportsIt() {
     SenmlPack pack =
         SenmlPack.of(
             record(
@@ -202,7 +194,7 @@ class SenmlBaseExtensionModeTest {
                 SenmlExtension.of("bscale", Double.MAX_VALUE),
                 SenmlExtension.of("scale", Double.MAX_VALUE)));
 
-    assertThat(violations(pack, options("bscale", SenmlBaseExtensionMode.ADD)))
+    assertThat(violations(pack, options("bscale", SenmlBaseExtensionMode.COMBINE)))
         .containsExactly(
             SenmlViolation.from(
                 0,

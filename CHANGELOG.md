@@ -11,7 +11,7 @@ All notable changes to this project will be documented in this file. The format 
   string codes (`SenmlViolation.getCode`, `SenmlResolution`), configured with `SenmlResolveOptions`.
 - Add extension fields (`SenmlExtension`, `SenmlExtensions`, `SenmlRecord.getExtensions`). `resolve` reports mandatory
   extensions that are not declared with `SenmlResolveOptions.Builder.mandatoryExtension`, and applies base extensions
-  as set with `SenmlResolveOptions.Builder.baseExtension` and `SenmlBaseExtensionMode`: prepending, adding, a default, or
+  as set with `SenmlResolveOptions.Builder.baseExtension` and `SenmlBaseExtensionMode`: combining with the value of the record, a default, or
   `SenmlExtensionHandler`s created by `SenmlExtensionHandlerProvider`s (package `io.github.jsenml.spi`) found by
   `ServiceLoader`.
 - Support Java 8 - main sources are compiled with `--release 8`, the module descriptor is added as a multi-release JAR

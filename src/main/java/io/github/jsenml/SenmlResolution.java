@@ -383,13 +383,9 @@ public final class SenmlResolution {
   }
 
   private static boolean fits(SenmlBaseExtensionMode mode, SenmlExtension extension) {
-    if (mode == SenmlBaseExtensionMode.PREPEND) {
-      return extension.getStringValue() != null;
-    }
-    if (mode == SenmlBaseExtensionMode.ADD) {
-      return extension.getNumberValue() != null;
-    }
-    return true;
+    return mode != SenmlBaseExtensionMode.COMBINE
+        || extension.getStringValue() != null
+        || extension.getNumberValue() != null;
   }
 
   /** Returns the extension of the resolved record, made of the base one and the own one, if any. */
@@ -402,20 +398,18 @@ public final class SenmlResolution {
     if (mode == SenmlBaseExtensionMode.DEFAULT) {
       return own;
     }
-    if (!fits(mode, own)) {
+    String baseText = base.getStringValue();
+    String ownText = own.getStringValue();
+    if (baseText != null && ownText != null) {
+      return SenmlExtension.of(label, baseText + ownText);
+    }
+    Double baseNumber = base.getNumberValue();
+    Double ownNumber = own.getNumberValue();
+    if (baseNumber == null || ownNumber == null) {
       reportInvalidType(own);
       return own;
     }
-    if (mode == SenmlBaseExtensionMode.PREPEND) {
-      return SenmlExtension.of(
-          label,
-          Objects.requireNonNull(base.getStringValue())
-              + Objects.requireNonNull(own.getStringValue()));
-    }
-    double sum =
-        addDecimal(
-            Objects.requireNonNull(base.getNumberValue()),
-            Objects.requireNonNull(own.getNumberValue()));
+    double sum = addDecimal(baseNumber, ownNumber);
     if (!Double.isFinite(sum)) {
       violations.add(
           SenmlViolation.from(index, EXTENSION_NOT_FINITE, EXTENSION_NOT_FINITE_TEMPLATE + label));

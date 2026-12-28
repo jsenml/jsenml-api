@@ -14,8 +14,8 @@ model without them and the rule in several places.
 
 - Formats decode every extension into the record. `resolve` rejects a mandatory extension that is not declared with
   `SenmlResolveOptions.Builder.mandatoryExtension`, reporting `unknown_mandatory_extension` with the other violations.
-- The options set how a base extension is applied, per label, with `SenmlBaseExtensionMode`: `PREPEND` and `ADD` combine
-  its value with the one of the record like `bn` and `bv`, `DEFAULT` fills in a missing one like `bu`. They cover the
+- The options set how a base extension is applied, per label, with `SenmlBaseExtensionMode`: `COMBINE` joins
+  strings and adds numbers like `bn` and `bv` do, `DEFAULT` fills in a missing value like `bu`. They cover the
   usual cases without code.
 - The mode `PROVIDER` leaves the rest to `SenmlExtensionHandler`s. A `SenmlExtensionHandlerProvider`, found with
   `ServiceLoader`, creates a handler per resolving, which carries the base extensions along the records and returns
