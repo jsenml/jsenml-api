@@ -280,6 +280,9 @@ nullmarked {
     verify {
         strict()
     }
+    sourceSet("test") {
+        verifyOnly = false
+    }
 }
 
 idea {

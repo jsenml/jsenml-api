@@ -16,8 +16,8 @@ model without them and the rule in several places.
   `SenmlResolveOptions.Builder.mandatoryExtension`, reporting `unknown_mandatory_extension` with the other violations.
 - The options set how a base extension is applied, per label, with `SenmlResolveOptions.BaseExtensionMode`: `DEFAULT` fills in a
   missing value like `bu`, `COMBINE` joins strings and adds numbers like `bn` and `bv` do. They cover the usual
-  cases without code. `DEFAULT` is also the mode of a base extension that has none set, so an unknown one is taken as
-  it is.
+  cases without code. `DEFAULT` is also the mode of a base extension that has none set, unless the options set
+  another one for all of them with `defaultBaseExtensionMode`, so an unknown one is taken as it is.
 - The mode `PROVIDER` leaves the rest to `SenmlExtensionHandler`s. A `SenmlExtensionHandlerProvider`, found with
   `ServiceLoader`, creates a handler per base label and resolving. The handler gets the extension of the record and the
   base extension, each possibly `null`, and returns the resolved extension, as the built-in modes do. A provider is asked

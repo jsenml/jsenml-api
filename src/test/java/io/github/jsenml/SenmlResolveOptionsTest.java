@@ -194,7 +194,8 @@ class SenmlResolveOptionsTest {
         .hasToString(
             "SenmlResolveOptions[clock=FixedClock[2026-01-01T00:00:00Z,Z], namesRuleStrict=false,"
                 + " singleValueRuleStrict=false, missingValueRuleStrict=false,"
-                + " mandatoryExtensions=[], baseExtensions={}]");
+                + " mandatoryExtensions=[], baseExtensions={},"
+                + " defaultBaseExtensionMode=DEFAULT]");
     assertThat(options).isNotEqualTo("options");
   }
 
@@ -337,6 +338,31 @@ class SenmlResolveOptionsTest {
   }
 
   @Test
+  void givenDefaultBaseExtensionMode_whenBuilding_thenKeepsLastOne() {
+    SenmlResolveOptions options =
+        SenmlResolveOptions.builder()
+            .defaultBaseExtensionMode(BaseExtensionMode.COMBINE)
+            .defaultBaseExtensionMode(BaseExtensionMode.PROVIDER)
+            .build();
+
+    assertThat(options.getDefaultBaseExtensionMode()).isEqualTo(BaseExtensionMode.PROVIDER);
+    assertThat(SenmlResolveOptions.defaults().getDefaultBaseExtensionMode())
+        .isEqualTo(BaseExtensionMode.DEFAULT);
+  }
+
+  @Test
+  void givenDifferentDefaultBaseExtensionModes_whenComparing_thenOptionsDiffer() {
+    SenmlResolveOptions combine =
+        SenmlResolveOptions.builder().defaultBaseExtensionMode(BaseExtensionMode.COMBINE).build();
+    SenmlResolveOptions sameCombine =
+        SenmlResolveOptions.builder().defaultBaseExtensionMode(BaseExtensionMode.COMBINE).build();
+
+    assertThat(combine).isEqualTo(sameCombine).hasSameHashCodeAs(sameCombine);
+    assertThat(combine).isNotEqualTo(SenmlResolveOptions.defaults());
+    assertThat(combine.toString()).contains("defaultBaseExtensionMode=COMBINE");
+  }
+
+  @Test
   void givenBaseExtensionSetTwice_whenBuilding_thenLastModeWins() {
     SenmlResolveOptions options =
         SenmlResolveOptions.builder()
@@ -380,6 +406,8 @@ class SenmlResolveOptionsTest {
     assertThatThrownBy(() -> builder.baseExtension(null, BaseExtensionMode.COMBINE))
         .isInstanceOf(NullPointerException.class);
     assertThatThrownBy(() -> builder.baseExtension("bfoo", null))
+        .isInstanceOf(NullPointerException.class);
+    assertThatThrownBy(() -> builder.defaultBaseExtensionMode(null))
         .isInstanceOf(NullPointerException.class);
   }
 

@@ -113,6 +113,7 @@ class SerializationTest {
             .namesRuleStrict(true)
             .singleValueRuleStrict(true)
             .missingValueRuleStrict(true)
+            .defaultBaseExtensionMode(SenmlResolveOptions.BaseExtensionMode.COMBINE)
             .build();
 
     assertThat(roundTrip(options)).isEqualTo(options);
@@ -124,7 +125,7 @@ class SerializationTest {
                         .namesRuleStrict(true)
                         .singleValueRuleStrict(true)
                         .missingValueRuleStrict(true)
-                        .missingValueRuleStrict(true))
+                        .defaultBaseExtensionMode(SenmlResolveOptions.BaseExtensionMode.COMBINE))
                 .build())
         .isEqualTo(options);
   }

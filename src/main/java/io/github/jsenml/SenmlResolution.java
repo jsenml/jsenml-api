@@ -75,10 +75,9 @@ public final class SenmlResolution {
   public static final String UNKNOWN_MANDATORY_EXTENSION = "unknown_mandatory_extension";
 
   /**
-   * Code of a mandatory base extension that is understood, but that nothing could apply: it has no
-   * mode, see {@link SenmlResolveOptions#getBaseExtensions()}, or its mode is {@link
-   * BaseExtensionMode#PROVIDER} and no {@link io.github.jsenml.spi.SenmlExtensionHandlerProvider}
-   * supports it.
+   * Code of a mandatory base extension that is understood, but that nothing could apply: its mode,
+   * see {@link SenmlResolveOptions#getBaseExtensions()}, is {@link BaseExtensionMode#PROVIDER} and
+   * no {@link io.github.jsenml.spi.SenmlExtensionHandlerProvider} supports it.
    */
   public static final String UNSUPPORTED_MANDATORY_EXTENSION = "unsupported_mandatory_extension";
 
@@ -366,8 +365,7 @@ public final class SenmlResolution {
   private void rememberBaseExtensions(SenmlExtensions base, Set<String> unhandled) {
     for (SenmlExtension extension : base) {
       BaseExtensionMode mode = modeOf(extension.getLabel());
-      if (mode == BaseExtensionMode.PROVIDER
-          || !SenmlExtension.isValidRegularLabel(extension.getLabel().substring(1))) {
+      if (mode == BaseExtensionMode.PROVIDER || !isApplicable(extension.getLabel())) {
         continue;
       }
       unhandled.remove(extension.getLabel());
@@ -380,7 +378,14 @@ public final class SenmlResolution {
   }
 
   private BaseExtensionMode modeOf(String baseLabel) {
-    return options.getBaseExtensions().getOrDefault(baseLabel, BaseExtensionMode.DEFAULT);
+    return options
+        .getBaseExtensions()
+        .getOrDefault(baseLabel, options.getDefaultBaseExtensionMode());
+  }
+
+  /** Returns whether the label without the {@code b} can be the label of a regular extension. */
+  private static boolean isApplicable(String baseLabel) {
+    return SenmlExtension.isValidRegularLabel(baseLabel.substring(1));
   }
 
   private static boolean fits(BaseExtensionMode mode, SenmlExtension extension) {
@@ -434,7 +439,8 @@ public final class SenmlResolution {
       Set<String> unhandled) {
     for (SenmlExtension extension : base) {
       String label = extension.getLabel();
-      if (options.getBaseExtensions().get(label) == BaseExtensionMode.PROVIDER
+      if (modeOf(label) == BaseExtensionMode.PROVIDER
+          && isApplicable(label)
           && !handlers.containsKey(label)) {
         SenmlExtensionHandler handler = createHandler(label);
         if (handler != null) {

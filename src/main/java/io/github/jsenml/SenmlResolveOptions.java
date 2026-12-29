@@ -64,6 +64,7 @@ public final class SenmlResolveOptions implements Serializable {
   private final boolean missingValueRuleStrict;
   private final Set<String> mandatoryExtensions;
   private final Map<String, BaseExtensionMode> baseExtensionModes;
+  private final BaseExtensionMode defaultBaseExtensionMode;
 
   private SenmlResolveOptions(Builder builder) {
     this.clock = builder.clock != null ? builder.clock : Clock.systemUTC();
@@ -72,6 +73,7 @@ public final class SenmlResolveOptions implements Serializable {
     this.missingValueRuleStrict = builder.missingValueRuleStrict;
     this.mandatoryExtensions = unmodifiableSet(new LinkedHashSet<>(builder.mandatoryExtensions));
     this.baseExtensionModes = unmodifiableMap(new LinkedHashMap<>(builder.baseExtensionModes));
+    this.defaultBaseExtensionMode = builder.defaultBaseExtensionMode;
   }
 
   /**
@@ -151,12 +153,22 @@ public final class SenmlResolveOptions implements Serializable {
 
   /**
    * Returns how base extensions are applied, by their labels. A base extension with another label
-   * is applied with {@link BaseExtensionMode#DEFAULT}.
+   * is applied with {@link #getDefaultBaseExtensionMode()}.
    *
    * @return unmodifiable map of labels starting with {@code b}, empty by default
    */
   public Map<String, BaseExtensionMode> getBaseExtensions() {
     return baseExtensionModes;
+  }
+
+  /**
+   * Returns how base extensions are applied that have no mode of their own, see {@link
+   * #getBaseExtensions()}.
+   *
+   * @return the mode, {@link BaseExtensionMode#DEFAULT} by default
+   */
+  public BaseExtensionMode getDefaultBaseExtensionMode() {
+    return defaultBaseExtensionMode;
   }
 
   /**
@@ -188,7 +200,8 @@ public final class SenmlResolveOptions implements Serializable {
         && singleValueRuleStrict == other.singleValueRuleStrict
         && missingValueRuleStrict == other.missingValueRuleStrict
         && mandatoryExtensions.equals(other.mandatoryExtensions)
-        && baseExtensionModes.equals(other.baseExtensionModes);
+        && baseExtensionModes.equals(other.baseExtensionModes)
+        && defaultBaseExtensionMode == other.defaultBaseExtensionMode;
   }
 
   /**
@@ -203,7 +216,8 @@ public final class SenmlResolveOptions implements Serializable {
     result = 31 * result + Boolean.hashCode(singleValueRuleStrict);
     result = 31 * result + Boolean.hashCode(missingValueRuleStrict);
     result = 31 * result + mandatoryExtensions.hashCode();
-    return 31 * result + baseExtensionModes.hashCode();
+    result = 31 * result + baseExtensionModes.hashCode();
+    return 31 * result + defaultBaseExtensionMode.hashCode();
   }
 
   /**
@@ -225,6 +239,8 @@ public final class SenmlResolveOptions implements Serializable {
         + mandatoryExtensions
         + ", baseExtensions="
         + baseExtensionModes
+        + ", defaultBaseExtensionMode="
+        + defaultBaseExtensionMode
         + "]";
   }
 
@@ -239,6 +255,7 @@ public final class SenmlResolveOptions implements Serializable {
     private boolean missingValueRuleStrict;
     private final Set<String> mandatoryExtensions = new LinkedHashSet<>();
     private final Map<String, BaseExtensionMode> baseExtensionModes = new LinkedHashMap<>();
+    private BaseExtensionMode defaultBaseExtensionMode = BaseExtensionMode.DEFAULT;
 
     private Builder() {}
 
@@ -369,6 +386,20 @@ public final class SenmlResolveOptions implements Serializable {
                 + "'");
       }
       this.baseExtensionModes.put(label, mode);
+      return this;
+    }
+
+    /**
+     * Sets how base extensions are applied that have no mode set with {@link #baseExtension}, see
+     * {@link SenmlResolveOptions#getDefaultBaseExtensionMode()}. If not set, it is {@link
+     * BaseExtensionMode#DEFAULT}.
+     *
+     * @param mode how base extensions apply to the records
+     * @return this builder
+     */
+    public Builder defaultBaseExtensionMode(BaseExtensionMode mode) {
+      Objects.requireNonNull(mode, "'mode' must not be null");
+      this.defaultBaseExtensionMode = mode;
       return this;
     }
 

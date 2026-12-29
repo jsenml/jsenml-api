@@ -63,7 +63,8 @@ SenmlPack resolved =
             .singleValueRuleStrict(true)      // default: any number of value fields is accepted
             .missingValueRuleStrict(true)     // default: a record may have neither a value nor a sum
             .mandatoryExtension("x_")         // default: no mandatory extension is understood
-            .baseExtension("bscale", BaseExtensionMode.COMBINE) // default: DEFAULT, base extension fills in a missing one
+            .baseExtension("bscale", BaseExtensionMode.COMBINE) // default: the mode below
+            .defaultBaseExtensionMode(BaseExtensionMode.DEFAULT) // default: base extension fills in a missing one
             .build());
 ```
 
@@ -145,7 +146,7 @@ but the library cannot know how, so it applies only those whose label is set in 
 
 | Mode       | Resolved extension                                                                       | Values        |
 |------------|------------------------------------------------------------------------------------------|---------------|
-| `DEFAULT`  | base value, if the record has no extension of its own, like `bu`; the mode of a base extension that has none set | any           |
+| `DEFAULT`  | base value, if the record has no extension of its own, like `bu`; the default mode of a base extension that has none set | any           |
 | `COMBINE`  | base value combined with the one of the record, like `bn` and `bv`; alone if none       | see below     |
 | `PROVIDER` | what a `SenmlExtensionHandler` of a provider returns, see below                          | any           |
 
@@ -157,8 +158,9 @@ but the library cannot know how, so it applies only those whose label is set in 
 `baseExtension("bscale", COMBINE)` the records resolve to `scale` 10, 15 and 10. Other types, and a base value and a
 record value of different types, are reported as `invalid_base_extension_type`, and a sum that overflows as
 `extension_not_finite`. Resolved records
-have no base extensions. A base extension without a mode is applied with `DEFAULT`, so an unknown one is taken as it
-is. Only a label that cannot be a regular one is dropped, e.g. `bbar`, as `bar` would be a base label itself. A mandatory
+have no base extensions. A base extension without a mode of its own is applied with the default mode, which is
+`DEFAULT` unless `defaultBaseExtensionMode` sets another, so an unknown one is taken as it is. With `PROVIDER` as the
+default, every base extension is left to the providers. Only a label that cannot be a regular one is dropped, e.g. `bbar`, as `bar` would be a base label itself. A mandatory
 base extension has to be understood too: `bloc_` needs `mandatoryExtension("loc_")`, which also covers `loc_`.
 
 The mode `PROVIDER` leaves the resolving to a `SenmlExtensionHandler`, which a `SenmlExtensionHandlerProvider` (package

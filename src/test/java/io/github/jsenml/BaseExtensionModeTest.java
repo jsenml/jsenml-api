@@ -127,6 +127,39 @@ class BaseExtensionModeTest {
   }
 
   @Test
+  void givenDefaultModeSet_whenResolvingBaseExtensionWithoutMode_thenUsesIt() {
+    SenmlPack pack = SenmlPack.of(record("a", SenmlExtension.of("bscale", 2)), record("b"));
+    SenmlResolveOptions options =
+        SenmlResolveOptions.builder()
+            .now(Instant.EPOCH)
+            .defaultBaseExtensionMode(BaseExtensionMode.COMBINE)
+            .build();
+
+    SenmlPack resolved = pack.resolve(options);
+
+    assertThat(resolved.get(1).getExtensions()).containsExactly(SenmlExtension.of("scale", 2));
+  }
+
+  @Test
+  void givenDefaultModeSet_whenResolvingBaseExtensionWithOwnMode_thenOwnModeWins() {
+    SenmlPack pack =
+        SenmlPack.of(
+            record("a", SenmlExtension.of("bscale", 2), SenmlExtension.of("bloc", "x")),
+            record("b", SenmlExtension.of("scale", 3), SenmlExtension.of("loc", "y")));
+    SenmlResolveOptions options =
+        SenmlResolveOptions.builder()
+            .now(Instant.EPOCH)
+            .defaultBaseExtensionMode(BaseExtensionMode.COMBINE)
+            .baseExtension("bloc", BaseExtensionMode.DEFAULT)
+            .build();
+
+    SenmlExtensions extensions = pack.resolve(options).get(1).getExtensions();
+
+    assertThat(extensions.get("scale")).isEqualTo(SenmlExtension.of("scale", 5));
+    assertThat(extensions.get("loc")).isEqualTo(SenmlExtension.of("loc", "y"));
+  }
+
+  @Test
   void givenBaseExtensionWithoutMode_whenResolving_thenKeepsValueOfAnyType() {
     SenmlPack pack = SenmlPack.of(record("a", SenmlExtension.of("bflag", true)), record("b"));
 

@@ -252,6 +252,49 @@ class SenmlExtensionHandlerProviderTest {
   }
 
   @Test
+  void givenProviderAsDefaultMode_whenResolvingBaseExtensionWithoutMode_thenAsksProvider() {
+    SenmlPack pack = SenmlPack.of(record("a", SenmlExtension.of("btag", "x")), record("b"));
+    SenmlResolveOptions options =
+        SenmlResolveOptions.builder()
+            .now(Instant.EPOCH)
+            .defaultBaseExtensionMode(BaseExtensionMode.PROVIDER)
+            .build();
+
+    SenmlPack resolved = pack.resolve(options);
+
+    assertThat(resolved.get(1).getExtensions()).containsExactly(SenmlExtension.of("tag", "x"));
+  }
+
+  @Test
+  void givenProviderAsDefaultMode_whenNoProviderSupportsLabel_thenDropsIt() {
+    SenmlPack pack = SenmlPack.of(record("a", SenmlExtension.of("bother", 1)), record("b"));
+    SenmlResolveOptions options =
+        SenmlResolveOptions.builder()
+            .now(Instant.EPOCH)
+            .defaultBaseExtensionMode(BaseExtensionMode.PROVIDER)
+            .build();
+
+    SenmlPack resolved = pack.resolve(options);
+
+    assertThat(resolved.get(0).getExtensions()).isEmpty();
+    assertThat(resolved.get(1).getExtensions()).isEmpty();
+  }
+
+  @Test
+  void givenProviderAsDefaultMode_whenBaseExtensionCannotBeRegular_thenDoesNotAskProvider() {
+    SenmlPack pack =
+        SenmlPack.of(record("a", SenmlExtension.of("btag", "x"), SenmlExtension.of("bbar", 1)));
+    SenmlResolveOptions options =
+        SenmlResolveOptions.builder()
+            .now(Instant.EPOCH)
+            .defaultBaseExtensionMode(BaseExtensionMode.PROVIDER)
+            .build();
+
+    assertThat(pack.resolve(options).getFirst().getExtensions())
+        .containsExactly(SenmlExtension.of("tag", "x"));
+  }
+
+  @Test
   void givenProviderModeNoProviderSupports_whenResolving_thenDropsIt() {
     SenmlPack pack = SenmlPack.of(record("a", SenmlExtension.of("bnone", 1)), record("b"));
 
