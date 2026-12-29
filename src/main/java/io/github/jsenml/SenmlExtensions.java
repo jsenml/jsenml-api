@@ -16,6 +16,8 @@
 
 package io.github.jsenml;
 
+import static java.util.Collections.unmodifiableMap;
+
 import java.io.Serializable;
 import java.util.Collections;
 import java.util.Iterator;
@@ -278,7 +280,7 @@ public final class SenmlExtensions implements Iterable<SenmlExtension>, Serializ
       if (extensions.isEmpty()) {
         return EMPTY;
       }
-      return new SenmlExtensions(Collections.unmodifiableMap(new LinkedHashMap<>(extensions)));
+      return new SenmlExtensions(unmodifiableMap(new LinkedHashMap<>(extensions)));
     }
 
     /**

@@ -16,11 +16,13 @@
 
 package io.github.jsenml;
 
+import static java.util.Collections.unmodifiableMap;
+import static java.util.Collections.unmodifiableSet;
+
 import java.io.Serializable;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
-import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
@@ -68,10 +70,8 @@ public final class SenmlResolveOptions implements Serializable {
     this.namesRuleStrict = builder.namesRuleStrict;
     this.singleValueRuleStrict = builder.singleValueRuleStrict;
     this.missingValueRuleStrict = builder.missingValueRuleStrict;
-    this.mandatoryExtensions =
-        Collections.unmodifiableSet(new LinkedHashSet<>(builder.mandatoryExtensions));
-    this.baseExtensionModes =
-        Collections.unmodifiableMap(new LinkedHashMap<>(builder.baseExtensionModes));
+    this.mandatoryExtensions = unmodifiableSet(new LinkedHashSet<>(builder.mandatoryExtensions));
+    this.baseExtensionModes = unmodifiableMap(new LinkedHashMap<>(builder.baseExtensionModes));
   }
 
   /**

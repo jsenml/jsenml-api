@@ -16,9 +16,10 @@
 
 package io.github.jsenml;
 
+import static java.util.Collections.unmodifiableSet;
+
 import java.io.Serializable;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.Objects;
 import java.util.Set;
@@ -38,7 +39,7 @@ public final class SenmlExtension implements Serializable {
   private static final long serialVersionUID = 1L;
 
   private static final Set<String> RESERVED_LABELS =
-      Collections.unmodifiableSet(
+      unmodifiableSet(
           new HashSet<>(
               Arrays.asList(
                   SenmlTextFormat.BASE_NAME,
