@@ -61,7 +61,7 @@ public final class SenmlResolveOptions implements Serializable {
   private final boolean singleValueRuleStrict;
   private final boolean missingValueRuleStrict;
   private final Set<String> mandatoryExtensions;
-  private final Map<String, BaseExtensionMode> baseExtensions;
+  private final Map<String, BaseExtensionMode> baseExtensionModes;
 
   private SenmlResolveOptions(Builder builder) {
     this.clock = builder.clock != null ? builder.clock : Clock.systemUTC();
@@ -70,7 +70,8 @@ public final class SenmlResolveOptions implements Serializable {
     this.missingValueRuleStrict = builder.missingValueRuleStrict;
     this.mandatoryExtensions =
         Collections.unmodifiableSet(new LinkedHashSet<>(builder.mandatoryExtensions));
-    this.baseExtensions = Collections.unmodifiableMap(new LinkedHashMap<>(builder.baseExtensions));
+    this.baseExtensionModes =
+        Collections.unmodifiableMap(new LinkedHashMap<>(builder.baseExtensionModes));
   }
 
   /**
@@ -155,7 +156,7 @@ public final class SenmlResolveOptions implements Serializable {
    * @return unmodifiable map of labels starting with {@code b}, empty by default
    */
   public Map<String, BaseExtensionMode> getBaseExtensions() {
-    return baseExtensions;
+    return baseExtensionModes;
   }
 
   /**
@@ -187,7 +188,7 @@ public final class SenmlResolveOptions implements Serializable {
         && singleValueRuleStrict == other.singleValueRuleStrict
         && missingValueRuleStrict == other.missingValueRuleStrict
         && mandatoryExtensions.equals(other.mandatoryExtensions)
-        && baseExtensions.equals(other.baseExtensions);
+        && baseExtensionModes.equals(other.baseExtensionModes);
   }
 
   /**
@@ -202,7 +203,7 @@ public final class SenmlResolveOptions implements Serializable {
     result = 31 * result + Boolean.hashCode(singleValueRuleStrict);
     result = 31 * result + Boolean.hashCode(missingValueRuleStrict);
     result = 31 * result + mandatoryExtensions.hashCode();
-    return 31 * result + baseExtensions.hashCode();
+    return 31 * result + baseExtensionModes.hashCode();
   }
 
   /**
@@ -223,7 +224,7 @@ public final class SenmlResolveOptions implements Serializable {
         + ", mandatoryExtensions="
         + mandatoryExtensions
         + ", baseExtensions="
-        + baseExtensions
+        + baseExtensionModes
         + "]";
   }
 
@@ -237,7 +238,7 @@ public final class SenmlResolveOptions implements Serializable {
     private boolean singleValueRuleStrict;
     private boolean missingValueRuleStrict;
     private final Set<String> mandatoryExtensions = new LinkedHashSet<>();
-    private final Map<String, BaseExtensionMode> baseExtensions = new LinkedHashMap<>();
+    private final Map<String, BaseExtensionMode> baseExtensionModes = new LinkedHashMap<>();
 
     private Builder() {}
 
@@ -367,7 +368,7 @@ public final class SenmlResolveOptions implements Serializable {
                 + label
                 + "'");
       }
-      this.baseExtensions.put(label, mode);
+      this.baseExtensionModes.put(label, mode);
       return this;
     }
 
