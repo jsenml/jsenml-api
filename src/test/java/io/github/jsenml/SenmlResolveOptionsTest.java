@@ -362,7 +362,8 @@ class SenmlResolveOptionsTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"foo", "Bfoo", "b", "b ", "b/x", "_x", "bbar", "bn", "bver", "bvs", "bt"})
+  @ValueSource(
+      strings = {"foo", "Bfoo", "b", "b ", "b/x", "_x", "b_x", "bbar", "bn", "bver", "bvs", "bt"})
   void givenLabelNotAllowedForBaseExtension_whenAdding_thenThrows(String label) {
     SenmlResolveOptions.Builder builder = SenmlResolveOptions.builder();
 

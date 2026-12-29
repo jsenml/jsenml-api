@@ -82,16 +82,6 @@ class SenmlExtensionHandlerProviderTest {
   }
 
   @Test
-  void givenBaseExtensionNoHandlerSupports_whenResolving_thenDropsIt() {
-    SenmlPack pack = SenmlPack.of(record("a", SenmlExtension.of("bother", "x")), record("b"));
-
-    SenmlPack resolved = pack.resolve(WITH_PROVIDERS);
-
-    assertThat(resolved.get(0).getExtensions()).isEmpty();
-    assertThat(resolved.get(1).getExtensions()).isEmpty();
-  }
-
-  @Test
   void givenRegularExtensionWithLabelOfHandlerOutput_whenResolving_thenHandlerOutputWins() {
     SenmlPack pack =
         SenmlPack.of(
@@ -161,9 +151,20 @@ class SenmlExtensionHandlerProviderTest {
   }
 
   @Test
-  void givenUnderstoodMandatoryBaseExtensionWithoutMode_whenResolving_thenReportsIt() {
+  void givenUnderstoodMandatoryBaseExtensionWithoutMode_whenResolving_thenAppliesIt() {
     SenmlPack pack = SenmlPack.of(record("a", SenmlExtension.of("bfoo_", 1)), record("b"));
     SenmlResolveOptions options = withProviders().mandatoryExtension("foo_").build();
+
+    SenmlPack resolved = pack.resolve(options);
+
+    assertThat(resolved.get(0).getExtensions()).containsExactly(SenmlExtension.of("foo_", 1));
+    assertThat(resolved.get(1).getExtensions()).containsExactly(SenmlExtension.of("foo_", 1));
+  }
+
+  @Test
+  void givenUnderstoodMandatoryBaseExtensionNoProviderSupports_whenResolving_thenReportsIt() {
+    SenmlPack pack = SenmlPack.of(record("a", SenmlExtension.of("bnone_", 1)), record("b"));
+    SenmlResolveOptions options = withProviders().mandatoryExtension("none_").build();
 
     assertThatThrownBy(() -> pack.resolve(options))
         .isInstanceOfSatisfying(
@@ -174,7 +175,7 @@ class SenmlExtensionHandlerProviderTest {
                         SenmlViolation.from(
                             0,
                             SenmlResolution.UNSUPPORTED_MANDATORY_EXTENSION,
-                            SenmlResolution.UNSUPPORTED_MANDATORY_EXTENSION_TEMPLATE + "bfoo_")));
+                            SenmlResolution.UNSUPPORTED_MANDATORY_EXTENSION_TEMPLATE + "bnone_")));
   }
 
   @Test
@@ -200,17 +201,18 @@ class SenmlExtensionHandlerProviderTest {
   }
 
   @Test
-  void givenNonMandatoryBaseExtensionWithoutMode_whenResolving_thenDropsIt() {
+  void givenNonMandatoryBaseExtensionWithoutMode_whenResolving_thenAppliesIt() {
     SenmlPack pack = SenmlPack.of(record("a", SenmlExtension.of("bfoo", 1)));
 
-    assertThat(pack.resolve(AT_EPOCH).getFirst().getExtensions()).isEmpty();
+    assertThat(pack.resolve(AT_EPOCH).getFirst().getExtensions())
+        .containsExactly(SenmlExtension.of("foo", 1));
   }
 
   @Test
   void givenUnsupportedMandatoryBaseExtensionInLaterRecord_whenResolving_thenReportsItsIndex() {
     SenmlPack pack =
-        SenmlPack.of(record("a"), record("b"), record("c", SenmlExtension.of("bfoo_", 1)));
-    SenmlResolveOptions options = withProviders().mandatoryExtension("foo_").build();
+        SenmlPack.of(record("a"), record("b"), record("c", SenmlExtension.of("bnone_", 1)));
+    SenmlResolveOptions options = withProviders().mandatoryExtension("none_").build();
 
     assertThatThrownBy(() -> pack.resolve(options))
         .isInstanceOfSatisfying(
@@ -228,7 +230,7 @@ class SenmlExtensionHandlerProviderTest {
 
     SenmlPack resolved = pack.resolve(AT_EPOCH);
 
-    assertThat(resolved.get(1).getExtensions()).isEmpty();
+    assertThat(resolved.get(1).getExtensions()).containsExactly(SenmlExtension.of("tag", "x"));
     assertThat(TagExtensionHandlerProvider.INSTANCES.get()).isEqualTo(before);
   }
 

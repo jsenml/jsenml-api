@@ -150,7 +150,7 @@ public final class SenmlResolveOptions implements Serializable {
 
   /**
    * Returns how base extensions are applied, by their labels. A base extension with another label
-   * is dropped when resolving, as the library cannot know how to apply it.
+   * is applied with {@link SenmlBaseExtensionMode#DEFAULT}.
    *
    * @return unmodifiable map of labels starting with {@code b}, empty by default
    */
@@ -360,10 +360,10 @@ public final class SenmlResolveOptions implements Serializable {
       String target = label.substring(1);
       if (SenmlExtension.isReservedLabel(label)
           || SenmlExtension.isReservedLabel(target)
-          || target.charAt(0) == 'b') {
+          || !SenmlExtension.isValidRegularLabel(target)) {
         throw new IllegalArgumentException(
             "SenML base extension label must not be defined by RFC 8428 and what follows 'b' must"
-                + " not be, nor start with 'b', got '"
+                + " not be, and must be a valid label not starting with 'b', got '"
                 + label
                 + "'");
       }

@@ -364,8 +364,9 @@ public final class SenmlResolution {
 
   private void rememberBaseExtensions(SenmlExtensions base, Set<String> unhandled) {
     for (SenmlExtension extension : base) {
-      SenmlBaseExtensionMode mode = options.getBaseExtensions().get(extension.getLabel());
-      if (mode == null || mode == SenmlBaseExtensionMode.PROVIDER) {
+      SenmlBaseExtensionMode mode = modeOf(extension.getLabel());
+      if (mode == SenmlBaseExtensionMode.PROVIDER
+          || !SenmlExtension.isValidRegularLabel(extension.getLabel().substring(1))) {
         continue;
       }
       unhandled.remove(extension.getLabel());
@@ -378,7 +379,7 @@ public final class SenmlResolution {
   }
 
   private SenmlBaseExtensionMode modeOf(String baseLabel) {
-    return Objects.requireNonNull(options.getBaseExtensions().get(baseLabel));
+    return options.getBaseExtensions().getOrDefault(baseLabel, SenmlBaseExtensionMode.DEFAULT);
   }
 
   private static boolean fits(SenmlBaseExtensionMode mode, SenmlExtension extension) {

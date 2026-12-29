@@ -63,7 +63,7 @@ SenmlPack resolved =
             .singleValueRuleStrict(true)      // default: any number of value fields is accepted
             .missingValueRuleStrict(true)     // default: a record may have neither a value nor a sum
             .mandatoryExtension("x_")         // default: no mandatory extension is understood
-            .baseExtension("bscale", SenmlBaseExtensionMode.COMBINE) // default: base extensions are dropped
+            .baseExtension("bscale", SenmlBaseExtensionMode.COMBINE) // default: DEFAULT, base extension fills in a missing one
             .build());
 ```
 
@@ -114,7 +114,7 @@ can be added without breaking callers; treat a code you do not know as an unspec
 | `MULTIPLE_VALUE_FIELDS`       | `multiple_value_fields`       | more than one value field (only with `singleValueRuleStrict(true)`)  |
 | `MISSING_VALUE`               | `missing_value`               | neither a value nor a sum (only with `missingValueRuleStrict(true)`) |
 | `UNKNOWN_MANDATORY_EXTENSION` | `unknown_mandatory_extension` | mandatory extension not declared in the options                      |
-| `UNSUPPORTED_MANDATORY_EXTENSION` | `unsupported_mandatory_extension` | understood mandatory base extension that nothing applies |
+| `UNSUPPORTED_MANDATORY_EXTENSION` | `unsupported_mandatory_extension` | understood mandatory base extension that no provider applies |
 | `INVALID_BASE_EXTENSION_TYPE` | `invalid_base_extension_type` | value of a base extension or of its extension does not fit the mode |
 | `EXTENSION_NOT_FINITE`        | `extension_not_finite`        | extension is not finite after adding its base extension              |
 | `VALUE_NOT_FINITE`            | `value_not_finite`            | resolved value is not finite                                         |
@@ -145,8 +145,8 @@ but the library cannot know how, so it applies only those whose label is set in 
 
 | Mode       | Resolved extension                                                                       | Values        |
 |------------|------------------------------------------------------------------------------------------|---------------|
+| `DEFAULT`  | base value, if the record has no extension of its own, like `bu`; the mode of a base extension that has none set | any           |
 | `COMBINE`  | base value combined with the one of the record, like `bn` and `bv`; alone if none       | see below     |
-| `DEFAULT`  | base value, if the record has no extension of its own, like `bu`                         | any           |
 | `PROVIDER` | what a `SenmlExtensionHandler` of a provider returns, see below                          | any           |
 
 ```json
@@ -157,10 +157,9 @@ but the library cannot know how, so it applies only those whose label is set in 
 `baseExtension("bscale", COMBINE)` the records resolve to `scale` 10, 15 and 10. Other types, and a base value and a
 record value of different types, are reported as `invalid_base_extension_type`, and a sum that overflows as
 `extension_not_finite`. Resolved records
-have no base extensions. A base extension without a mode is dropped, as the RFC lets a recipient ignore fields it does not
-know, unless it is mandatory and understood (`mandatoryExtension("foo_")` also covers `bfoo_`), which is reported as
-`unsupported_mandatory_extension`, since nothing applies it. The mode does not make a mandatory extension understood:
-`bloc_` still needs `mandatoryExtension("loc_")`.
+have no base extensions. A base extension without a mode is applied with `DEFAULT`, so an unknown one is taken as it
+is. Only a label that cannot be a regular one is dropped, e.g. `bbar`, as `bar` would be a base label itself. A mandatory
+base extension has to be understood too: `bloc_` needs `mandatoryExtension("loc_")`, which also covers `loc_`.
 
 The mode `PROVIDER` leaves the resolving to a `SenmlExtensionHandler`, which a `SenmlExtensionHandlerProvider` (package
 `io.github.jsenml.spi`) creates for every resolving. Providers are found with `ServiceLoader` (the context class loader,

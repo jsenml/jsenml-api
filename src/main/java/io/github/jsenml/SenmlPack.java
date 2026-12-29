@@ -408,10 +408,11 @@ public final class SenmlPack implements Iterable<SenmlRecord>, Serializable {
    *
    * <p>A record with a mandatory extension (RFC 8428, Section 4.4) that is not understood, see
    * {@link SenmlResolveOptions#getMandatoryExtensions()}, is reported, whether the extension is a
-   * base one or not. So is an understood mandatory base extension that nothing applies, see {@link
-   * SenmlResolution#UNSUPPORTED_MANDATORY_EXTENSION}. Other extensions are not validated. Base
-   * extensions are applied as set with {@link SenmlResolveOptions#getBaseExtensions()} and dropped
-   * from resolved records, also those that are not set.
+   * base one or not. So is an understood mandatory base extension that no provider applies, see
+   * {@link SenmlResolution#UNSUPPORTED_MANDATORY_EXTENSION}. Other extensions are not validated.
+   * Base extensions are applied as set with {@link SenmlResolveOptions#getBaseExtensions()}, those
+   * that are not set as {@link SenmlBaseExtensionMode#DEFAULT}, and they do not stay on resolved
+   * records.
    *
    * @param options instant for relative times and validation
    * @return pack in resolved form

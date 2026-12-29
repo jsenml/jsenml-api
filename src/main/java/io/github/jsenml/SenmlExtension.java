@@ -264,6 +264,11 @@ public final class SenmlExtension implements Serializable {
     return true;
   }
 
+  /** Returns whether the label is valid and is not a base label, so it can be a regular one. */
+  static boolean isValidRegularLabel(String label) {
+    return isValidLabel(label) && label.charAt(0) != 'b';
+  }
+
   /** Returns whether the label is defined by RFC 8428, so it is not an extension. */
   static boolean isReservedLabel(String label) {
     return RESERVED_LABELS.contains(label);

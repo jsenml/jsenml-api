@@ -112,10 +112,37 @@ class SenmlBaseExtensionModeTest {
   }
 
   @Test
-  void givenBaseExtensionWithoutMode_whenResolving_thenDropsIt() {
-    SenmlPack pack = SenmlPack.of(record("a", SenmlExtension.of("bloc", "x")), record("b"));
+  void givenBaseExtensionWithoutMode_whenResolving_thenAppliesItAsDefault() {
+    SenmlPack pack =
+        SenmlPack.of(
+            record("a", SenmlExtension.of("bloc", "x")),
+            record("b", SenmlExtension.of("loc", "own")),
+            record("c"));
 
-    SenmlPack resolved = pack.resolve(options("bother", SenmlBaseExtensionMode.DEFAULT));
+    SenmlPack resolved = pack.resolve(options("bother", SenmlBaseExtensionMode.COMBINE));
+
+    assertThat(resolved.get(0).getExtensions()).containsExactly(SenmlExtension.of("loc", "x"));
+    assertThat(resolved.get(1).getExtensions()).containsExactly(SenmlExtension.of("loc", "own"));
+    assertThat(resolved.get(2).getExtensions()).containsExactly(SenmlExtension.of("loc", "x"));
+  }
+
+  @Test
+  void givenBaseExtensionWithoutMode_whenResolving_thenKeepsValueOfAnyType() {
+    SenmlPack pack = SenmlPack.of(record("a", SenmlExtension.of("bflag", true)), record("b"));
+
+    SenmlPack resolved = pack.resolve(options("bother", SenmlBaseExtensionMode.COMBINE));
+
+    assertThat(resolved.get(1).getExtensions()).containsExactly(SenmlExtension.of("flag", true));
+  }
+
+  @Test
+  void givenBaseExtensionNotApplicableToAnyLabel_whenResolving_thenDropsIt() {
+    SenmlPack pack =
+        SenmlPack.of(
+            record("a", SenmlExtension.of("bbar", "x"), SenmlExtension.of("b_x", "y")),
+            record("b"));
+
+    SenmlPack resolved = pack.resolve(options("bother", SenmlBaseExtensionMode.COMBINE));
 
     assertThat(resolved.get(0).getExtensions()).isEmpty();
     assertThat(resolved.get(1).getExtensions()).isEmpty();

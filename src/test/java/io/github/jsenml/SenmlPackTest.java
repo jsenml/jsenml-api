@@ -992,7 +992,7 @@ class SenmlPackTest {
   }
 
   @Test
-  void givenBaseExtension_whenResolving_thenDropsItFromResolvedRecords() {
+  void givenBaseExtension_whenResolving_thenAppliesItAndLeavesNoBaseExtension() {
     SenmlExtension regular = SenmlExtension.of("x", 1);
     SenmlPack pack =
         SenmlPack.of(
@@ -1007,7 +1007,7 @@ class SenmlPackTest {
     SenmlPack resolved = pack.resolve(Instant.EPOCH);
 
     assertThat(resolved.get(0).getExtensions()).containsExactly(regular);
-    assertThat(resolved.get(1).getExtensions()).isEmpty();
+    assertThat(resolved.get(1).getExtensions()).containsExactly(SenmlExtension.of("x", 1));
     assertThat(resolved.isResolved()).isTrue();
   }
 
@@ -1129,11 +1129,7 @@ class SenmlPackTest {
                 .extension(SenmlExtension.of("tag_", 2))
                 .build());
     SenmlResolveOptions options =
-        SenmlResolveOptions.builder()
-            .now(Instant.EPOCH)
-            .mandatoryExtension("tag_")
-            .baseExtension("btag_", SenmlBaseExtensionMode.DEFAULT)
-            .build();
+        SenmlResolveOptions.builder().now(Instant.EPOCH).mandatoryExtension("tag_").build();
 
     SenmlPack resolved = pack.resolve(options);
 

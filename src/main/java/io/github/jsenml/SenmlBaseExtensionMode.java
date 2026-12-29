@@ -27,18 +27,18 @@ package io.github.jsenml;
 public enum SenmlBaseExtensionMode {
 
   /**
+   * The base value is used by the records that have no extension of their own, like Base Unit does
+   * for Unit. Values can be of any type. It is the mode of a base extension that has none set.
+   */
+  DEFAULT,
+
+  /**
    * The base value is combined with the value of the record, like Base Name and Base Value are. Two
    * strings are joined, the base one first, and two numbers are added in decimal. A record without
    * the extension gets the base value alone. Values of other types, or of different ones, are
    * reported.
    */
   COMBINE,
-
-  /**
-   * The base value is used by the records that have no extension of their own, like Base Unit does
-   * for Unit. Values can be of any type.
-   */
-  DEFAULT,
 
   /**
    * The base extension is resolved by a {@link io.github.jsenml.spi.SenmlExtensionHandlerProvider}
