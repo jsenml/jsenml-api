@@ -16,6 +16,7 @@
 
 package io.github.jsenml;
 
+import io.github.jsenml.SenmlResolveOptions.BaseExtensionMode;
 import io.github.jsenml.spi.SenmlExtensionHandlerProvider;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -76,14 +77,14 @@ public final class SenmlResolution {
   /**
    * Code of a mandatory base extension that is understood, but that nothing could apply: it has no
    * mode, see {@link SenmlResolveOptions#getBaseExtensions()}, or its mode is {@link
-   * SenmlBaseExtensionMode#PROVIDER} and no {@link
-   * io.github.jsenml.spi.SenmlExtensionHandlerProvider} supports it.
+   * BaseExtensionMode#PROVIDER} and no {@link io.github.jsenml.spi.SenmlExtensionHandlerProvider}
+   * supports it.
    */
   public static final String UNSUPPORTED_MANDATORY_EXTENSION = "unsupported_mandatory_extension";
 
   /**
    * Code of a base extension whose value, or the value of the extension it applies to, is not of
-   * the type its {@linkplain SenmlBaseExtensionMode mode} needs.
+   * the type its {@linkplain BaseExtensionMode mode} needs.
    */
   public static final String INVALID_BASE_EXTENSION_TYPE = "invalid_base_extension_type";
 
@@ -364,8 +365,8 @@ public final class SenmlResolution {
 
   private void rememberBaseExtensions(SenmlExtensions base, Set<String> unhandled) {
     for (SenmlExtension extension : base) {
-      SenmlBaseExtensionMode mode = modeOf(extension.getLabel());
-      if (mode == SenmlBaseExtensionMode.PROVIDER
+      BaseExtensionMode mode = modeOf(extension.getLabel());
+      if (mode == BaseExtensionMode.PROVIDER
           || !SenmlExtension.isValidRegularLabel(extension.getLabel().substring(1))) {
         continue;
       }
@@ -378,24 +379,24 @@ public final class SenmlResolution {
     }
   }
 
-  private SenmlBaseExtensionMode modeOf(String baseLabel) {
-    return options.getBaseExtensions().getOrDefault(baseLabel, SenmlBaseExtensionMode.DEFAULT);
+  private BaseExtensionMode modeOf(String baseLabel) {
+    return options.getBaseExtensions().getOrDefault(baseLabel, BaseExtensionMode.DEFAULT);
   }
 
-  private static boolean fits(SenmlBaseExtensionMode mode, SenmlExtension extension) {
-    return mode != SenmlBaseExtensionMode.COMBINE
+  private static boolean fits(BaseExtensionMode mode, SenmlExtension extension) {
+    return mode != BaseExtensionMode.COMBINE
         || extension.getStringValue() != null
         || extension.getNumberValue() != null;
   }
 
   /** Returns the extension of the resolved record, made of the base one and the own one, if any. */
   private SenmlExtension apply(
-      SenmlBaseExtensionMode mode, SenmlExtension base, @Nullable SenmlExtension own) {
+      BaseExtensionMode mode, SenmlExtension base, @Nullable SenmlExtension own) {
     String label = base.getLabel().substring(1);
     if (own == null) {
       return base.withLabel(label);
     }
-    if (mode == SenmlBaseExtensionMode.DEFAULT) {
+    if (mode == BaseExtensionMode.DEFAULT) {
       return own;
     }
     String baseText = base.getStringValue();
@@ -433,7 +434,7 @@ public final class SenmlResolution {
       Set<String> unhandled) {
     for (SenmlExtension extension : base) {
       String label = extension.getLabel();
-      if (options.getBaseExtensions().get(label) == SenmlBaseExtensionMode.PROVIDER
+      if (options.getBaseExtensions().get(label) == BaseExtensionMode.PROVIDER
           && !handlers.containsKey(label)) {
         SenmlExtensionHandler handler = createHandler(label);
         if (handler != null) {

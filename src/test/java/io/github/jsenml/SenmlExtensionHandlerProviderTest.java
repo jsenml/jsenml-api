@@ -19,6 +19,7 @@ package io.github.jsenml;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.github.jsenml.SenmlResolveOptions.BaseExtensionMode;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
 
@@ -32,11 +33,11 @@ class SenmlExtensionHandlerProviderTest {
   private static SenmlResolveOptions.Builder withProviders() {
     return SenmlResolveOptions.builder()
         .now(Instant.EPOCH)
-        .baseExtension("btag", SenmlBaseExtensionMode.PROVIDER)
-        .baseExtension("btag_", SenmlBaseExtensionMode.PROVIDER)
-        .baseExtension("bwrong", SenmlBaseExtensionMode.PROVIDER)
-        .baseExtension("bnone", SenmlBaseExtensionMode.PROVIDER)
-        .baseExtension("bnone_", SenmlBaseExtensionMode.PROVIDER);
+        .baseExtension("btag", BaseExtensionMode.PROVIDER)
+        .baseExtension("btag_", BaseExtensionMode.PROVIDER)
+        .baseExtension("bwrong", BaseExtensionMode.PROVIDER)
+        .baseExtension("bnone", BaseExtensionMode.PROVIDER)
+        .baseExtension("bnone_", BaseExtensionMode.PROVIDER);
   }
 
   private static SenmlRecord record(String name, SenmlExtension... extensions) {
@@ -240,7 +241,7 @@ class SenmlExtensionHandlerProviderTest {
     SenmlResolveOptions options =
         SenmlResolveOptions.builder()
             .now(Instant.EPOCH)
-            .baseExtension("btag", SenmlBaseExtensionMode.DEFAULT)
+            .baseExtension("btag", BaseExtensionMode.DEFAULT)
             .build();
     int before = TagExtensionHandlerProvider.INSTANCES.get();
 
@@ -296,8 +297,8 @@ class SenmlExtensionHandlerProviderTest {
     SenmlResolveOptions options =
         SenmlResolveOptions.builder()
             .now(Instant.EPOCH)
-            .baseExtension("btag1", SenmlBaseExtensionMode.PROVIDER)
-            .baseExtension("btag2", SenmlBaseExtensionMode.PROVIDER)
+            .baseExtension("btag1", BaseExtensionMode.PROVIDER)
+            .baseExtension("btag2", BaseExtensionMode.PROVIDER)
             .build();
 
     SenmlPack resolved = pack.resolve(options);

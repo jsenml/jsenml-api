@@ -61,7 +61,7 @@ public final class SenmlResolveOptions implements Serializable {
   private final boolean singleValueRuleStrict;
   private final boolean missingValueRuleStrict;
   private final Set<String> mandatoryExtensions;
-  private final Map<String, SenmlBaseExtensionMode> baseExtensions;
+  private final Map<String, BaseExtensionMode> baseExtensions;
 
   private SenmlResolveOptions(Builder builder) {
     this.clock = builder.clock != null ? builder.clock : Clock.systemUTC();
@@ -150,11 +150,11 @@ public final class SenmlResolveOptions implements Serializable {
 
   /**
    * Returns how base extensions are applied, by their labels. A base extension with another label
-   * is applied with {@link SenmlBaseExtensionMode#DEFAULT}.
+   * is applied with {@link BaseExtensionMode#DEFAULT}.
    *
    * @return unmodifiable map of labels starting with {@code b}, empty by default
    */
-  public Map<String, SenmlBaseExtensionMode> getBaseExtensions() {
+  public Map<String, BaseExtensionMode> getBaseExtensions() {
     return baseExtensions;
   }
 
@@ -237,7 +237,7 @@ public final class SenmlResolveOptions implements Serializable {
     private boolean singleValueRuleStrict;
     private boolean missingValueRuleStrict;
     private final Set<String> mandatoryExtensions = new LinkedHashSet<>();
-    private final Map<String, SenmlBaseExtensionMode> baseExtensions = new LinkedHashMap<>();
+    private final Map<String, BaseExtensionMode> baseExtensions = new LinkedHashMap<>();
 
     private Builder() {}
 
@@ -350,7 +350,7 @@ public final class SenmlResolveOptions implements Serializable {
      *     label, or it or the label without the {@code b} is defined by RFC 8428 or starts with
      *     {@code b}
      */
-    public Builder baseExtension(String label, SenmlBaseExtensionMode mode) {
+    public Builder baseExtension(String label, BaseExtensionMode mode) {
       Objects.requireNonNull(label, "'label' must not be null");
       Objects.requireNonNull(mode, "'mode' must not be null");
       if (!SenmlExtension.isValidLabel(label) || label.charAt(0) != 'b') {
@@ -379,5 +379,38 @@ public final class SenmlResolveOptions implements Serializable {
     public SenmlResolveOptions build() {
       return new SenmlResolveOptions(this);
     }
+  }
+
+  /**
+   * How a base extension, a label starting with {@code b}, applies to the extension of the records
+   * it covers: the one with the same label without the {@code b}. Set per label with {@link
+   * Builder#baseExtension(String, SenmlResolveOptions.BaseExtensionMode)}.
+   *
+   * <p>Like the other base fields, a base extension covers the records from the one that has it,
+   * until a following record overrides it.
+   */
+  public enum BaseExtensionMode {
+
+    /**
+     * The base value is used by the records that have no extension of their own, like Base Unit
+     * does for Unit. Values can be of any type. It is the mode of a base extension that has none
+     * set.
+     */
+    DEFAULT,
+
+    /**
+     * The base value is combined with the value of the record, like Base Name and Base Value are.
+     * Two strings are joined, the base one first, and two numbers are added in decimal. A record
+     * without the extension gets the base value alone. Values of other types, or of different ones,
+     * are reported.
+     */
+    COMBINE,
+
+    /**
+     * The base extension is resolved by a {@link
+     * io.github.jsenml.spi.SenmlExtensionHandlerProvider} that supports it. Without one it is
+     * dropped, or reported if it is mandatory.
+     */
+    PROVIDER
   }
 }

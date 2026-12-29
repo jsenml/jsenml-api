@@ -63,7 +63,7 @@ SenmlPack resolved =
             .singleValueRuleStrict(true)      // default: any number of value fields is accepted
             .missingValueRuleStrict(true)     // default: a record may have neither a value nor a sum
             .mandatoryExtension("x_")         // default: no mandatory extension is understood
-            .baseExtension("bscale", SenmlBaseExtensionMode.COMBINE) // default: DEFAULT, base extension fills in a missing one
+            .baseExtension("bscale", BaseExtensionMode.COMBINE) // default: DEFAULT, base extension fills in a missing one
             .build());
 ```
 
@@ -195,7 +195,7 @@ public final class ScaleHandlerProvider implements SenmlExtensionHandlerProvider
 }
 ```
 
-It is used with `baseExtension("bscale", SenmlBaseExtensionMode.PROVIDER)`. Without that, a provider is not asked.
+It is used with `baseExtension("bscale", BaseExtensionMode.PROVIDER)`, where `BaseExtensionMode` is `SenmlResolveOptions.BaseExtensionMode`. Without that, a provider is not asked.
 
 The provider holds no state, as it may be used by several threads. `create(label)` is called once per base label for every
 resolving, for the first provider that supports it, and the handler it returns holds the state of that resolving. The

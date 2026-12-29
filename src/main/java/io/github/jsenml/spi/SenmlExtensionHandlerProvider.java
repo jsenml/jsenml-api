@@ -23,9 +23,10 @@ import io.github.jsenml.SenmlResolveOptions;
 /**
  * Service provider of {@link SenmlExtensionHandler}s. The library cannot know how a base extension
  * applies to the records that follow it, so for the labels set to {@link
- * io.github.jsenml.SenmlBaseExtensionMode#PROVIDER} with {@link
- * SenmlResolveOptions.Builder#baseExtension(String, io.github.jsenml.SenmlBaseExtensionMode)},
- * {@link SenmlPack#resolve(SenmlResolveOptions)} asks the providers found with {@link
+ * io.github.jsenml.SenmlResolveOptions.BaseExtensionMode#PROVIDER} with {@link
+ * SenmlResolveOptions.Builder#baseExtension(String,
+ * io.github.jsenml.SenmlResolveOptions.BaseExtensionMode)}, {@link
+ * SenmlPack#resolve(SenmlResolveOptions)} asks the providers found with {@link
  * java.util.ServiceLoader}, using the context class loader.
  *
  * <p>Providers are looked up only when a record has such a base extension, so packs without them do
@@ -42,7 +43,8 @@ public interface SenmlExtensionHandlerProvider {
 
   /**
    * Returns whether handlers of this provider resolve base extensions with given label. It is asked
-   * only for the labels set to {@link io.github.jsenml.SenmlBaseExtensionMode#PROVIDER}.
+   * only for the labels set to {@link
+   * io.github.jsenml.SenmlResolveOptions.BaseExtensionMode#PROVIDER}.
    *
    * @param label label of a base extension
    * @return {@code true} if they resolve it

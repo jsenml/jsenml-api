@@ -14,7 +14,7 @@ model without them and the rule in several places.
 
 - Formats decode every extension into the record. `resolve` rejects a mandatory extension that is not declared with
   `SenmlResolveOptions.Builder.mandatoryExtension`, reporting `unknown_mandatory_extension` with the other violations.
-- The options set how a base extension is applied, per label, with `SenmlBaseExtensionMode`: `DEFAULT` fills in a
+- The options set how a base extension is applied, per label, with `SenmlResolveOptions.BaseExtensionMode`: `DEFAULT` fills in a
   missing value like `bu`, `COMBINE` joins strings and adds numbers like `bn` and `bv` do. They cover the usual
   cases without code. `DEFAULT` is also the mode of a base extension that has none set, so an unknown one is taken as
   it is.

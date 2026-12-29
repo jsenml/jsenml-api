@@ -19,13 +19,14 @@ package io.github.jsenml;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.github.jsenml.SenmlResolveOptions.BaseExtensionMode;
 import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-class SenmlBaseExtensionModeTest {
+class BaseExtensionModeTest {
 
-  private static SenmlResolveOptions options(String baseLabel, SenmlBaseExtensionMode mode) {
+  private static SenmlResolveOptions options(String baseLabel, BaseExtensionMode mode) {
     return SenmlResolveOptions.builder().now(Instant.EPOCH).baseExtension(baseLabel, mode).build();
   }
 
@@ -57,7 +58,7 @@ class SenmlBaseExtensionModeTest {
             record("e", SenmlExtension.of("bloc", true)),
             record("f"));
 
-    SenmlPack resolved = pack.resolve(options("bloc", SenmlBaseExtensionMode.DEFAULT));
+    SenmlPack resolved = pack.resolve(options("bloc", BaseExtensionMode.DEFAULT));
 
     assertThat(resolved.getRecords())
         .extracting(r -> r.getExtensions().get("loc"))
@@ -69,8 +70,7 @@ class SenmlBaseExtensionModeTest {
             SenmlExtension.of("loc", true),
             SenmlExtension.of("loc", true));
     assertThat(resolved.isResolved()).isTrue();
-    assertThat(resolved.resolve(options("bloc", SenmlBaseExtensionMode.DEFAULT)))
-        .isSameAs(resolved);
+    assertThat(resolved.resolve(options("bloc", BaseExtensionMode.DEFAULT))).isSameAs(resolved);
   }
 
   @Test
@@ -81,7 +81,7 @@ class SenmlBaseExtensionModeTest {
             record("b", SenmlExtension.of("path", "/kitchen")),
             record("c"));
 
-    SenmlPack resolved = pack.resolve(options("bpath", SenmlBaseExtensionMode.COMBINE));
+    SenmlPack resolved = pack.resolve(options("bpath", BaseExtensionMode.COMBINE));
 
     assertThat(resolved.getRecords())
         .extracting(r -> r.getExtensions().get("path"))
@@ -100,7 +100,7 @@ class SenmlBaseExtensionModeTest {
             record("c", SenmlExtension.of("bscale", 10), SenmlExtension.of("scale", 5)),
             record("d"));
 
-    SenmlPack resolved = pack.resolve(options("bscale", SenmlBaseExtensionMode.COMBINE));
+    SenmlPack resolved = pack.resolve(options("bscale", BaseExtensionMode.COMBINE));
 
     assertThat(resolved.getRecords())
         .extracting(r -> r.getExtensions().get("scale"))
@@ -119,7 +119,7 @@ class SenmlBaseExtensionModeTest {
             record("b", SenmlExtension.of("loc", "own")),
             record("c"));
 
-    SenmlPack resolved = pack.resolve(options("bother", SenmlBaseExtensionMode.COMBINE));
+    SenmlPack resolved = pack.resolve(options("bother", BaseExtensionMode.COMBINE));
 
     assertThat(resolved.get(0).getExtensions()).containsExactly(SenmlExtension.of("loc", "x"));
     assertThat(resolved.get(1).getExtensions()).containsExactly(SenmlExtension.of("loc", "own"));
@@ -130,7 +130,7 @@ class SenmlBaseExtensionModeTest {
   void givenBaseExtensionWithoutMode_whenResolving_thenKeepsValueOfAnyType() {
     SenmlPack pack = SenmlPack.of(record("a", SenmlExtension.of("bflag", true)), record("b"));
 
-    SenmlPack resolved = pack.resolve(options("bother", SenmlBaseExtensionMode.COMBINE));
+    SenmlPack resolved = pack.resolve(options("bother", BaseExtensionMode.COMBINE));
 
     assertThat(resolved.get(1).getExtensions()).containsExactly(SenmlExtension.of("flag", true));
   }
@@ -142,7 +142,7 @@ class SenmlBaseExtensionModeTest {
             record("a", SenmlExtension.of("bbar", "x"), SenmlExtension.of("b_x", "y")),
             record("b"));
 
-    SenmlPack resolved = pack.resolve(options("bother", SenmlBaseExtensionMode.COMBINE));
+    SenmlPack resolved = pack.resolve(options("bother", BaseExtensionMode.COMBINE));
 
     assertThat(resolved.get(0).getExtensions()).isEmpty();
     assertThat(resolved.get(1).getExtensions()).isEmpty();
@@ -161,8 +161,8 @@ class SenmlBaseExtensionModeTest {
     SenmlResolveOptions options =
         SenmlResolveOptions.builder()
             .now(Instant.EPOCH)
-            .baseExtension("bloc", SenmlBaseExtensionMode.DEFAULT)
-            .baseExtension("bscale", SenmlBaseExtensionMode.COMBINE)
+            .baseExtension("bloc", BaseExtensionMode.DEFAULT)
+            .baseExtension("bscale", BaseExtensionMode.COMBINE)
             .build();
 
     SenmlExtensions resolved = pack.resolve(options).getFirst().getExtensions();
@@ -178,7 +178,7 @@ class SenmlBaseExtensionModeTest {
   void givenCombineModeAndBooleanBase_whenResolving_thenReportsItsRecord() {
     SenmlPack pack = SenmlPack.of(record("a"), record("b", SenmlExtension.of("bpath", true)));
 
-    assertThat(violations(pack, options("bpath", SenmlBaseExtensionMode.COMBINE)))
+    assertThat(violations(pack, options("bpath", BaseExtensionMode.COMBINE)))
         .containsExactly(
             SenmlViolation.from(
                 1,
@@ -193,7 +193,7 @@ class SenmlBaseExtensionModeTest {
             record("a", SenmlExtension.of("bpath", "/x")),
             record("b", SenmlExtension.of("path", 1)));
 
-    assertThat(violations(pack, options("bpath", SenmlBaseExtensionMode.COMBINE)))
+    assertThat(violations(pack, options("bpath", BaseExtensionMode.COMBINE)))
         .containsExactly(
             SenmlViolation.from(
                 1,
@@ -207,7 +207,7 @@ class SenmlBaseExtensionModeTest {
         SenmlPack.of(
             record("a", SenmlExtension.of("bscale", 1), SenmlExtension.of("scale", false)));
 
-    assertThat(violations(pack, options("bscale", SenmlBaseExtensionMode.COMBINE)))
+    assertThat(violations(pack, options("bscale", BaseExtensionMode.COMBINE)))
         .extracting(SenmlViolation::getCode)
         .containsExactly(SenmlResolution.INVALID_BASE_EXTENSION_TYPE);
   }
@@ -221,7 +221,7 @@ class SenmlBaseExtensionModeTest {
                 SenmlExtension.of("bscale", Double.MAX_VALUE),
                 SenmlExtension.of("scale", Double.MAX_VALUE)));
 
-    assertThat(violations(pack, options("bscale", SenmlBaseExtensionMode.COMBINE)))
+    assertThat(violations(pack, options("bscale", BaseExtensionMode.COMBINE)))
         .containsExactly(
             SenmlViolation.from(
                 0,
@@ -232,12 +232,12 @@ class SenmlBaseExtensionModeTest {
   @Test
   void givenMandatoryBaseExtensionWithMode_whenResolving_thenNeedsToBeDeclared() {
     SenmlPack pack = SenmlPack.of(record("a", SenmlExtension.of("bloc_", "hall")), record("b"));
-    SenmlResolveOptions notDeclared = options("bloc_", SenmlBaseExtensionMode.DEFAULT);
+    SenmlResolveOptions notDeclared = options("bloc_", BaseExtensionMode.DEFAULT);
     SenmlResolveOptions declared =
         SenmlResolveOptions.builder()
             .now(Instant.EPOCH)
             .mandatoryExtension("loc_")
-            .baseExtension("bloc_", SenmlBaseExtensionMode.DEFAULT)
+            .baseExtension("bloc_", BaseExtensionMode.DEFAULT)
             .build();
 
     assertThat(violations(pack, notDeclared))
@@ -255,7 +255,7 @@ class SenmlBaseExtensionModeTest {
         SenmlPack.of(record("a", SenmlExtension.of("x", 1), SenmlExtension.of("loc", "own")));
 
     SenmlExtensions resolved =
-        pack.resolve(options("bloc", SenmlBaseExtensionMode.DEFAULT)).getFirst().getExtensions();
+        pack.resolve(options("bloc", BaseExtensionMode.DEFAULT)).getFirst().getExtensions();
 
     assertThat(resolved.labels()).containsExactly("x", "loc");
   }
@@ -265,12 +265,9 @@ class SenmlBaseExtensionModeTest {
     SenmlExtension extension = SenmlExtension.of("x", 1);
     SenmlPack pack = SenmlPack.of(record("a", extension));
 
-    assertThat(
-            pack.resolve(options("bloc", SenmlBaseExtensionMode.DEFAULT))
-                .getFirst()
-                .getExtensions())
+    assertThat(pack.resolve(options("bloc", BaseExtensionMode.DEFAULT)).getFirst().getExtensions())
         .containsExactly(extension);
-    assertThatThrownBy(() -> violations(pack, options("bloc", SenmlBaseExtensionMode.DEFAULT)))
+    assertThatThrownBy(() -> violations(pack, options("bloc", BaseExtensionMode.DEFAULT)))
         .isInstanceOf(AssertionError.class);
   }
 }
